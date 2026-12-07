@@ -18,7 +18,7 @@ p{margin:10px 0}
 button{background:var(--t);color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:15px;cursor:pointer;margin:6px 8px 6px 0;font-weight:500}
 button:hover{filter:brightness(.95)}
 button.n{background:var(--n)}button.g{background:#e3eceb;color:var(--n)}button.r{background:#fde8e8;color:var(--ko)}
-input[type=text],input[type=password],textarea,select{width:100%;padding:12px 14px;border:1px solid #c5d6d5;border-radius:12px;font-size:15px;margin:8px 0;font-family:inherit;background:#fff}
+input[type=text],input[type=password],input[type=datetime-local],textarea,select{width:100%;padding:12px 14px;border:1px solid #c5d6d5;border-radius:12px;font-size:15px;margin:8px 0;font-family:inherit;background:#fff}
 input:focus,textarea:focus,select:focus{outline:2px solid var(--t);border-color:var(--t)}
 textarea{min-height:80px}
 label.o{display:block;padding:14px 16px;border:1px solid #d5e3e2;border-radius:14px;margin:10px 0}
@@ -60,6 +60,7 @@ textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height
 .id{background:#eef9f8;border:1px dashed var(--t);border-radius:14px;padding:16px;margin:14px 0;font-size:17px}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--n);color:#fff;padding:12px 22px;border-radius:30px;box-shadow:var(--sh);z-index:9}
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:160px}
+.cb{border:2px solid var(--n);border-radius:16px;padding:18px;margin-top:18px;background:#fafbff}.cbh{font-size:21px;margin-bottom:10px;color:var(--n)}.cbh b{letter-spacing:4px;font-size:26px}.ci{padding:10px 14px;border-radius:10px;margin:8px 0}.ci.ok{background:#e3f6ea;border-left:5px solid var(--ok)}.ci.ko{background:#fde8e8;border-left:5px solid var(--ko)}
 </style></head><body>
 <header onclick="goHome()"><img src="logo.png" alt="" onerror="this.style.display='none'"><b>OMAS <span>USPN</span></b><span class="me" id="me"></span></header>
 <main id="app"></main>
@@ -79,6 +80,25 @@ create table if not exists students(
   created_at timestamptz default now());
 alter table students enable row level security;
 create policy "students_all" on students for all using (true) with check (true);
+-- (si la table students existe déjà, rien à changer : la colonne pwd contient maintenant le mot de passe en clair)
+
+create table if not exists exams(
+  id uuid primary key default gen_random_uuid(),
+  session_id text not null, opens_at timestamptz not null,
+  duration_min int not null default 60, extra_min int not null default 0,
+  correction_at timestamptz not null, created_at timestamptz default now());
+alter table exams enable row level security;
+create policy "exams_all" on exams for all using (true) with check (true);
+
+create table if not exists exam_live(
+  exam_id uuid, anon_id text, nom text, prenom text,
+  progress int default 0, total int default 0, done boolean default false,
+  last_seen timestamptz default now(), primary key(exam_id,anon_id));
+alter table exam_live enable row level security;
+create policy "exam_live_all" on exam_live for all using (true) with check (true);
+
+-- pour pouvoir supprimer un QCM depuis l'espace tuteur :
+create policy "sessions_delete" on sessions for delete using (true);
 */
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const app=document.getElementById('app');
@@ -108,7 +128,7 @@ function progOf(sid){
   const m={};getErr().filter(e=>e.sid===sid).forEach(e=>m[e.q]=e.s);
   return{...m,...(getProg()[sid]||{})};
 }
-const findQ=e=>{const s=(S.sessions||[]).find(x=>x.id===e.sid);const q=s&&s.questions.find(x=>x.q===e.q);return q||null};
+const findQ=e=>{if(locked(e.sid))return null;const s=(S.sessions||[]).find(x=>x.id===e.sid);const q=s&&s.questions.find(x=>x.q===e.q);return q||null};
 const sidOf=i=>S.sids?S.sids[i]:S.s.id;
 const isErr=()=>S.s&&S.s.id==='err';
 
@@ -116,6 +136,7 @@ function grade(q,a){
   if(q.type==='qroc'){const ok=(q.answers||[]).some(x=>norm(x)===norm(a));return{d:ok?0:1,s:ok?1:0}}
   const c=q.correct||[],g=a||[];let d=0;
   q.options.forEach((_,i)=>{if(c.includes(i)!==g.includes(i))d++});
+  if(q.type==='qcs')return{d,s:d==0?1:0};
   return{d,s:bareme(d)};
 }
 
@@ -127,13 +148,14 @@ async function load(){
     S.cfgId=c?c.id:null;
     S.cfg=(c&&c.questions&&c.questions[0]&&c.questions[0].folders)||{};
   }
+  const xr=await db.from('exams').select('*').order('opens_at');S.exams=xr.error?[]:xr.data;
   if(ME){
-    const r=await db.from('attempts').select('session_id,score,total,created_at,mode:details->>mode').eq('anon_id',ME.anon).order('created_at',{ascending:true});
+    const r=await db.from('attempts').select('id,session_id,score,total,created_at,mode:details->>mode,exam_id:details->>exam_id').eq('anon_id',ME.anon).order('created_at',{ascending:true});
     S.my=r.error?[]:r.data;
   }else S.my=[];
   return error;
 }
-const myRows=id=>(S.my||[]).filter(a=>a.session_id===id).map(a=>({v:note20(a.score,a.total),d:a.created_at,mode:a.mode||'examen'}));
+const myRows=id=>(S.my||[]).filter(a=>a.session_id===id&&!(a.exam_id&&!corrOk(a.exam_id))).map(a=>({v:note20(a.score,a.total),d:a.created_at,mode:a.mode||'examen'}));
 
 const TYPES=['CBG','QCM supp','Colle'];
 const FT=['QCM supp','Colle'];
@@ -160,10 +182,9 @@ function login(){
 async function doLogin(){
   const a=document.getElementById('la').value.trim(),p=document.getElementById('lp').value,er=document.getElementById('lerr');
   if(!a||!p){er.textContent='Remplis les deux champs.';return}
-  if(!(window.crypto&&crypto.subtle)){er.textContent='Navigateur non compatible (https requis).';return}
-  const{data,error}=await db.from('students').select('id,nom,prenom,filiere,anon_id,pwd').eq('anon_id',a);
+    const{data,error}=await db.from('students').select('id,nom,prenom,filiere,anon_id,pwd').eq('anon_id',a);
   if(error){er.textContent='Erreur : '+error.message;return}
-  if(!data.length||data[0].pwd!==await hp(a,p)){er.textContent='Numéro ou mot de passe incorrect.';return}
+  if(!data.length||data[0].pwd!==p){er.textContent='Numéro ou mot de passe incorrect.';return}
   const s=data[0];ME={id:s.id,anon:s.anon_id,nom:s.nom,prenom:s.prenom,filiere:s.filiere};
   LS.s('omas_me',JSON.stringify(ME));home();
 }
@@ -175,16 +196,18 @@ async function home(){
   app.innerHTML='<p>Chargement…</p>';
   const error=await load();
   if(error){app.innerHTML='<div class="card">Erreur : '+esc(error.message)+'</div>';return}
-  const data=S.sessions,types=[...new Set([...TYPES,...data.map(s=>s.type)])];
-  const ne=getErr().filter(e=>findQ(e)).length;
-  app.innerHTML=`<div class="card"><h2>${ME?'Bonjour '+esc(ME.prenom)+' 👋':'Bienvenue 👋'}</h2><p class="sub">Choisis un type d'épreuve pour t'entraîner.</p></div>
-  <div class="tiles">`+types.map(t=>{const n=data.filter(s=>s.type===t).length;
+  const data=S.sessions.filter(s=>!locked(s.id)),types=[...new Set([...TYPES,...S.sessions.map(s=>s.type)])];
+  const ne=getErr().filter(e=>findQ(e)).length,ns=getSav().filter(findQ).length,nx=(S.exams||[]).filter(e=>!corrDone(e)).length;
+  S.duaI=Math.floor(Math.random()*DUAS.length);
+  app.innerHTML=`<div class="card"><h2>Salam alaykoum${ME?' '+esc(ME.prenom):''} 👋🏿</h2><p class="sub">Choisis un type d'épreuve pour t'entraîner.</p></div>
+  <div class="card" id="dua">${duaInner()}</div>
+  <div class="tiles"><div class="tile" onclick="examsPage()"><b>🗓 Examens à venir</b><small>${nx} examen${nx>1?'s':''}</small></div>`+types.map(t=>{const n=data.filter(s=>s.type===t).length;
     return `<div class="tile" onclick="cat(this.dataset.t)" data-t="${esc(t)}"><b>${esc(t)}</b><small>${n} épreuve${n>1?'s':''}</small></div>`}).join('')+
-  `<div class="tile err" onclick="errs()"><b>Mes erreurs</b><small>${ne} question${ne>1?'s':''} à retravailler</small></div></div><button class="g" onclick="tuteur()">Espace tuteur</button>`;
+  `<div class="tile" onclick="savedPage()"><b>⭐ QCM enregistrés</b><small>${ns} question${ns>1?'s':''}</small></div><div class="tile err" onclick="errs()"><b>Mes erreurs</b><small>${ne} question${ne>1?'s':''} à retravailler</small></div></div><button class="g" onclick="tuteur()">Espace tuteur</button>`;
 }
 
 function cat(t){
-  const l=(S.sessions||[]).filter(s=>s.type===t).sort(byTitle);
+  const l=(S.sessions||[]).filter(s=>s.type===t&&!locked(s.id)).sort(byTitle);
   const card=s=>{const sv=LS.g('omas_'+U()+'_'+s.id+'_exercice')||LS.g('omas_'+U()+'_'+s.id+'_examen');
   const r=myRows(s.id),last=r[r.length-1],best=r.length?Math.max(...r.map(x=>x.v)):0;
   return `<div class="card"><b>${esc(s.title)}</b>${sv?' <span class="tag" style="background:#f0a030">💾 en cours (enregistrée)</span>':''}<br><small>${s.questions.length} questions`+
@@ -241,7 +264,7 @@ function startF(id,f){
   const s=S.sessions.find(x=>x.id===id),m=progOf(id);
   const qs=s.questions.filter(q=>{const v=m[q.q];return f==='ko'?v===0:f==='mid'?(v>0&&v<1):v===undefined});
   if(!qs.length)return alert('Aucune question dans cette catégorie');
-  S={...S,s,mode:'exercice',qs,sids:null,i:0,ans:[],valid:[],open:{},anon:null,part:true};
+  S={...S,exam:null,running:false,s,mode:'exercice',qs,sids:null,i:0,ans:[],valid:[],open:{},anon:null,part:true};
   show();
 }
 
@@ -261,15 +284,15 @@ function startErr(f){
   const it=getErr().filter(e=>findQ(e)&&(f==='all'||(f==='ko'?e.s===0:e.s>0)));
   if(!it.length)return alert('Aucune question dans cette catégorie');
   it.sort((a,b)=>String(findQ(a).matiere).localeCompare(String(findQ(b).matiere),'fr'));
-  S={...S,s:{id:'err',title:'Mes erreurs',type:'Erreurs',show_ranking:false},mode:'exercice',qs:it.map(findQ),sids:it.map(e=>e.sid),i:0,ans:[],valid:[],open:{},anon:null,part:false};
+  S={...S,exam:null,running:false,s:{id:'err',title:'Mes erreurs',type:'Erreurs',show_ranking:false},mode:'exercice',qs:it.map(findQ),sids:it.map(e=>e.sid),i:0,ans:[],valid:[],open:{},anon:null,part:false};
   show();
 }
 
 /* ---- Passage d'une épreuve ---- */
-const sk=()=>'omas_'+U()+'_'+S.s.id+'_'+S.mode;
+const sk=()=>'omas_'+U()+'_'+S.s.id+'_'+S.mode+(S.exam?'_x'+S.exam.id:'');
 function start(id,mode){
   const s=S.sessions.find(x=>x.id===id);
-  S={...S,s,mode,qs:s.questions,sids:null,i:0,ans:[],valid:[],open:{},anon:ME?ME.anon:null,part:false};
+  S={...S,exam:null,running:false,s,mode,qs:s.questions,sids:null,i:0,ans:[],valid:[],open:{},anon:ME?ME.anon:null,part:false};
   let sv=null;try{sv=JSON.parse(LS.g(sk()))}catch(e){}
   if(sv){
     if(confirm('Tu as une session enregistrée pour cette épreuve. La reprendre ?\n(Annuler = recommencer à zéro)')){
@@ -279,7 +302,7 @@ function start(id,mode){
   }
   show();
 }
-function saveQuit(){save();toast('💾 Épreuve enregistrée, tu pourras la reprendre');home()}
+function saveQuit(){save();S.running=false;toast('💾 Épreuve enregistrée, tu pourras la reprendre');home()}
 
 const imgH=u=>u?`<img class="qi" src="${esc(u)}">`:'';
 
@@ -291,12 +314,17 @@ function items(q,a,rev){
       if(on&&cor){cls='ok';tag='✔ Bon'}
       else if(on){cls='ko';tag='✘ Coché à tort'}
       else if(cor){cls='bl';tag='◐ Item oublié'}
-      const e=(q.expls||[])[i],ei=(q.eimgs||[])[i];
-      if(e||ei)ex=`<div class="ex">${esc(e||'')}${imgH(ei)}</div>`;
     }
-    return `<label class="o ${cls}"><input type="checkbox" ${on?'checked':''} ${rev?'disabled':`onchange="tick(${i},this.checked)"`}> ${String.fromCharCode(65+i)}. ${esc(o)}${tag?` <b class="tg">— ${tag}</b>`:''}${imgH((q.oimgs||[])[i])}${ex}</label>`}).join('');
+    return `<label class="o ${cls}"><input type="${q.type==='qcs'?'radio':'checkbox'}" name="qr${S.i}" ${on?'checked':''} ${rev?'disabled':`onchange="tick(${i},this.checked)"`}> ${String.fromCharCode(65+i)}. ${esc(o)}${tag?` <b class="tg">— ${tag}</b>`:''}${imgH((q.oimgs||[])[i])}${ex}</label>`}).join('');
 }
 
+const corrBox=q=>{
+  if(q.type==='qroc')return '';
+  const c=q.correct||[];
+  return `<div class="cb"><div class="cbh">✅ Bonne réponse : <b>${c.length?c.map(i=>String.fromCharCode(65+i)).join(''):'aucun item vrai'}</b></div>`+
+  q.options.map((o,i)=>{const t=c.includes(i),e=(q.expls||[])[i],ei=(q.eimgs||[])[i];
+    return `<div class="ci ${t?'ok':'ko'}"><b>${String.fromCharCode(65+i)}. ${t?'VRAI':'FAUX'}</b> — ${esc(o)}${(e||ei)?`<div class="ex">${esc(e||'')}${imgH(ei)}</div>`:''}</div>`}).join('')+'</div>';
+};
 const cl=i=>{
   if(!S.valid[i])return '';
   if(S.mode==='examen')return 'c-v';
@@ -311,7 +339,7 @@ function nav(){
   const legend=ex
     ?'<span class="dot" style="background:var(--ok)"></span>1 pt &nbsp;<span class="dot" style="background:#f0a030"></span>0,5 ou 0,2 &nbsp;<span class="dot" style="background:var(--ko)"></span>0 &nbsp;<span class="dot" style="background:#e8eeee;border:1px solid #bcd"></span>pas encore validée'
     :'<span class="dot" style="background:var(--bl)"></span>validée (✓) &nbsp;<span class="dot" style="background:#e8eeee;border:1px solid #bcd"></span>non validée';
-  return `<div class="card"><b>Progression</b> — ${nv}/${n} question${n>1?'s':''} validée${nv>1?'s':''}
+  return (S.exam?`<div class="card" style="background:#fff8e6"><b>⏱ Temps restant</b><div class="note" id="cd">…</div><small>Fin de l'épreuve : ${fmtDT(exEnd(S.exam))}</small></div>`:'')+`<div class="card"><b>Progression</b> — ${nv}/${n} question${n>1?'s':''} validée${nv>1?'s':''}
   <div class="bar"><i style="width:${nv/n*100}%"></i></div><div class="lg">${legend}</div>`+
   Object.entries(by).map(([m,ix])=>{
     const v=ix.filter(i=>S.valid[i]).length;
@@ -342,10 +370,10 @@ function show(){
   btn+=last?'<button class="n" onclick="endExam()">Terminer</button>':'<button class="n" onclick="jump(S.i+1)">Suivant →</button>';
   const st=v?(ex?` <span class="tag" style="background:${g.s>=1?'var(--ok)':g.s>0?'#f0a030':'var(--ko)'}">${g.s}/1</span>`:' <span class="tag" style="background:var(--bl)">✓ validée</span>'):'';
   const main=`<div class="card"><small>Question ${S.i+1}/${n} · <span class="tag">${esc(q.matiere)}</span>${st}</small>
-  <h3>${esc(q.q)}</h3>${imgH(q.img)}${body}${fb}<div style="margin-top:18px">${btn}</div></div>`;
+  <button class="g" style="float:right;margin:0 0 8px 8px" onclick="toggleSav()">${isSav(sidOf(S.i),q)?'★ Enregistrée':'☆ Enregistrer cette question'}</button><h3>${esc(q.q)}</h3>${imgH(q.img)}${body}${done?corrBox(q):''}${fb}<div style="margin-top:18px">${btn}</div></div>`;
   app.innerHTML=`<div class="lay"><aside>${nav()}</aside><section>${main}</section></div>`;
 }
-function tick(i,on){const a=S.ans[S.i]||[];S.ans[S.i]=on?[...new Set([...a,i])]:a.filter(x=>x!==i);save()}
+function tick(i,on){const a=S.ans[S.i]||[];if(S.qs[S.i].type==='qcs'){S.ans[S.i]=[i];save();return}S.ans[S.i]=on?[...new Set([...a,i])]:a.filter(x=>x!==i);save()}
 function save(){if(isErr()||S.part)return;LS.s(sk(),JSON.stringify({ans:S.ans,valid:S.valid,i:S.i,anon:S.anon}))}
 function jump(i){S.i=i;save();show();window.scrollTo(0,0)}
 function validate(){
@@ -360,17 +388,21 @@ function endExam(){
   finish();
 }
 
-async function finish(){
+async function finish(silent){
   const res=S.qs.map((q,i)=>({i,matiere:q.matiere||'Sans matière',q:q.q,...grade(q,S.ans[i])}));
   S.res=res;S.score=res.reduce((t,r)=>t+r.s,0);S.msg='';
-  S.qs.forEach((q,i)=>{if(S.valid[i])recErr(sidOf(i),q,res[i].s)});
+  if(S.exam)S.running=false;
+  S.qs.forEach((q,i)=>{if(S.valid[i]&&!S.exam)recErr(sidOf(i),q,res[i].s)});
   let saved=true;
   if(ME&&!isErr()&&!S.part){
-    const{error}=await db.from('attempts').insert({session_id:S.s.id,anon_id:ME.anon,score:S.score,total:S.qs.length,details:{mode:S.mode,res}});
+    const{error}=await db.from('attempts').insert({session_id:S.s.id,anon_id:ME.anon,score:S.score,total:S.qs.length,details:{mode:S.mode,res,ans:S.ans,...(S.exam?{exam_id:S.exam.id}:{})}});
     if(error){saved=false;S.msg='<p style="color:var(--ko)">Erreur d\'enregistrement : '+esc(error.message)+'</p>'}
-    else{S.msg='<p>✅ Note enregistrée dans ton historique.</p>';(S.my=S.my||[]).push({session_id:S.s.id,score:S.score,total:S.qs.length,created_at:new Date().toISOString(),mode:S.mode})}
+    else{S.msg='<p>✅ Note enregistrée dans ton historique.</p>';(S.my=S.my||[]).push({session_id:S.s.id,score:S.score,total:S.qs.length,created_at:new Date().toISOString(),mode:S.mode,exam_id:S.exam?S.exam.id:null})}
   }
   if(saved&&!isErr()&&!S.part)LS.d(sk());
+  if(S.exam&&saved)await beat(true);
+  if(silent)return;
+  if(S.exam&&!corrDone(S.exam))return renderWait();
   renderRes();
 }
 
@@ -394,16 +426,16 @@ function renderRes(){
 function review(i){
   const q=S.qs[i],a=S.ans[i],g=grade(q,a);
   const body=q.type==='qroc'?`<p>Ta réponse : <b>${esc(a||'—')}</b></p><p>Attendu : <b>${esc((q.answers||[]).join(' / '))}</b></p>`:items(q,a,true);
-  app.innerHTML=`<div class="card"><span class="tag">${esc(q.matiere)}</span><h3>${esc(q.q)}</h3>${imgH(q.img)}${body}
+  app.innerHTML=`<div class="card"><span class="tag">${esc(q.matiere)}</span><h3>${esc(q.q)}</h3>${imgH(q.img)}${body}${corrBox(q)}
   <div class="fb"><b>${g.s}/1</b>${q.explication?'<br>'+esc(q.explication):''}${imgH(q.eimg)}</div><button onclick="renderRes()">Retour</button></div>`;
 }
 
 async function ranking(id){
   const s=(S.sessions||[]).find(x=>x.id===id);
-  const{data,error}=await db.from('attempts').select('anon_id,score,total,created_at,mode:details->>mode').eq('session_id',id);
+  const{data,error}=await db.from('attempts').select('anon_id,score,total,created_at,mode:details->>mode,exam_id:details->>exam_id').eq('session_id',id);
   if(error)return app.innerHTML='<div class="card">'+esc(error.message)+'</div>';
   const best={};
-  data.filter(r=>!r.mode||r.mode==='examen').forEach(r=>{const v=note20(r.score,r.total);if(!(r.anon_id in best)||v>best[r.anon_id])best[r.anon_id]=v});
+  data.filter(r=>(!r.mode||r.mode==='examen')&&(!r.exam_id||corrOk(r.exam_id))).forEach(r=>{const v=note20(r.score,r.total);if(!(r.anon_id in best)||v>best[r.anon_id])best[r.anon_id]=v});
   const l=Object.entries(best).sort((a,b)=>b[1]-a[1]);
   app.innerHTML=`<div class="card"><h2>Classement${s?' – '+esc(s.title):''}</h2><p class="sub">Meilleure note en mode examen, sur 20.</p>`+(l.length?'<table><tr><th>#</th><th>N° anonyme</th><th>Note</th></tr>'+l.map(([a,v],i)=>`<tr${ME&&a===ME.anon?' style="background:#eef9f8;font-weight:600"':''}><td>${i+1}</td><td>${esc(a)}${ME&&a===ME.anon?' (toi)':''}</td><td>${v.toFixed(1)} / 20</td></tr>`).join('')+'</table>':'<p>Personne n\'a encore passé cette épreuve en mode examen.</p>')+`<button class="g" onclick="${s?`cat('${esc(s.type)}')`:'home()'}">Retour</button></div>`;
 }
@@ -427,22 +459,13 @@ async function tuteur(){
     const c=prompt('Code tuteur');if(c!==CODE_TUTEUR)return;
     LS.s('omas_tut','1');
   }
-  S.tut=true;if(!S.sessions)await load();tutHome();
+  S.tut=true;if(!S.sessions)await load();qcms();
 }
 function logout(){LS.d('omas_tut');S.tut=false;goHome()}
-function tutHome(){
-  if(E){clearTimeout(dt);wD()}E=null;
-  app.innerHTML='<h2>Espace tuteur</h2><button onclick="edit(null)">+ Nouvelle épreuve</button><button class="n" onclick="elv()">👥 Gérer les élèves</button><button class="g" onclick="fm()">Gérer les dossiers</button><button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>'+
-  (S.sessions||[]).map(s=>`<div class="card"><span class="tag">${esc(s.type)}</span> <b>${esc(s.title)}</b>${LS.g('omas_draft_'+s.id)?' <span class="tag" style="background:#f0a030">brouillon</span>':''}<br>
-  <small>${s.questions.length} questions · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>`+
-  (FT.includes(s.type)?`<small>Dossier :</small><select onchange="mv('${s.id}',this.value)">${[...folders(s.type),'Autres'].map(f=>`<option ${f===fOf(s)?'selected':''}>${esc(f)}</option>`).join('')}</select>`:'')+
-  `<button class="n" onclick="edit('${s.id}')">Modifier</button></div>`).join('');
-}
-
 /* ---- Gérer les élèves ---- */
 async function elv(){
   app.innerHTML='<p>Chargement…</p>';
-  const{data,error}=await db.from('students').select('id,nom,prenom,filiere,anon_id,created_at').order('nom');
+  const{data,error}=await db.from('students').select('id,nom,prenom,filiere,anon_id,pwd,created_at').order('nom');
   if(error)return app.innerHTML='<button class="g" onclick="tutHome()">← Retour</button><div class="card">Erreur : '+esc(error.message)+'<br><small>Vérifie que la table « students » a bien été créée (SQL en haut du fichier).</small></div>';
   S.stu=data;
   const used=new Set(data.map(s=>s.anon_id));let a;do{a=String(1000+Math.floor(Math.random()*9000))}while(used.has(a));
@@ -450,8 +473,7 @@ async function elv(){
   app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Gérer les élèves</h2>
   ${L?`<div class="card"><b>Identifiants à transmettre à ${esc(L.prenom)} ${esc(L.nom)}</b>
   <div class="id">N° anonyme : <b>${esc(L.anon)}</b><br>Mot de passe : <b>${esc(L.p)}</b></div>
-  <small>Le mot de passe n'est plus visible après avoir quitté cette page. Tu pourras en générer un nouveau.</small><br>
-  <button class="g" onclick="navigator.clipboard&&navigator.clipboard.writeText('N° anonyme : ${esc(L.anon)} / Mot de passe : ${esc(L.p)}').then(()=>toast('Copié'))">Copier</button><button class="g" onclick="S.last=null;elv()">Fermer</button></div>`:''}
+    <button class="g" onclick="navigator.clipboard&&navigator.clipboard.writeText('N° anonyme : ${esc(L.anon)} / Mot de passe : ${esc(L.p)}').then(()=>toast('Copié'))">Copier</button><button class="g" onclick="S.last=null;elv()">Fermer</button></div>`:''}
   <div class="card"><h3>Ajouter un élève</h3>
   <div class="row"><input type="text" id="sn" placeholder="Nom"><input type="text" id="sp" placeholder="Prénom"></div>
   <input type="text" id="sf" list="fil" placeholder="Filière"><datalist id="fil">${FILIERES.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
@@ -459,7 +481,7 @@ async function elv(){
   <button onclick="addStu()">Créer le profil</button></div>
   <div class="card"><h3>Élèves (${data.length})</h3><input type="text" id="sq" placeholder="Rechercher un nom, une filière, un numéro…" oninput="filtStu(this.value)"><div id="sl">${stuList(data)}</div></div>`;
 }
-const stuList=l=>l.length?`<table><tr><th>N°</th><th>Élève</th><th>Filière</th><th></th></tr>`+l.map(s=>`<tr><td><b>${esc(s.anon_id)}</b></td><td>${esc(s.prenom)} ${esc(s.nom)}</td><td>${esc(s.filiere||'')}</td><td style="white-space:nowrap"><button class="g" onclick="resetPw('${s.id}')">Nouveau mot de passe</button><button class="r" onclick="delStu('${s.id}')">Supprimer</button></td></tr>`).join('')+'</table>':'<p><small>Aucun élève.</small></p>';
+const stuList=l=>l.length?`<table><tr><th>N°</th><th>Mot de passe</th><th>Élève</th><th>Filière</th><th></th></tr>`+l.map(s=>`<tr><td><b>${esc(s.anon_id)}</b></td><td>${esc(s.pwd)}</td><td>${esc(s.prenom)} ${esc(s.nom)}</td><td>${esc(s.filiere||'')}</td><td style="white-space:nowrap"><button class="g" onclick="resetPw('${s.id}')">Nouveau mot de passe</button><button class="r" onclick="delStu('${s.id}')">Supprimer</button></td></tr>`).join('')+'</table>':'<p><small>Aucun élève.</small></p>';
 function filtStu(v){const q=norm(v);document.getElementById('sl').innerHTML=stuList(S.stu.filter(s=>norm([s.nom,s.prenom,s.filiere,s.anon_id].join(' ')).includes(q)))}
 async function addStu(){
   const g=id=>document.getElementById(id).value.trim();
@@ -467,14 +489,14 @@ async function addStu(){
   if(!nom||!prenom)return alert('Nom et prénom obligatoires');
   if(!anon||!p)return alert('Numéro anonyme et mot de passe obligatoires');
   if(S.stu.some(s=>s.anon_id===anon))return alert('Ce numéro anonyme est déjà attribué');
-  const{error}=await db.from('students').insert({nom,prenom,filiere,anon_id:anon,pwd:await hp(anon,p)});
+  const{error}=await db.from('students').insert({nom,prenom,filiere,anon_id:anon,pwd:p});
   if(error)return alert(error.message);
   S.last={nom,prenom,anon,p};elv();
 }
 async function resetPw(id){
   const s=S.stu.find(x=>x.id===id),r=prompt('Nouveau mot de passe pour '+s.prenom+' '+s.nom+' (vide = généré automatiquement)');
   if(r===null)return;const p=r.trim()||gen();
-  const{error}=await db.from('students').update({pwd:await hp(s.anon_id,p)}).eq('id',id);
+  const{error}=await db.from('students').update({pwd:p}).eq('id',id);
   if(error)return alert(error.message);
   S.last={nom:s.nom,prenom:s.prenom,anon:s.anon_id,p};elv();
 }
@@ -499,7 +521,7 @@ async function setFolder(s,name){
 async function mv(id,name){
   const s=S.sessions.find(x=>x.id===id);
   if(s&&fOf(s)!==name)await setFolder(s,name);
-  tutHome();
+  qcms();
 }
 async function saveCfg(){
   const row={title:'_config',type:'_config',questions:[{folders:S.cfg}],show_ranking:false};
@@ -579,7 +601,7 @@ function ed(){
   const grp={};E.qs.forEach((q,n)=>(grp[supp?(E.dos||'Sans matière'):(q.matiere.trim()||'Sans matière')]??=[]).push(n));
   const card=n=>{const q=E.qs[n];return `<div class="card"><b>Question ${n+1}</b>
   ${supp?'':`<input type="text" list="mats" placeholder="Matière (ex : Biochimie)" value="${esc(q.matiere)}" oninput="E.qs[${n}].matiere=this.value">`}
-  <select onchange="E.qs[${n}].type=this.value;ed()"><option value="qcm" ${q.type!=='qroc'?'selected':''}>QCM (plusieurs items)</option><option value="qroc" ${q.type==='qroc'?'selected':''}>QROC (réponse courte)</option></select>
+  <select onchange="E.qs[${n}].type=this.value;ed()"><option value="qcm" ${q.type==='qcm'?'selected':''}>QCM (plusieurs items)</option><option value="qcs" ${q.type==='qcs'?'selected':''}>QCS (une seule bonne réponse)</option><option value="qroc" ${q.type==='qroc'?'selected':''}>QROC (réponse courte)</option></select>
   <textarea placeholder="Énoncé de la question" oninput="E.qs[${n}].q=this.value">${esc(q.q)}</textarea>
   ${imgField(n,'img','🖼️ Image de l\'énoncé (facultatif)')}`+
   (q.type==='qroc'?`<small>Une réponse acceptée par ligne (ex : humérus, puis humerus sur la ligne suivante)</small>
@@ -615,7 +637,7 @@ function ed(){
   Object.entries(grp).map(([m,ix])=>`<details class="card" ${E.open[m]===false?'':'open'} data-k="${esc(m)}" ontoggle="E.open[this.dataset.k]=this.open">
   <summary><b>${esc(m)}</b> <small>${ix.length} question${ix.length>1?'s':''}</small></summary>${ix.map(card).join('')}</details>`).join('')+
   `<button class="g" onclick="addQ()">+ Ajouter une question</button><br>
-  <button onclick="saveE()">Enregistrer l'épreuve</button><button class="g" onclick="tutHome()">Retour (brouillon conservé)</button>`;
+  <button onclick="saveE()">Enregistrer l'épreuve</button><button class="g" onclick="qcms()">Retour (brouillon conservé)</button>`;
 }
 
 /* ---- Import / export par code ---- */
@@ -634,7 +656,7 @@ function nq(x,n){
   const p='Question '+(n+1)+' : ';
   const q=String(x.q??x.enonce??x.question??'');
   if(!q.trim())throw new Error(p+'énoncé manquant');
-  const type=(x.type==='qroc'||(!x.options&&!x.items&&x.answers))?'qroc':'qcm';
+  const type=(x.type==='qroc'||(!x.options&&!x.items&&x.answers))?'qroc':(x.type==='qcs'?'qcs':'qcm');
   const o={matiere:String(x.matiere||''),type,q,img:String(x.img||''),eimg:String(x.eimg||''),answers:'',explication:String(x.explication||''),options:[]};
   if(type==='qroc'){
     o.options=[0,1,2,3,4].map(()=>({t:'',v:false,e:''}));
@@ -693,7 +715,7 @@ const lines=a=>'[\n'+a.map(x=>JSON.stringify(x)).join(',\n')+'\n]';
 function exportCode(){
   const qs=E.qs.map(q=>q.type==='qroc'
     ?{matiere:q.matiere,type:'qroc',q:q.q}
-    :{matiere:q.matiere,type:'qcm',q:q.q,options:q.options.map(o=>o.t)});
+    :{matiere:q.matiere,type:q.type,q:q.q,options:q.options.map(o=>o.t)});
   const corr=E.qs.map((q,i)=>q.type==='qroc'
     ?{n:i+1,answers:q.answers.split('\n').map(x=>x.trim()).filter(Boolean),explication:q.explication}
     :{n:i+1,correct:q.options.map((o,k)=>o.v?String.fromCharCode(65+k):'').join(''),expls:q.options.map(o=>o.e),explication:q.explication});
@@ -729,6 +751,7 @@ async function saveE(){
       if(q.options.length<2||q.options.some(x=>!x.t.trim()))return alert(p+'tous les items doivent être remplis (2 minimum)');
       o.options=q.options.map(x=>x.t.trim());
       o.correct=q.options.map((x,i)=>x.v?i:-1).filter(i=>i>=0);
+      if(q.type==='qcs'&&o.correct.length!==1)return alert(p+'un QCS doit avoir exactement 1 item vrai');
       o.expls=q.options.map(x=>x.e.trim());
       if(q.options.some(x=>x.img))o.oimgs=q.options.map(x=>x.img||'');
       if(q.options.some(x=>x.eimg))o.eimgs=q.options.map(x=>x.eimg||'');
@@ -744,6 +767,206 @@ async function saveE(){
   if(r.error)return alert(r.error.message);
   clearTimeout(dt);LS.d(dk());E=null;
   await load();tutHome();
+}
+/* ====== V3 : dou'as, questions enregistrées, examens programmés ====== */
+const DUAS=[
+{ar:"رَبِّ زِدْنِي عِلْمًا",tr:"Rabbi zidnî 'ilmâ",fr:"« Seigneur, augmente-moi en science. »",src:"Coran, sourate Tâ-Hâ (20:114)"},
+{ar:"اللَّهُمَّ انْفَعْنِي بِمَا عَلَّمْتَنِي، وَعَلِّمْنِي مَا يَنْفَعُنِي، وَزِدْنِي عِلْمًا",tr:"Allâhumma nfa'nî bimâ 'allamtanî, wa 'allimnî mâ yanfa'unî, wa zidnî 'ilmâ",fr:"« Ô Allah, fais-moi profiter de ce que Tu m'as appris, apprends-moi ce qui m'est utile et augmente-moi en science. »",src:"Ibn Mâjah (n° 251), at-Tirmidhî (n° 3599), d'après Abû Hurayra. Authentifié par al-Albânî."},
+{ar:"اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا",tr:"Allâhumma innî as'aluka 'ilman nâfi'an, wa rizqan tayyiban, wa 'amalan mutaqabbalâ",fr:"« Ô Allah, je Te demande une science utile, une subsistance pure et des œuvres acceptées. »",src:"Ibn Mâjah (n° 925), d'après Umm Salama. Authentifié par al-Albânî."},
+{ar:"اللَّهُمَّ عَلِّمْهُ الْكِتَابَ ۝ اللَّهُمَّ فَقِّهْهُ فِي الدِّينِ",tr:"Allâhumma 'allimhu l-kitâb · Allâhumma faqqihhu fi d-dîn",fr:"« Ô Allah, enseigne-lui le Livre. » · « Ô Allah, donne-lui la compréhension de la religion. »",src:"Invocations pour Ibn 'Abbâs, al-Bukhârî (n° 75 et n° 143)"},
+{ar:"يَا مُعَلِّمَ إِبْرَاهِيمَ عَلِّمْنِي، وَيَا مُفَهِّمَ سُلَيْمَانَ فَهِّمْنِي",tr:"Yâ mu'allima Ibrâhîm 'allimnî, wa yâ mufahhima Sulaymân fahhimnî",fr:"« Ô Toi qui as enseigné Ibrâhîm, enseigne-moi ; ô Toi qui as fait comprendre Sulaymân, fais-moi comprendre. »",src:"Pratique d'Ibn Taymiyya rapportée par ses élèves (ce n'est pas un hadith). La référence à Sulaymân vient du Coran (21:79)."},
+{ar:"اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ، وَغَلَبَةِ الرِّجَالِ",tr:"Allâhumma innî a'ûdhu bika mina l-hammi wa l-hazan, wa l-'ajzi wa l-kasal, wa l-bukhli wa l-jubn, wa dala'i d-dayni wa ghalabati r-rijâl",fr:"« Ô Allah, je cherche refuge auprès de Toi contre l'angoisse et la tristesse, l'incapacité et la paresse, l'avarice et la lâcheté, le poids des dettes et la domination des hommes. »",src:"al-Bukhârî (n° 6363), d'après Anas"},
+{ar:"يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ",tr:"Yâ Hayyu yâ Qayyûm, bi-rahmatika astaghîth, aslih lî sha'nî kullah, wa lâ takilnî ilâ nafsî tarfata 'ayn",fr:"« Ô Vivant, ô Celui qui subsiste par Lui-même, c'est par Ta miséricorde que j'implore secours. Arrange toutes mes affaires et ne m'abandonne pas à moi-même, ne serait-ce qu'un clin d'œil. »",src:"an-Nasâ'î (as-Sunan al-kubrâ) et al-Hâkim, d'après Anas. Jugé hasan par al-Albânî (as-Silsila as-sahîha n° 227)."},
+{ar:"لَا إِلَهَ إِلَّا اللَّهُ الْعَظِيمُ الْحَلِيمُ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ السَّمَاوَاتِ وَرَبُّ الْأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ",tr:"Lâ ilâha illa Llâhu l-'Adhîmu l-Halîm, lâ ilâha illa Llâhu Rabbu l-'arshi l-'adhîm, lâ ilâha illa Llâhu Rabbu s-samâwâti wa Rabbu l-ardi wa Rabbu l-'arshi l-karîm",fr:"« Il n'y a de divinité qu'Allah, l'Immense, le Longanime. Il n'y a de divinité qu'Allah, Seigneur du Trône immense. Il n'y a de divinité qu'Allah, Seigneur des cieux, Seigneur de la terre et Seigneur du noble Trône. »",src:"al-Bukhârî (n° 6346) et Muslim (n° 2730), d'après Ibn 'Abbâs"},
+{ar:"لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ",tr:"Lâ ilâha illâ anta subhânaka innî kuntu mina dh-dhâlimîn",fr:"« Il n'y a de divinité que Toi, gloire à Toi, j'ai été parmi les injustes. »",src:"Coran (21:87) et at-Tirmidhî (n° 3505), d'après Sa'd ibn Abî Waqqâs"},
+{ar:"اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا",tr:"Allâhumma lâ sahla illâ mâ ja'altahu sahlâ, wa anta taj'alu l-hazna idhâ shi'ta sahlâ",fr:"« Ô Allah, rien n'est facile sauf ce que Tu rends facile, et Tu rends le difficile facile quand Tu le veux. »",src:"Ibn Hibbân (Sahîh) et Ibn as-Sunnî, d'après Anas. Authentifié par al-Albânî (as-Sahîha n° 2886)."},
+{ar:"رَبِّ اشْرَحْ لِي صَدْرِي، وَيَسِّرْ لِي أَمْرِي، وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي، يَفْقَهُوا قَوْلِي",tr:"Rabbi shrah lî sadrî, wa yassir lî amrî, wahlul 'uqdatan min lisânî, yafqahû qawlî",fr:"« Seigneur, ouvre-moi ma poitrine, facilite-moi ma tâche et dénoue le nœud de ma langue, afin qu'ils comprennent mes paroles. »",src:"Coran, sourate Tâ-Hâ (20:25-28)"},
+{ar:"بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",tr:"Bismi Llâh, tawakkaltu 'ala Llâh, wa lâ hawla wa lâ quwwata illâ bi-Llâh",fr:"« Au nom d'Allah, je place ma confiance en Allah, et il n'y a de force ni de puissance que par Allah. »",src:"Abû Dâwûd (n° 5095) et at-Tirmidhî (n° 3426), d'après Anas. Authentifié par al-Albânî."},
+{ar:"حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ",tr:"Hasbuna Llâhu wa ni'ma l-wakîl",fr:"« Allah nous suffit, et quel excellent garant. »",src:"Coran (3:173) et al-Bukhârî (n° 4563), d'après Ibn 'Abbâs"},
+{ar:"رَبَّنَا آتِنَا مِنْ لَدُنْكَ رَحْمَةً وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا",tr:"Rabbanâ âtinâ min ladunka rahmatan wa hayyi' lanâ min amrinâ rashadâ",fr:"« Seigneur, accorde-nous une miséricorde de Ta part et prépare-nous la droiture dans notre affaire. »",src:"Coran, sourate al-Kahf (18:10)"},
+{ar:"أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",tr:"Astaghfiru Llâha wa atûbu ilayh",fr:"« Je demande pardon à Allah et je me repens à Lui. »",src:"Coran, sourate Nûh (71:10-12) ; al-Bukhârî (n° 6307), d'après Abû Hurayra"},
+{ar:"اللَّهُمَّ إِنِّي أَسْتَخِيرُكَ بِعِلْمِكَ، وَأَسْتَقْدِرُكَ بِقُدْرَتِكَ، وَأَسْأَلُكَ مِنْ فَضْلِكَ الْعَظِيمِ، فَإِنَّكَ تَقْدِرُ وَلَا أَقْدِرُ، وَتَعْلَمُ وَلَا أَعْلَمُ، وَأَنْتَ عَلَّامُ الْغُيُوبِ، اللَّهُمَّ إِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ خَيْرٌ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي، فَاقْدُرْهُ لِي وَيَسِّرْهُ لِي ثُمَّ بَارِكْ لِي فِيهِ، وَإِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ شَرٌّ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي، فَاصْرِفْهُ عَنِّي وَاصْرِفْنِي عَنْهُ، وَاقْدُرْ لِيَ الْخَيْرَ حَيْثُ كَانَ ثُمَّ أَرْضِنِي بِهِ",tr:"L'istikhâra",fr:"« Ô Allah, je Te consulte par Ta science, je Te demande la capacité par Ta puissance et je Te demande de Ta grâce immense. Tu es capable et je ne le suis pas, Tu sais et je ne sais pas, et Tu es le Connaisseur de l'invisible. Ô Allah, si Tu sais que cette affaire est un bien pour moi dans ma religion, ma vie et son issue, décrète-la pour moi, facilite-la-moi puis bénis-la. Et si Tu sais qu'elle est un mal pour moi, écarte-la de moi et écarte-moi d'elle, décrète pour moi le bien où qu'il soit, puis rends-moi satisfait. »",src:"al-Bukhârî (n° 1162), d'après Jâbir"}
+];
+const duaInner=()=>{const d=DUAS[S.duaI];return `<h3>🤲 N'oublie pas ta dou'a</h3><p dir="rtl" style="font-size:24px;line-height:2.1;text-align:right">${esc(d.ar)}</p><p><i>${esc(d.tr)}</i></p><p>${esc(d.fr)}</p><small>${esc(d.src)}</small><br><button class="g" onclick="newDua()">Une autre dou'a</button>`};
+function newDua(){let k;do{k=Math.floor(Math.random()*DUAS.length)}while(k===S.duaI);S.duaI=k;document.getElementById('dua').innerHTML=duaInner()}
+
+/* ---- Questions enregistrées ---- */
+const getSav=()=>{try{return JSON.parse(LS.g('omas_sav_'+U())||'[]')}catch(e){return[]}};
+const putSav=l=>LS.s('omas_sav_'+U(),JSON.stringify(l));
+const isSav=(sid,q)=>getSav().some(e=>e.sid===sid&&e.q===q.q);
+function toggleSav(){
+  const sid=sidOf(S.i),q=S.qs[S.i];let l=getSav();const was=isSav(sid,q);
+  l=was?l.filter(e=>!(e.sid===sid&&e.q===q.q)):[...l,{sid,q:q.q}];
+  putSav(l);toast(was?'Question retirée des enregistrés':'⭐ Question enregistrée');show();
+}
+function savedPage(){
+  const l=getSav().filter(findQ);putSav(l);S.savL=l;
+  const by={};l.forEach((e,i)=>(by[findQ(e).matiere||'Sans matière']??=[]).push({e,i}));
+  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>⭐ QCM enregistrés</h2>
+  <div class="card"><p>${l.length} question${l.length>1?'s':''} enregistrée${l.length>1?'s':''}</p>${l.length?'<button onclick="startSaved()">Tout repasser</button>':'<p class="sub">Pendant un QCM, clique sur « ☆ Enregistrer cette question » pour la retrouver ici.</p>'}</div>`+
+  Object.entries(by).map(([m,ix])=>`<details class="card" open><summary><b>${esc(m)}</b> <small>${ix.length} question${ix.length>1?'s':''}</small></summary><table>${ix.map(({e,i})=>`<tr><td>${esc(e.q)}</td><td style="white-space:nowrap"><button onclick="startSaved(${i})">Refaire</button><button class="r" onclick="rmSav(${i})">Retirer</button></td></tr>`).join('')}</table></details>`).join('');
+}
+function startSaved(i){
+  const l=S.savL||[],it=i==null?l:[l[i]];if(!it.length)return;
+  S={...S,exam:null,running:false,s:{id:'err',title:'QCM enregistrés',type:'Enregistrés',show_ranking:false},mode:'exercice',qs:it.map(findQ),sids:it.map(e=>e.sid),i:0,ans:[],valid:[],open:{},anon:null,part:false};
+  show();
+}
+function rmSav(i){const e=S.savL[i];putSav(getSav().filter(x=>!(x.sid===e.sid&&x.q===e.q)));savedPage()}
+
+/* ---- Examens programmés : outils ---- */
+const loc=d=>{const t=new Date(d);t.setMinutes(t.getMinutes()-t.getTimezoneOffset());return t.toISOString().slice(0,16)};
+const fmtDT=d=>new Date(d).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
+const exEnd=e=>new Date(e.opens_at).getTime()+(e.duration_min+(e.extra_min||0))*60000;
+const corrDone=e=>Date.now()>=new Date(e.correction_at).getTime();
+const corrOk=id=>{const e=(S.exams||[]).find(x=>x.id===id);return e?corrDone(e):true};
+const locked=sid=>(S.exams||[]).some(e=>e.session_id===sid&&!corrDone(e));
+
+/* ---- Examens à venir (côté élève) ---- */
+async function examsPage(){
+  app.innerHTML='<p>Chargement…</p>';await load();
+  for(const ex of S.exams){
+    const s=S.sessions.find(x=>x.id===ex.session_id);
+    if(!s||Date.now()<exEnd(ex)||(S.my||[]).some(a=>a.exam_id===ex.id))continue;
+    let sv=null;try{sv=JSON.parse(LS.g('omas_'+U()+'_'+s.id+'_examen_x'+ex.id))}catch(e){}
+    if(sv){S={...S,exam:ex,running:false,s,mode:'examen',qs:s.questions,sids:null,ans:sv.ans||[],valid:sv.valid||[],i:0,open:{},anon:ME.anon,part:false};await finish(true)}
+  }
+  const now=Date.now();
+  const cards=S.exams.map(e=>{
+    const s=S.sessions.find(x=>x.id===e.session_id);if(!s)return '';
+    const done=(S.my||[]).some(a=>a.exam_id===e.id),op=new Date(e.opens_at).getTime(),en=exEnd(e);
+    let act;
+    if(done)act=corrDone(e)?`<button onclick="viewCorr('${e.id}')">Voir ma note et la correction</button>`:`<p>✅ Copie rendue. Correction disponible le <b>${fmtDT(e.correction_at)}</b>.</p>`;
+    else if(now<op)act=`<button class="g" disabled style="opacity:.6;cursor:not-allowed">Pas encore disponible</button><small>Ouvre le ${fmtDT(e.opens_at)}</small>`;
+    else if(now<en)act=`<button onclick="startExam('${e.id}')">${LS.g('omas_'+U()+'_'+s.id+'_examen_x'+e.id)?'Reprendre l\'examen':'Commencer l\'examen'}</button>`;
+    else act='<p>⛔ Examen terminé : l\'accès est fermé.</p>';
+    return `<div class="card"><b>${esc(s.title)}</b> <span class="tag">${esc(s.type)}</span><br><small>Ouverture : ${fmtDT(e.opens_at)} · Fin : ${fmtDT(en)} · Durée : ${e.duration_min+(e.extra_min||0)} min · ${s.questions.length} questions</small><br>${act}</div>`}).join('');
+  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>Examens à venir</h2>`+(cards||'<div class="card">Aucun examen programmé pour le moment.</div>');
+}
+async function startExam(id){
+  await load();
+  const ex=S.exams.find(x=>x.id===id),s=ex&&S.sessions.find(x=>x.id===ex.session_id);
+  if(!ex||!s)return alert('Épreuve introuvable');
+  if(Date.now()<new Date(ex.opens_at).getTime())return alert('Cet examen n\'est pas encore disponible.');
+  if(Date.now()>=exEnd(ex))return alert('Cet examen est terminé.');
+  if((S.my||[]).some(a=>a.exam_id===id))return alert('Tu as déjà rendu cet examen.');
+  S={...S,s,mode:'examen',exam:ex,running:true,qs:s.questions,sids:null,i:0,ans:[],valid:[],open:{},anon:ME.anon,part:false,hb:0};
+  let sv=null;try{sv=JSON.parse(LS.g(sk()))}catch(e){}
+  if(sv){S.ans=sv.ans||[];S.valid=sv.valid||[];S.i=Math.min(sv.i||0,S.qs.length-1)}
+  beat();show();
+}
+async function beat(done){
+  if(!S.exam||!ME)return;
+  const r=await db.from('exams').select('*').eq('id',S.exam.id);if(r.data&&r.data[0])S.exam=r.data[0];
+  await db.from('exam_live').upsert({exam_id:S.exam.id,anon_id:ME.anon,nom:ME.nom,prenom:ME.prenom,progress:S.valid.filter(Boolean).length,total:S.qs.length,done:!!done,last_seen:new Date().toISOString()});
+}
+setInterval(async()=>{
+  if(!S.running||!S.exam)return;
+  const left=exEnd(S.exam)-Date.now(),cd=document.getElementById('cd');
+  if(cd){const t=Math.max(0,Math.floor(left/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),sc=t%60;cd.textContent=(h?h+'h ':'')+String(m).padStart(2,'0')+'min '+String(sc).padStart(2,'0')+'s'}
+  if(left<=0){S.running=false;toast('⏰ Temps écoulé : copie rendue automatiquement');await finish(!cd);return}
+  if((S.hb=(S.hb||0)+1)%20===0)beat();
+},1000);
+function renderWait(){
+  app.innerHTML=`<div class="card"><h2>Épreuve rendue ✅</h2><p>Ta copie est bien enregistrée.</p><p>Ta note et la correction seront disponibles le <b>${fmtDT(S.exam.correction_at)}</b>.</p><button onclick="home()">Accueil</button></div>`;
+}
+async function viewCorr(id){
+  const ex=S.exams.find(x=>x.id===id),s=S.sessions.find(x=>x.id===ex.session_id);
+  const{data,error}=await db.from('attempts').select('score,total,details').eq('session_id',s.id).eq('anon_id',ME.anon).eq('details->>exam_id',id);
+  if(error||!data.length)return alert('Copie introuvable');
+  const d=data[0].details;
+  S={...S,s,exam:ex,running:false,mode:'examen',qs:s.questions,sids:null,ans:d.ans||[],valid:s.questions.map(()=>true),res:d.res,score:data[0].score,msg:'',part:false};
+  S.qs.forEach((q,i)=>{if(d.res[i])recErr(s.id,q,d.res[i].s)});
+  renderRes();
+}
+
+/* ====== Espace tuteur en bulles ====== */
+function tutHome(){
+  if(E){clearTimeout(dt);wD()}E=null;clearInterval(S.lv);
+  app.innerHTML=`<h2>Espace tuteur</h2><div class="tiles">
+  <div class="tile" onclick="elv()"><b>👥 Gérer les élèves</b><small>Profils, numéros, mots de passe</small></div>
+  <div class="tile" onclick="qcms()"><b>📚 Gérer les QCM</b><small>Modifier, ranger, supprimer</small></div>
+  <div class="tile" onclick="edit(null)"><b>✏️ Créer un QCM</b><small>Nouvelle épreuve</small></div>
+  <div class="tile" onclick="exm()"><b>🗓 Examens à venir</b><small>Horaires, suivi en direct</small></div>
+  <div class="tile" onclick="fm()"><b>📁 Dossiers</b><small>QCM supp et Colle</small></div></div>
+  <button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>`;
+}
+function qcms(){
+  E=null;
+  app.innerHTML='<button class="g" onclick="tutHome()">← Retour</button><h2>Gérer les QCM</h2><button onclick="edit(null)">+ Nouveau QCM</button>'+
+  (S.sessions||[]).map(s=>`<div class="card"><span class="tag">${esc(s.type)}</span> <b>${esc(s.title)}</b>${LS.g('omas_draft_'+s.id)?' <span class="tag" style="background:#f0a030">brouillon</span>':''}<br>
+  <small>${s.questions.length} questions · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>`+
+  (FT.includes(s.type)?`<small>Dossier :</small><select onchange="mv('${s.id}',this.value)">${[...folders(s.type),'Autres'].map(f=>`<option ${f===fOf(s)?'selected':''}>${esc(f)}</option>`).join('')}</select>`:'')+
+  `<button class="n" onclick="edit('${s.id}')">Modifier</button><button class="r" onclick="delSess('${s.id}')">Supprimer</button></div>`).join('');
+}
+async function delSess(id){
+  const s=S.sessions.find(x=>x.id===id);
+  if(!confirm('Supprimer définitivement « '+s.title+' » ?'))return;
+  const r=await db.from('sessions').delete().eq('id',id).select();
+  if(r.error)return alert(r.error.message);
+  if(!(r.data||[]).length)return alert('Suppression refusée par Supabase : il manque l\'autorisation « delete » (voir le SQL en haut du fichier).');
+  S.sessions=S.sessions.filter(x=>x.id!==id);qcms();
+}
+
+async function exm(){
+  clearInterval(S.lv);app.innerHTML='<p>Chargement…</p>';await load();
+  const X=S.edEx||{},sess=[...S.sessions].sort(byTitle),now=Date.now();
+  const st=e=>now<new Date(e.opens_at).getTime()?'⏳ À venir':now<exEnd(e)?'🟢 En cours':'⛔ Terminé';
+  app.innerHTML=`<button class="g" onclick="S.edEx=null;tutHome()">← Retour</button><h2>Examens à venir</h2>
+  <div class="card"><h3>${X.id?'Modifier l\'examen':'Programmer un examen'}</h3>
+  <small>QCM</small><select id="xs">${sess.map(s=>`<option value="${s.id}" ${s.id===X.session_id?'selected':''}>${esc(s.type)} — ${esc(s.title)}</option>`).join('')}</select>
+  <small>Les P1 peuvent commencer à partir de</small><input type="datetime-local" id="xo" value="${X.opens_at?loc(X.opens_at):''}">
+  <small>Durée (minutes)</small><input type="text" id="xd" inputmode="numeric" value="${X.duration_min||60}">
+  <small>Note et correction disponibles à partir de</small><input type="datetime-local" id="xc" value="${X.correction_at?loc(X.correction_at):''}">
+  <button onclick="saveEx()">${X.id?'Enregistrer':'Programmer'}</button>${X.id?'<button class="g" onclick="S.edEx=null;exm()">Annuler</button>':''}</div>`+
+  (S.exams.length?S.exams.map(e=>{const s=S.sessions.find(x=>x.id===e.session_id);
+    return `<div class="card"><span class="tag">${st(e)}</span> <b>${esc(s?s.title:'(QCM supprimé)')}</b><br>
+    <small>Ouverture : ${fmtDT(e.opens_at)} · Fin : ${fmtDT(exEnd(e))} (${e.duration_min} min${e.extra_min?' + '+e.extra_min+' min ajoutées':''}) · Correction : ${fmtDT(e.correction_at)}</small><br>
+    <button onclick="live('${e.id}')">👁 Suivi en direct</button><button class="n" onclick="addTime('${e.id}')">+ Ajouter du temps</button><button class="g" onclick="editEx('${e.id}')">Modifier</button><button class="r" onclick="delEx('${e.id}')">Supprimer</button></div>`}).join(''):'<div class="card">Aucun examen programmé.</div>');
+}
+function editEx(id){S.edEx=S.exams.find(x=>x.id===id);exm();window.scrollTo(0,0)}
+async function saveEx(){
+  const g=id=>document.getElementById(id).value.trim();
+  const sid=g('xs'),o=g('xo'),c=g('xc'),d=parseInt(g('xd'),10);
+  if(!sid)return alert('Choisis un QCM');
+  if(!o||!c)return alert('Renseigne la date d\'ouverture et celle de la correction');
+  if(!(d>0))return alert('Durée invalide');
+  const op=new Date(o),co=new Date(c);
+  if(co.getTime()<op.getTime()+d*60000&&!confirm('La correction est avant la fin de l\'examen. Continuer ?'))return;
+  const row={session_id:sid,opens_at:op.toISOString(),duration_min:d,correction_at:co.toISOString()};
+  const r=S.edEx?await db.from('exams').update(row).eq('id',S.edEx.id):await db.from('exams').insert(row);
+  if(r.error)return alert(r.error.message+'\n(La table « exams » existe-t-elle ? Voir le SQL en haut du fichier.)');
+  S.edEx=null;exm();
+}
+async function addTime(id){
+  const e=S.exams.find(x=>x.id===id),m=parseInt(prompt('Combien de minutes ajouter pour tous les P1 ?','10'),10);
+  if(!(m>0))return;
+  const{error}=await db.from('exams').update({extra_min:(e.extra_min||0)+m}).eq('id',id);
+  if(error)return alert(error.message);
+  toast('+'+m+' min ajoutées');S.liveId===id&&document.getElementById('lv')?live(id):exm();
+}
+async function delEx(id){
+  if(!confirm('Supprimer cet examen programmé ? (les copies déjà rendues restent enregistrées)'))return;
+  await db.from('exam_live').delete().eq('exam_id',id);
+  const{error}=await db.from('exams').delete().eq('id',id);
+  if(error)return alert(error.message);exm();
+}
+async function live(id){
+  clearInterval(S.lv);S.liveId=id;
+  app.innerHTML=`<button class="g" onclick="clearInterval(S.lv);exm()">← Retour</button><h2>Suivi en direct</h2><div id="lv">Chargement…</div>`;
+  const draw=async()=>{
+    const box=document.getElementById('lv');if(!box){clearInterval(S.lv);return}
+    const[a,b]=await Promise.all([db.from('exams').select('*').eq('id',id),db.from('exam_live').select('*').eq('exam_id',id).order('nom')]);
+    const e=a.data&&a.data[0];if(!e){box.textContent='Examen introuvable';return}
+    S.exams=(S.exams||[]).map(x=>x.id===id?e:x);
+    const s=S.sessions.find(x=>x.id===e.session_id),now=Date.now(),l=b.data||[];
+    const work=l.filter(r=>!r.done&&now-new Date(r.last_seen).getTime()<60000),fin=l.filter(r=>r.done),idle=l.filter(r=>!r.done&&!work.includes(r));
+    const left=Math.max(0,Math.floor((exEnd(e)-now)/60000));
+    box.innerHTML=`<div class="card"><b>${esc(s?s.title:'')}</b><br><small>Fin : ${fmtDT(exEnd(e))} · ${now<new Date(e.opens_at).getTime()?'pas encore ouvert':now<exEnd(e)?'il reste '+left+' min':'terminé'}</small><br>
+    <p>✍️ <b>${work.length}</b> en train de travailler · ✅ <b>${fin.length}</b> copie${fin.length>1?'s':''} rendue${fin.length>1?'s':''} · ⚪ <b>${idle.length}</b> inactif${idle.length>1?'s':''}</p>
+    <button class="n" onclick="addTime('${id}')">+ Ajouter du temps</button><small>Mise à jour automatique toutes les 10 s</small></div>
+    <div class="card">${l.length?`<table><tr><th>Élève</th><th>N°</th><th>Avancement</th><th>Statut</th></tr>${l.map(r=>`<tr><td>${esc(r.prenom)} ${esc(r.nom)}</td><td>${esc(r.anon_id)}</td><td>${r.progress}/${r.total}</td><td>${r.done?'✅ rendu':work.includes(r)?'✍️ en train de travailler':'⚪ inactif (vu à '+new Date(r.last_seen).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+')'}</td></tr>`).join('')}</table>`:'<p>Personne n\'a encore ouvert cet examen.</p>'}</div>`;
+  };
+  await draw();S.lv=setInterval(draw,10000);
 }
 goHome();
 </script></body></html>
