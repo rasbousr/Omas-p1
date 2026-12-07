@@ -88,6 +88,7 @@ async function load(){
 }
 
 const TYPES=['CBG','QCM supp','Colle'];
+const MATS_SUPP=['Biologie cellulaire','Biochimie','SHS','Chimie','ANAT'];
 const byTitle=(a,b)=>String(a.title).localeCompare(String(b.title),'fr',{numeric:true});
 
 async function home(){
@@ -105,12 +106,19 @@ async function home(){
 
 function cat(t){
   const l=(S.sessions||[]).filter(s=>s.type===t).sort(byTitle);
-  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>${esc(t)}</h2>`+
-  (l.length?l.map(s=>{const sv=LS.g('omas_'+s.id+'_exercice')||LS.g('omas_'+s.id+'_examen');
+  const card=s=>{const sv=LS.g('omas_'+s.id+'_exercice')||LS.g('omas_'+s.id+'_examen');
   return `<div class="card"><b>${esc(s.title)}</b>${sv?' <span class="tag" style="background:#f0a030">💾 enregistrée</span>':''}<br><small>${s.questions.length} questions</small><br>
   <button onclick="start('${s.id}','exercice')">Mode exercice</button>
   <button class="n" onclick="start('${s.id}','examen')">Mode examen</button>
-  ${s.show_ranking===false?'':`<button class="g" onclick="ranking('${s.id}')">Classement</button>`}</div>`}).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>');
+  ${s.show_ranking===false?'':`<button class="g" onclick="ranking('${s.id}')">Classement</button>`}</div>`};
+  let body;
+  if(t==='QCM supp'){
+    const mOf=s=>(s.questions[0]&&s.questions[0].matiere)||'Autres';
+    const ms=[...MATS_SUPP,...new Set(l.map(mOf).filter(m=>!MATS_SUPP.includes(m)))];
+    body=ms.map(m=>{const x=l.filter(s=>mOf(s)===m);
+      return `<details class="card"><summary><b>📁 ${esc(m)}</b> <small>${x.length} épreuve${x.length>1?'s':''}</small></summary>${x.length?x.map(card).join(''):'<small>Aucune épreuve pour le moment.</small>'}</details>`}).join('');
+  }else body=l.length?l.map(card).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>';
+  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>${esc(t)}</h2>`+body;
 }
 
 /* ---- Mes erreurs ---- */
@@ -310,7 +318,9 @@ function tutHome(){
 }
 function edit(id){
   const s=id?S.sessions.find(x=>x.id===id):null;
-  E={id,title:s?s.title:'',type:s?s.type:'CBG',rank:s?s.show_ranking!==false:true,open:{},impS:'',impC:'',impAdd:true,impOpen:!id,
+  E={id,title:s?s.title:'',type:s?s.type:'CBG',rank:s?s.show_ranking!==false:true,
+    sm:(s&&s.type==='QCM supp'&&s.questions[0]&&s.questions[0].matiere)||'',
+    open:{},impS:'',impC:'',impAdd:true,impOpen:false,impSO:false,impCO:false,
     qs:s?s.questions.map(q=>({matiere:q.matiere||'',type:q.type||'qcm',q:q.q||'',img:q.img||'',eimg:q.eimg||'',
       options:(q.options||['','','','','']).map((o,i)=>({t:o,v:(q.correct||[]).includes(i),e:(q.expls||[])[i]||'',img:(q.oimgs||[])[i]||'',eimg:(q.eimgs||[])[i]||''})),
       answers:(q.answers||[]).join('\n'),explication:q.explication||''})):[newQ()]};
@@ -327,8 +337,8 @@ function pickImg(n,f,inp,k){
   const file=inp.files[0];if(!file)return;
   const r=new FileReader();
   r.onload=()=>{const im=new Image();
-    im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');
-      c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    im.onload=()=>{const sc=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
       const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
       tgt(n,k)[f]=c.toDataURL('image/jpeg',.8);ed();sd()};
     im.onerror=()=>alert('Image illisible');im.src=r.result};
@@ -337,9 +347,10 @@ function pickImg(n,f,inp,k){
 function ed(){
   const mats=[...new Set((S.sessions||[]).flatMap(s=>s.questions.map(q=>q.matiere)).filter(Boolean))];
   const types=[...new Set(['CBG','QCM supp','Colle',E.type])];
-  const grp={};E.qs.forEach((q,n)=>(grp[q.matiere.trim()||'Sans matière']??=[]).push(n));
+  const supp=E.type==='QCM supp';
+  const grp={};E.qs.forEach((q,n)=>(grp[supp?(E.sm||'Sans matière'):(q.matiere.trim()||'Sans matière')]??=[]).push(n));
   const card=n=>{const q=E.qs[n];return `<div class="card"><b>Question ${n+1}</b>
-  <input type="text" list="mats" placeholder="Matière (ex : Biochimie)" value="${esc(q.matiere)}" oninput="E.qs[${n}].matiere=this.value">
+  ${supp?'':`<input type="text" list="mats" placeholder="Matière (ex : Biochimie)" value="${esc(q.matiere)}" oninput="E.qs[${n}].matiere=this.value">`}
   <select onchange="E.qs[${n}].type=this.value;ed()"><option value="qcm" ${q.type!=='qroc'?'selected':''}>QCM (plusieurs items)</option><option value="qroc" ${q.type==='qroc'?'selected':''}>QROC (réponse courte)</option></select>
   <textarea placeholder="Énoncé de la question" oninput="E.qs[${n}].q=this.value">${esc(q.q)}</textarea>
   ${imgField(n,'img','🖼️ Image de l\'énoncé (facultatif)')}`+
@@ -358,18 +369,19 @@ function ed(){
   ${E.qs.length>1?`<button class="r" onclick="delQ(${n})">Supprimer la question</button>`:''}</div>`};
   const imp=`<details class="card" ${E.impOpen?'open':''} ontoggle="E.impOpen=this.open"><summary><b>📥 Importer / exporter par code</b></summary>
   <small>Colle du code JSON (liste de questions, ou objet avec <code>title</code>, <code>type</code>, <code>questions</code>). Dans la correction, les items vrais s'écrivent en lettres : <code>"AC"</code>.<br>Astuce : « Générer le code » met <b>une question par ligne</b>, donc facile à modifier ligne par ligne. Les images ne passent pas par le code : ajoute-les dans les questions ci-dessous.</small>
-  <p><b>1. Sujet</b></p>
+  <details ${E.impSO?'open':''} ontoggle="E.impSO=this.open"><summary><b>1. Sujet (énoncés)</b></summary>
   <textarea class="code" spellcheck="false" placeholder='[{"matiere":"Biochimie","type":"qcm","q":"Énoncé…","options":["Item A","Item B","Item C","Item D","Item E"]},{"matiere":"Anatomie","type":"qroc","q":"Quel os… ?"}]' oninput="E.impS=this.value">${esc(E.impS)}</textarea>
   <label><input type="checkbox" ${E.impAdd?'checked':''} onchange="E.impAdd=this.checked"> Ajouter à la suite (décoché : remplace toutes les questions)</label><br>
-  <button onclick="importSujet()">Importer le sujet</button><button class="g" onclick="copyT('impS')">Copier</button>
-  <p><b>2. Correction</b> <small>(à importer après le sujet ; <code>n</code> = numéro de question, facultatif)</small></p>
+  <button onclick="importSujet()">Importer le sujet</button><button class="g" onclick="copyT('impS')">Copier</button></details>
+  <details ${E.impCO?'open':''} ontoggle="E.impCO=this.open"><summary><b>2. Correction</b></summary><small>(à importer après le sujet ; <code>n</code> = numéro de question, facultatif)</small>
   <textarea class="code" spellcheck="false" placeholder='[{"n":1,"correct":"AC","expls":["","Pourquoi B est faux","","",""],"explication":"Commentaire"},{"n":2,"answers":["humérus","humerus"]}]' oninput="E.impC=this.value">${esc(E.impC)}</textarea>
-  <button onclick="importCorr()">Importer la correction</button><button class="g" onclick="copyT('impC')">Copier</button>
+  <button onclick="importCorr()">Importer la correction</button><button class="g" onclick="copyT('impC')">Copier</button></details>
   <hr style="border:0;border-top:1px solid #e2eceb"><button class="g" onclick="exportCode()">Générer le code de cette épreuve</button></details>`;
   app.innerHTML=`<div class="card"><h2>${E.id?'Modifier l\'épreuve':'Nouvelle épreuve'}</h2>
   <small>💾 Brouillon enregistré automatiquement sur cet appareil.</small>
   <input type="text" placeholder="Titre (ex : CBG n°1)" value="${esc(E.title)}" oninput="E.title=this.value">
-  <select onchange="E.type=this.value">${types.map(t=>`<option ${t===E.type?'selected':''}>${esc(t)}</option>`).join('')}</select>
+  <select onchange="E.type=this.value;ed()">${types.map(t=>`<option ${t===E.type?'selected':''}>${esc(t)}</option>`).join('')}</select>
+  ${supp?`<select onchange="E.sm=this.value;ed()"><option value="">— Choisir la matière —</option>${MATS_SUPP.map(m=>`<option ${m===E.sm?'selected':''}>${esc(m)}</option>`).join('')}</select>`:''}
   <label><input type="checkbox" ${E.rank?'checked':''} onchange="E.rank=this.checked"> Afficher le classement aux étudiants</label></div>
   <datalist id="mats">${mats.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>`+imp+
   Object.entries(grp).map(([m,ix])=>`<details class="card" ${E.open[m]===false?'':'open'} data-k="${esc(m)}" ontoggle="E.open[this.dataset.k]=this.open">
@@ -458,7 +470,7 @@ function exportCode(){
     ?{n:i+1,answers:q.answers.split('\n').map(x=>x.trim()).filter(Boolean),explication:q.explication}
     :{n:i+1,correct:q.options.map((o,k)=>o.v?String.fromCharCode(65+k):'').join(''),expls:q.options.map(o=>o.e),explication:q.explication});
   E.impS='{"title":'+JSON.stringify(E.title)+',"type":'+JSON.stringify(E.type)+',"show_ranking":'+E.rank+',\n"questions":'+lines(qs)+'}';
-  E.impC=lines(corr);E.impOpen=true;ed();sd();
+  E.impC=lines(corr);E.impOpen=true;E.impSO=true;E.impCO=true;ed();sd();
 }
 function copyT(k){
   if(navigator.clipboard)navigator.clipboard.writeText(E[k]||'').then(()=>alert('Copié'),()=>alert('Copie impossible'));
@@ -471,12 +483,13 @@ function delOpt(n,k){E.qs[n].options.splice(k,1);ed();sd()}
 
 async function saveE(){
   const t=E.title.trim();if(!t)return alert('Donne un titre à l\'épreuve');
+  const supp=E.type==='QCM supp';if(supp&&!E.sm)return alert('Choisis la matière');
   const qs=[];
   for(let n=0;n<E.qs.length;n++){
     const q=E.qs[n],p='Question '+(n+1)+' : ';
-    if(!q.matiere.trim())return alert(p+'matière manquante');
+    if(!supp&&!q.matiere.trim())return alert(p+'matière manquante');
     if(!q.q.trim())return alert(p+'énoncé manquant');
-    const o={matiere:q.matiere.trim(),type:q.type,q:q.q.trim(),explication:q.explication.trim()};
+    const o={matiere:supp?E.sm:q.matiere.trim(),type:q.type,q:q.q.trim(),explication:q.explication.trim()};
     if(q.img)o.img=q.img;
     if(q.eimg)o.eimg=q.eimg;
     if(q.type==='qroc'){
