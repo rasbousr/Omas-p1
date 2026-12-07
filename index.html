@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMAS USPN – Entraînement P1</title>
+<style>
+:root{--t:#4BA39E;--n:#2D2A7B;--bg:#F2FAF9;--ok:#2e9e5b;--ko:#d64545}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:#1c1c2e}
+header{background:var(--n);color:#fff;padding:12px 16px;display:flex;align-items:center;gap:12px;cursor:pointer}
+header img{height:40px;background:#fff;border-radius:8px;padding:2px}
+header b{font-size:18px}header b span{color:var(--t)}
+main{max-width:720px;margin:0 auto;padding:16px}
+.card{background:#fff;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 1px 4px #0001}
+h2{color:var(--n);margin:8px 0}
+button{background:var(--t);color:#fff;border:0;border-radius:10px;padding:10px 16px;font-size:15px;cursor:pointer;margin:4px 4px 4px 0}
+button.n{background:var(--n)}button.g{background:#e3eceb;color:var(--n)}
+input[type=text],textarea,select{width:100%;padding:10px;border:1px solid #bcd;border-radius:8px;font-size:15px;margin:6px 0}
+textarea{min-height:240px;font-family:monospace;font-size:12px}
+label.o{display:block;padding:10px;border:1px solid #d5e3e2;border-radius:10px;margin:6px 0}
+label.o.ok{background:#e3f6ea;border-color:var(--ok)}label.o.ko{background:#fde8e8;border-color:var(--ko)}
+.tag{display:inline-block;background:var(--t);color:#fff;border-radius:20px;padding:2px 10px;font-size:12px}
+.bar{height:10px;background:#dde;border-radius:6px;overflow:hidden}.bar i{display:block;height:100%;background:var(--t)}
+.fb{padding:10px;border-radius:10px;margin-top:8px;background:#eef;font-size:14px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #e2eceb;text-align:left}
+small{color:#667}
+</style></head><body>
+<header onclick="home()"><img src="logo.png" alt="" onerror="this.style.display='none'"><b>OMAS <span>USPN</span></b></header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
+<script>
+/* ====== À MODIFIER ====== */
+const SUPABASE_URL="https://oqsuhwhrsjcvufbnfqqq.supabase.co";
+const SUPABASE_KEY="sb_publishable_l1s8qJNQAGCgr62mbCbwIg_6lJ8kfFz";
+const ADMIN_CODE="OMASPACES93!";
+/* ======================== */
+const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const bareme=d=>d==0?1:d==1?.5:d==2?.2:0;
+let S={};
+
+function grade(q,a){
+  if(q.type==='qroc'){const ok=(q.answers||[]).some(x=>norm(x)===norm(a));return{d:ok?0:1,s:ok?1:0}}
+  const c=q.correct||[],g=a||[];let d=0;
+  q.options.forEach((_,i)=>{if(c.includes(i)!==g.includes(i))d++});
+  return{d,s:bareme(d)};
+}
+
+async function home(){
+  app.innerHTML='<p>Chargement…</p>';
+  const{data,error}=await db.from('sessions').select('id,title,type,questions,created_at').order('created_at',{ascending:false});
+  if(error){app.innerHTML='<div class="card">Erreur : '+esc(error.message)+'</div>';return}
+  S.sessions=data;
+  app.innerHTML='<h2>Entraîne-toi</h2>'+(data.length?data.map(s=>`<div class="card"><span class="tag">${esc(s.type)}</span> <b>${esc(s.title)}</b><br><small>${s.questions.length} questions</small><br>
+  <button onclick="start('${s.id}','exercice')">Mode exercice</button>
+  <button class="n" onclick="start('${s.id}','examen')">Mode examen</button>
+  <button class="g" onclick="ranking('${s.id}')">Classement</button></div>`).join(''):'<div class="card">Aucune épreuve pour le moment.</div>')+
+  '<button class="g" onclick="admin()">Admin</button>';
+}
+
+function start(id,mode){
+  const s=S.sessions.find(x=>x.id===id);
+  S={...S,s,mode,qs:s.questions,i:0,ans:[],shown:false};
+  if(mode==='examen'){
+    app.innerHTML=`<div class="card"><h2>${esc(s.title)}</h2><p>Mode examen : les corrections sont affichées à la fin.</p>
+    <p>Ton numéro anonyme :</p><input type="text" id="anon" placeholder="ex : 4821"><button onclick="go()">Commencer</button></div>`;
+    window.go=()=>{const v=document.getElementById('anon').value.trim();if(!v)return alert('Entre ton numéro anonyme');S.anon=v;S.t0=Date.now();show()};
+  }else{S.anon=null;show()}
+}
+
+function show(){
+  const q=S.qs[S.i],n=S.qs.length,a=S.ans[S.i],done=S.mode==='exercice'&&S.shown;
+  const g=done?grade(q,a):null;
+  let body;
+  if(q.type==='qroc'){
+    body=`<input type="text" id="qr" value="${esc(a||'')}" ${done?'disabled':''} placeholder="Ta réponse" oninput="S.ans[S.i]=this.value;save()">`;
+  }else{
+    body=q.options.map((o,i)=>{
+      const on=(a||[]).includes(i),cor=(q.correct||[]).includes(i);
+      const cls=done?(cor?'ok':(on?'ko':'')):'';
+      return `<label class="o ${cls}"><input type="checkbox" ${on?'checked':''} ${done?'disabled':''} onchange="tick(${i},this.checked)"> ${String.fromCharCode(65+i)}. ${esc(o)}</label>`}).join('');
+  }
+  let fb='';
+  if(done){
+    fb=`<div class="fb"><b>${g.s}/1</b> (${g.d} discordance${g.d>1?'s':''})`+(q.type==='qroc'?`<br>Réponse attendue : ${esc((q.answers||[]).join(' / '))}`:'')+(q.explication?`<br>${esc(q.explication)}`:'')+'</div>';
+  }
+  const last=S.i===n-1;
+  let btn;
+  if(S.mode==='exercice'&&!S.shown)btn='<button onclick="S.shown=true;show()">Valider</button>';
+  else btn=last?`<button class="n" onclick="finish()">Terminer</button>`:'<button onclick="next()">Suivant</button>';
+  app.innerHTML=`<div class="card"><small>Question ${S.i+1}/${n} · <span class="tag">${esc(q.matiere)}</span></small>
+  <div class="bar"><i style="width:${(S.i+1)/n*100}%"></i></div><h3>${esc(q.q)}</h3>${body}${fb}<div style="margin-top:12px">${btn}</div></div>`;
+}
+function tick(i,on){const a=S.ans[S.i]||[];S.ans[S.i]=on?[...new Set([...a,i])]:a.filter(x=>x!==i);save()}
+function save(){try{localStorage.setItem('omas_'+S.s.id+'_'+S.mode,JSON.stringify(S.ans))}catch(e){}}
+function next(){S.i++;S.shown=false;show()}
+
+async function finish(){
+  const res=S.qs.map((q,i)=>({i,matiere:q.matiere,q:q.q,...grade(q,S.ans[i])}));
+  const total=S.qs.length,score=res.reduce((t,r)=>t+r.s,0);
+  S.res=res;
+  let msg='';
+  if(S.mode==='examen'){
+    const{error}=await db.from('attempts').insert({session_id:S.s.id,anon_id:S.anon,score,total,details:res});
+    msg=error?'<p style="color:var(--ko)">Erreur d\'enregistrement : '+esc(error.message)+'</p>':'<p>✅ Résultat enregistré pour le n° <b>'+esc(S.anon)+'</b>.</p>';
+  }
+  const by={};res.forEach(r=>(by[r.matiere]??=[]).push(r));
+  const mats=Object.entries(by).map(([m,l])=>({m,l,p:l.reduce((t,r)=>t+r.s,0)/l.length})).sort((a,b)=>a.p-b.p);
+  app.innerHTML=`<div class="card"><h2>Résultat : ${score.toFixed(1)} / ${total}</h2>${msg}
+  <button onclick="ranking('${S.s.id}')">Classement</button><button class="g" onclick="home()">Accueil</button></div>
+  <h2>Mes erreurs par matière</h2>`+mats.map(({m,l,p})=>{
+    const errs=l.filter(r=>r.s<1).sort((a,b)=>a.s-b.s);
+    return `<div class="card"><b>${esc(m)}</b> — maîtrise ${Math.round(p*100)}%<div class="bar"><i style="width:${p*100}%"></i></div>
+    ${errs.length?'<table>'+errs.map(r=>`<tr><td>${esc(r.q)}</td><td style="white-space:nowrap">${r.s}/1<br><small>${r.d} disc.</small></td><td><button class="g" onclick="review(${r.i})">Voir</button></td></tr>`).join('')+'</table>':'<p>Aucune erreur 🎉</p>'}</div>`}).join('');
+}
+
+function review(i){
+  const q=S.qs[i],a=S.ans[i],g=grade(q,a);
+  const body=q.type==='qroc'?`<p>Ta réponse : <b>${esc(a||'—')}</b></p><p>Attendu : <b>${esc((q.answers||[]).join(' / '))}</b></p>`:
+   q.options.map((o,k)=>{const on=(a||[]).includes(k),cor=(q.correct||[]).includes(k);
+    return `<label class="o ${cor?'ok':(on?'ko':'')}">${on?'☑':'☐'} ${String.fromCharCode(65+k)}. ${esc(o)}</label>`}).join('');
+  app.innerHTML=`<div class="card"><span class="tag">${esc(q.matiere)}</span><h3>${esc(q.q)}</h3>${body}
+  <div class="fb"><b>${g.s}/1</b>${q.explication?'<br>'+esc(q.explication):''}</div><button onclick="finish2()">Retour</button></div>`;
+}
+
+
+function finish2(){const m=S.mode;S.mode="exercice";finish();S.mode=m}
+
+async function ranking(id){
+  const s=(S.sessions||[]).find(x=>x.id===id);
+  const{data,error}=await db.from('attempts').select('anon_id,score,total,created_at').eq('session_id',id).order('score',{ascending:false});
+  if(error)return app.innerHTML='<div class="card">'+esc(error.message)+'</div>';
+  const seen=new Set(),l=data.filter(r=>!seen.has(r.anon_id)&&seen.add(r.anon_id));
+  app.innerHTML=`<div class="card"><h2>Classement${s?' – '+esc(s.title):''}</h2>`+(l.length?'<table><tr><th>#</th><th>N° anonyme</th><th>Note</th></tr>'+l.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.anon_id)}</td><td>${Number(r.score).toFixed(1)} / ${r.total}</td></tr>`).join('')+'</table>':'<p>Personne n\'a encore passé cette épreuve.</p>')+'<button class="g" onclick="home()">Retour</button></div>';
+}
+
+const EXEMPLE=JSON.stringify([
+ {matiere:"Biochimie",type:"qcm",q:"Quelles propositions sont exactes ?",options:["Proposition A","Proposition B","Proposition C","Proposition D","Proposition E"],correct:[0,2],explication:"Explication ici"},
+ {matiere:"Anatomie",type:"qroc",q:"Nom de l'os du bras ?",answers:["humérus","humerus"],explication:""}
+],null,1);
+function admin(){
+  const c=prompt('Code admin');if(c!==ADMIN_CODE)return;
+  app.innerHTML=`<div class="card"><h2>Créer une épreuve</h2>
+  <input type="text" id="t" placeholder="Titre (ex : CBG n°1)">
+  <select id="ty"><option>CBG</option><option>QCM supp</option><option>Colle</option></select>
+  <textarea id="j">${esc(EXEMPLE)}</textarea>
+  <small>correct = numéros des bonnes réponses (0 = A, 1 = B…). Pour un QROC, liste toutes les réponses acceptées.</small><br>
+  <button onclick="saveS()">Publier</button><button class="g" onclick="home()">Annuler</button></div>`;
+}
+async function saveS(){
+  let q;try{q=JSON.parse(document.getElementById('j').value)}catch(e){return alert('JSON invalide : '+e.message)}
+  const t=document.getElementById('t').value.trim();if(!t)return alert('Titre ?');
+  const{error}=await db.from('sessions').insert({title:t,type:document.getElementById('ty').value,questions:q});
+  if(error)return alert(error.message);home();
+}
+home();
+</script></body></html>
