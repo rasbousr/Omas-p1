@@ -104,6 +104,7 @@ const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const corrIdx=q=>{const c=q.correct||[];return c.length?c:[Math.min(4,(q.options||[]).length-1)]};
 const bareme=d=>d==0?1:d==1?.5:d==2?.2:0;
 let S={},E=null,dt,ME=null;
 const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},d:k=>{try{localStorage.removeItem(k)}catch(e){}}};
@@ -134,7 +135,7 @@ const isErr=()=>S.s&&S.s.id==='err';
 
 function grade(q,a){
   if(q.type==='qroc'){const ok=(q.answers||[]).some(x=>norm(x)===norm(a));return{d:ok?0:1,s:ok?1:0}}
-  const c=q.correct||[],g=a||[];let d=0;
+  const c=corrIdx(q),g=a||[];let d=0;
   q.options.forEach((_,i)=>{if(c.includes(i)!==g.includes(i))d++});
   if(q.type==='qcs')return{d,s:d==0?1:0};
   return{d,s:bareme(d)};
@@ -308,12 +309,14 @@ const imgH=u=>u?`<img class="qi" src="${esc(u)}">`:'';
 
 function items(q,a,rev){
   return q.options.map((o,i)=>{
-    const on=(a||[]).includes(i),cor=(q.correct||[]).includes(i);
+    const on=(a||[]).includes(i),cor=corrIdx(q).includes(i);
     let cls='',tag='',ex='';
     if(rev){
       if(on&&cor){cls='ok';tag='✔ Bon'}
       else if(on){cls='ko';tag='✘ Coché à tort'}
       else if(cor){cls='bl';tag='◐ Item oublié'}
+      const e=(q.expls||[])[i],ei=(q.eimgs||[])[i];
+      if(e||ei)ex=`<div class="ex">${esc(e||'')}${imgH(ei)}</div>`;
     }
     return `<label class="o ${cls}"><input type="${q.type==='qcs'?'radio':'checkbox'}" name="qr${S.i}" ${on?'checked':''} ${rev?'disabled':`onchange="tick(${i},this.checked)"`}> ${String.fromCharCode(65+i)}. ${esc(o)}${tag?` <b class="tg">— ${tag}</b>`:''}${imgH((q.oimgs||[])[i])}${ex}</label>`}).join('');
 }
@@ -370,7 +373,7 @@ function show(){
   btn+=last?'<button class="n" onclick="endExam()">Terminer</button>':'<button class="n" onclick="jump(S.i+1)">Suivant →</button>';
   const st=v?(ex?` <span class="tag" style="background:${g.s>=1?'var(--ok)':g.s>0?'#f0a030':'var(--ko)'}">${g.s}/1</span>`:' <span class="tag" style="background:var(--bl)">✓ validée</span>'):'';
   const main=`<div class="card"><small>Question ${S.i+1}/${n} · <span class="tag">${esc(q.matiere)}</span>${st}</small>
-  <button class="g" style="float:right;margin:0 0 8px 8px" onclick="toggleSav()">${isSav(sidOf(S.i),q)?'★ Enregistrée':'☆ Enregistrer cette question'}</button><h3>${esc(q.q)}</h3>${imgH(q.img)}${body}${done?corrBox(q):''}${fb}<div style="margin-top:18px">${btn}</div></div>`;
+  <button class="g" style="float:right;margin:0 0 8px 8px" onclick="toggleSav()">${isSav(sidOf(S.i),q)?'★ Enregistrée':'☆ Enregistrer cette question'}</button><h3>${esc(q.q)}</h3>${imgH(q.img)}${body}${fb}<div style="margin-top:18px">${btn}</div></div>`;
   app.innerHTML=`<div class="lay"><aside>${nav()}</aside><section>${main}</section></div>`;
 }
 function tick(i,on){const a=S.ans[S.i]||[];if(S.qs[S.i].type==='qcs'){S.ans[S.i]=[i];save();return}S.ans[S.i]=on?[...new Set([...a,i])]:a.filter(x=>x!==i);save()}
@@ -426,7 +429,7 @@ function renderRes(){
 function review(i){
   const q=S.qs[i],a=S.ans[i],g=grade(q,a);
   const body=q.type==='qroc'?`<p>Ta réponse : <b>${esc(a||'—')}</b></p><p>Attendu : <b>${esc((q.answers||[]).join(' / '))}</b></p>`:items(q,a,true);
-  app.innerHTML=`<div class="card"><span class="tag">${esc(q.matiere)}</span><h3>${esc(q.q)}</h3>${imgH(q.img)}${body}${corrBox(q)}
+  app.innerHTML=`<div class="card"><span class="tag">${esc(q.matiere)}</span><h3>${esc(q.q)}</h3>${imgH(q.img)}${body}
   <div class="fb"><b>${g.s}/1</b>${q.explication?'<br>'+esc(q.explication):''}${imgH(q.eimg)}</div><button onclick="renderRes()">Retour</button></div>`;
 }
 
@@ -459,7 +462,7 @@ async function tuteur(){
     const c=prompt('Code tuteur');if(c!==CODE_TUTEUR)return;
     LS.s('omas_tut','1');
   }
-  S.tut=true;if(!S.sessions)await load();qcms();
+  S.tut=true;if(!S.sessions)await load();tutHome();
 }
 function logout(){LS.d('omas_tut');S.tut=false;goHome()}
 /* ---- Gérer les élèves ---- */
@@ -613,7 +616,7 @@ function ed(){
   <textarea placeholder="Correction détaillée de cet item (affichée à la correction)" oninput="E.qs[${n}].options[${k}].e=this.value">${esc(o.e)}</textarea>
   ${imgField(n,'eimg','🖼️ Image de la correction de cet item (facultatif)',k)}
   ${q.options.length>2?`<button class="g" onclick="delOpt(${n},${k})">Retirer l'item</button>`:''}</div>`).join('')+
-  `<button class="g" onclick="addOpt(${n})">+ Ajouter un item</button>`)+
+  `<small>Si aucun item n'est coché « vrai », la bonne réponse est l'item E.</small><br><button class="g" onclick="addOpt(${n})">+ Ajouter un item</button>`)+
   `<textarea placeholder="Commentaire général sur la question (facultatif)" oninput="E.qs[${n}].explication=this.value">${esc(q.explication)}</textarea>
   ${imgField(n,'eimg','🖼️ Image de la correction (facultatif)')}
   ${E.qs.length>1?`<button class="r" onclick="delQ(${n})">Supprimer la question</button>`:''}</div>`};
@@ -627,7 +630,7 @@ function ed(){
   <textarea class="code" spellcheck="false" placeholder='[{"n":1,"correct":"AC","expls":["","Pourquoi B est faux","","",""],"explication":"Commentaire"},{"n":2,"answers":["humérus","humerus"]}]' oninput="E.impC=this.value">${esc(E.impC)}</textarea>
   <button onclick="importCorr()">Importer la correction</button><button class="g" onclick="copyT('impC')">Copier</button></details>
   <hr style="border:0;border-top:1px solid #e8f0ef"><button class="g" onclick="exportCode()">Générer le code de cette épreuve</button></details>`;
-  app.innerHTML=`<div class="card"><h2>${E.id?'Modifier l\'épreuve':'Nouvelle épreuve'}</h2>
+  app.innerHTML=`<div class="card"><h2>${E.id?'Modifier l\'épreuve':'Nouvelle épreuve'}</h2>${E.px?`<p class="tag" style="background:var(--n)">🗓 Examen programmé le ${fmtDT(E.px.opens_at)} · ${E.px.duration_min} min</p><br><small>Choisis le type et le dossier : le sujet y sera rangé une fois l'examen fini et la correction ouverte.</small>`:''}
   <small>💾 Brouillon enregistré automatiquement sur cet appareil.</small>
   <input type="text" placeholder="Titre (ex : CBG n°1)" value="${esc(E.title)}" oninput="E.title=this.value">
   <select onchange="E.type=this.value;E.dos='';ed()">${types.map(t=>`<option ${t===E.type?'selected':''}>${esc(t)}</option>`).join('')}</select>
@@ -751,7 +754,8 @@ async function saveE(){
       if(q.options.length<2||q.options.some(x=>!x.t.trim()))return alert(p+'tous les items doivent être remplis (2 minimum)');
       o.options=q.options.map(x=>x.t.trim());
       o.correct=q.options.map((x,i)=>x.v?i:-1).filter(i=>i>=0);
-      if(q.type==='qcs'&&o.correct.length!==1)return alert(p+'un QCS doit avoir exactement 1 item vrai');
+      if(!o.correct.length)o.correct=[Math.min(4,q.options.length-1)];
+      if(q.type==='qcs'&&o.correct.length>1)return alert(p+'un QCS ne peut avoir qu\'un seul item vrai');
       o.expls=q.options.map(x=>x.e.trim());
       if(q.options.some(x=>x.img))o.oimgs=q.options.map(x=>x.img||'');
       if(q.options.some(x=>x.eimg))o.eimgs=q.options.map(x=>x.eimg||'');
@@ -765,8 +769,11 @@ async function saveE(){
     if(!r.error&&!(r.data||[]).length)return alert('Modification refusée par Supabase : il manque l\'autorisation « update » (étape SQL).');
   }else r=await db.from('sessions').insert(row).select();
   if(r.error)return alert(r.error.message);
-  clearTimeout(dt);LS.d(dk());E=null;
-  await load();tutHome();
+  clearTimeout(dt);LS.d(dk());
+  const px=E.px;
+  if(px&&r.data&&r.data[0]){const x=await db.from('exams').insert({...px,session_id:r.data[0].id});if(x.error)alert('Sujet enregistré mais examen non programmé : '+x.error.message)}
+  E=null;
+  await load();px?exm():qcms();
 }
 /* ====== V3 : dou'as, questions enregistrées, examens programmés ====== */
 const DUAS=[
@@ -913,11 +920,11 @@ async function exm(){
   const st=e=>now<new Date(e.opens_at).getTime()?'⏳ À venir':now<exEnd(e)?'🟢 En cours':'⛔ Terminé';
   app.innerHTML=`<button class="g" onclick="S.edEx=null;tutHome()">← Retour</button><h2>Examens à venir</h2>
   <div class="card"><h3>${X.id?'Modifier l\'examen':'Programmer un examen'}</h3>
-  <small>QCM</small><select id="xs">${sess.map(s=>`<option value="${s.id}" ${s.id===X.session_id?'selected':''}>${esc(s.type)} — ${esc(s.title)}</option>`).join('')}</select>
+  <small>Sujet</small><select id="xs"><option value="">✏️ Créer un nouveau sujet pour cet examen</option>${sess.map(s=>`<option value="${s.id}" ${s.id===X.session_id?'selected':''}>${esc(s.type)} — ${esc(s.title)}</option>`).join('')}</select>
   <small>Les P1 peuvent commencer à partir de</small><input type="datetime-local" id="xo" value="${X.opens_at?loc(X.opens_at):''}">
   <small>Durée (minutes)</small><input type="text" id="xd" inputmode="numeric" value="${X.duration_min||60}">
   <small>Note et correction disponibles à partir de</small><input type="datetime-local" id="xc" value="${X.correction_at?loc(X.correction_at):''}">
-  <button onclick="saveEx()">${X.id?'Enregistrer':'Programmer'}</button>${X.id?'<button class="g" onclick="S.edEx=null;exm()">Annuler</button>':''}</div>`+
+  <small>Le sujet n'apparaît dans son dossier (CBG, Colle…) qu'une fois l'examen fini et la correction ouverte.</small><br><button onclick="saveEx()">${X.id?'Enregistrer':'Continuer'}</button>${X.id?'<button class="g" onclick="S.edEx=null;exm()">Annuler</button>':''}</div>`+
   (S.exams.length?S.exams.map(e=>{const s=S.sessions.find(x=>x.id===e.session_id);
     return `<div class="card"><span class="tag">${st(e)}</span> <b>${esc(s?s.title:'(QCM supprimé)')}</b><br>
     <small>Ouverture : ${fmtDT(e.opens_at)} · Fin : ${fmtDT(exEnd(e))} (${e.duration_min} min${e.extra_min?' + '+e.extra_min+' min ajoutées':''}) · Correction : ${fmtDT(e.correction_at)}</small><br>
@@ -927,11 +934,13 @@ function editEx(id){S.edEx=S.exams.find(x=>x.id===id);exm();window.scrollTo(0,0)
 async function saveEx(){
   const g=id=>document.getElementById(id).value.trim();
   const sid=g('xs'),o=g('xo'),c=g('xc'),d=parseInt(g('xd'),10);
-  if(!sid)return alert('Choisis un QCM');
   if(!o||!c)return alert('Renseigne la date d\'ouverture et celle de la correction');
   if(!(d>0))return alert('Durée invalide');
   const op=new Date(o),co=new Date(c);
   if(co.getTime()<op.getTime()+d*60000&&!confirm('La correction est avant la fin de l\'examen. Continuer ?'))return;
+  if(!sid){
+    edit(null);E.px={opens_at:op.toISOString(),duration_min:d,correction_at:co.toISOString()};ed();window.scrollTo(0,0);return;
+  }
   const row={session_id:sid,opens_at:op.toISOString(),duration_min:d,correction_at:co.toISOString()};
   const r=S.edEx?await db.from('exams').update(row).eq('id',S.edEx.id):await db.from('exams').insert(row);
   if(r.error)return alert(r.error.message+'\n(La table « exams » existe-t-elle ? Voir le SQL en haut du fichier.)');
