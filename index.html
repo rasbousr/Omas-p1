@@ -27,7 +27,7 @@ label.o.bl{background:#e6eefc;border-color:var(--bl)}
 .fb{padding:10px;border-radius:10px;margin-top:8px;background:#eef;font-size:14px;white-space:pre-wrap}
 table{width:100%;border-collapse:collapse}td,th{padding:8px;border-bottom:1px solid #e2eceb;text-align:left}
 small{color:#667}
-
+.qi{max-width:100%;border-radius:8px;margin:8px 0;display:block}
 .qn{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px}
 .qb{min-width:44px;padding:8px 0;margin:0;border-radius:8px;background:#e8eeee;color:var(--n);border:2px solid transparent;text-align:center;font-weight:600}
 .qb.c-g{background:var(--ok);color:#fff}.qb.c-o{background:#f0a030;color:#fff}.qb.c-r{background:var(--ko);color:#fff}.qb.c-v{background:var(--bl);color:#fff}
@@ -37,8 +37,7 @@ details.card{border-top:0}
 .card .card{box-shadow:none;border:1px solid #d5e3e2}
 .lg{font-size:12px;color:#667;margin:6px 0}
 .dot{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
-textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height:120px;white-space:pre}
-
+textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height:300px;white-space:pre-wrap;word-break:break-word;resize:vertical;tab-size:2}
 .lay{display:flex;gap:16px;align-items:flex-start}
 .lay aside{flex:0 0 280px;position:sticky;top:8px;max-height:calc(100vh - 16px);overflow:auto}
 .lay aside .card{margin-top:0}
@@ -48,6 +47,7 @@ textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:12px;min-height
 .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:12px 0}
 .tile{background:#fff;border-radius:14px;padding:22px 16px;box-shadow:0 1px 4px #0001;cursor:pointer;text-align:center;border:2px solid transparent}
 .tile:hover{border-color:var(--t)}.tile b{display:block;font-size:20px;color:var(--n)}.tile small{display:block;margin-top:6px}
+.tile.err b{color:var(--ko)}
 </style></head><body>
 <header onclick="home()"><img src="logo.png" alt="" onerror="this.style.display='none'"><b>OMAS <span>USPN</span></b></header>
 <main id="app"></main>
@@ -63,7 +63,16 @@ const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
 const bareme=d=>d==0?1:d==1?.5:d==2?.2:0;
-let S={};
+let S={},E=null,dt;
+const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},d:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+
+/* ---- Mes erreurs (stockées sur cet appareil) ---- */
+const getErr=()=>{try{return JSON.parse(LS.g('omas_err')||'[]')}catch(e){return[]}};
+const putErr=l=>LS.s('omas_err',JSON.stringify(l));
+function recErr(sid,q,s){const l=getErr().filter(e=>!(e.sid===sid&&e.q===q.q));if(s<1)l.push({sid,q:q.q,s});putErr(l)}
+const findQ=e=>{const s=(S.sessions||[]).find(x=>x.id===e.sid);const q=s&&s.questions.find(x=>x.q===e.q);return q||null};
+const sidOf=i=>S.sids?S.sids[i]:S.s.id;
+const isErr=()=>S.s&&S.s.id==='err';
 
 function grade(q,a){
   if(q.type==='qroc'){const ok=(q.answers||[]).some(x=>norm(x)===norm(a));return{d:ok?0:1,s:ok?1:0}}
@@ -82,36 +91,71 @@ const TYPES=['CBG','QCM supp','Colle'];
 const byTitle=(a,b)=>String(a.title).localeCompare(String(b.title),'fr',{numeric:true});
 
 async function home(){
+  E=null;
   app.innerHTML='<p>Chargement…</p>';
   const error=await load();
   if(error){app.innerHTML='<div class="card">Erreur : '+esc(error.message)+'</div>';return}
   const data=S.sessions,types=[...new Set([...TYPES,...data.map(s=>s.type)])];
+  const ne=getErr().filter(e=>findQ(e)).length;
   app.innerHTML=`<div class="card"><h2>Bienvenue 👋</h2><p>Choisis un type d'épreuve pour t'entraîner.</p></div>
   <div class="tiles">`+types.map(t=>{const n=data.filter(s=>s.type===t).length;
     return `<div class="tile" onclick="cat(this.dataset.t)" data-t="${esc(t)}"><b>${esc(t)}</b><small>${n} épreuve${n>1?'s':''}</small></div>`}).join('')+
-  `</div><button class="g" onclick="tuteur()">Espace tuteur</button>`;
+  `<div class="tile err" onclick="errs()"><b>Mes erreurs</b><small>${ne} question${ne>1?'s':''} à retravailler</small></div></div><button class="g" onclick="tuteur()">Espace tuteur</button>`;
 }
 
 function cat(t){
   const l=(S.sessions||[]).filter(s=>s.type===t).sort(byTitle);
   app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>${esc(t)}</h2>`+
-  (l.length?l.map(s=>`<div class="card"><b>${esc(s.title)}</b><br><small>${s.questions.length} questions</small><br>
+  (l.length?l.map(s=>{const sv=LS.g('omas_'+s.id+'_exercice')||LS.g('omas_'+s.id+'_examen');
+  return `<div class="card"><b>${esc(s.title)}</b>${sv?' <span class="tag" style="background:#f0a030">💾 enregistrée</span>':''}<br><small>${s.questions.length} questions</small><br>
   <button onclick="start('${s.id}','exercice')">Mode exercice</button>
   <button class="n" onclick="start('${s.id}','examen')">Mode examen</button>
-  ${s.show_ranking===false?'':`<button class="g" onclick="ranking('${s.id}')">Classement</button>`}</div>`).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>');
+  ${s.show_ranking===false?'':`<button class="g" onclick="ranking('${s.id}')">Classement</button>`}</div>`}).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>');
 }
 
+/* ---- Mes erreurs ---- */
+function errs(){
+  const l=getErr().filter(findQ);putErr(l);
+  const ko=l.filter(e=>e.s===0),mid=l.filter(e=>e.s>0);
+  const by={};l.forEach(e=>(by[findQ(e).matiere||'Sans matière']??=[]).push(e));
+  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>Mes erreurs</h2>
+  <div class="card"><p>✘ ${ko.length} non maîtrisée${ko.length>1?'s':''} · ◐ ${mid.length} en cours de maîtrise</p>
+  <small>Une question disparaît de cette liste dès que tu la réussis entièrement (1/1).</small><br>`+
+  (l.length?`<button onclick="startErr('all')">Tout repasser (${l.length})</button><button class="n" onclick="startErr('ko')">Non maîtrisées (${ko.length})</button><button class="g" onclick="startErr('mid')">En cours (${mid.length})</button>`:'<p>Rien à retravailler 🎉</p>')+'</div>'+
+  Object.entries(by).map(([m,ix])=>`<details class="card"><summary><b>${esc(m)}</b> <small>${ix.length} question${ix.length>1?'s':''}</small></summary>
+  <table>${ix.map(e=>`<tr><td>${esc(e.q)}</td><td style="white-space:nowrap">${e.s===0?'<span style="color:var(--ko)">✘ non maîtrisée</span>':'<span style="color:#d98a14">◐ en cours</span>'}</td></tr>`).join('')}</table></details>`).join('');
+}
+function startErr(f){
+  const it=getErr().filter(e=>findQ(e)&&(f==='all'||(f==='ko'?e.s===0:e.s>0)));
+  if(!it.length)return alert('Aucune question dans cette catégorie');
+  it.sort((a,b)=>String(findQ(a).matiere).localeCompare(String(findQ(b).matiere),'fr'));
+  S={...S,s:{id:'err',title:'Mes erreurs',type:'Erreurs',show_ranking:false},mode:'exercice',qs:it.map(findQ),sids:it.map(e=>e.sid),i:0,ans:[],valid:[],open:{},anon:null};
+  show();
+}
+
+/* ---- Passage d'une épreuve ---- */
+const sk=()=>'omas_'+S.s.id+'_'+S.mode;
 function start(id,mode){
   const s=S.sessions.find(x=>x.id===id);
-  S={...S,s,mode,qs:s.questions,i:0,ans:[],valid:[],open:{}};
-  if(mode==='examen'){
-    app.innerHTML=`<div class="card"><h2>${esc(s.title)}</h2><p>Mode examen : les corrections sont affichées à la fin.</p>
-    <p>Ton numéro anonyme :</p><input type="text" id="anon" placeholder="ex : 4821"><button onclick="go()">Commencer</button></div>`;
-    window.go=()=>{const v=document.getElementById('anon').value.trim();if(!v)return alert('Entre ton numéro anonyme');S.anon=v;S.t0=Date.now();show()};
-  }else{S.anon=null;show()}
+  S={...S,s,mode,qs:s.questions,sids:null,i:0,ans:[],valid:[],open:{},anon:null};
+  let sv=null;try{sv=JSON.parse(LS.g(sk()))}catch(e){}
+  if(sv){
+    if(confirm('Tu as une session enregistrée pour cette épreuve. La reprendre ?\n(Annuler = recommencer à zéro)')){
+      S.ans=sv.ans||[];S.valid=sv.valid||[];S.i=Math.min(sv.i||0,S.qs.length-1);S.anon=sv.anon||null;S.t0=Date.now();
+      if(mode==='examen'&&!S.anon)return askAnon();
+      return show();
+    }else LS.d(sk());
+  }
+  if(mode==='examen')askAnon();else show();
 }
+function askAnon(){
+  app.innerHTML=`<div class="card"><h2>${esc(S.s.title)}</h2><p>Mode examen : les corrections sont affichées à la fin.</p>
+  <p>Ton numéro anonyme :</p><input type="text" id="anon" placeholder="ex : 4821"><button onclick="go()">Commencer</button></div>`;
+}
+function go(){const v=document.getElementById('anon').value.trim();if(!v)return alert('Entre ton numéro anonyme');S.anon=v;S.t0=Date.now();save();show()}
 
-/* Affiche les items d'un QCM. rev=true : correction en couleurs */
+const imgH=u=>u?`<img class="qi" src="${esc(u)}">`:'';
+
 function items(q,a,rev){
   return q.options.map((o,i)=>{
     const on=(a||[]).includes(i),cor=(q.correct||[]).includes(i);
@@ -120,13 +164,12 @@ function items(q,a,rev){
       if(on&&cor){cls='ok';tag='✔ Bon'}
       else if(on){cls='ko';tag='✘ Coché à tort'}
       else if(cor){cls='bl';tag='◐ Item oublié'}
-      const e=(q.expls||[])[i];
-      if(e&&cls!=='ok'&&cls!=='')ex=`<div class="ex">${esc(e)}</div>`;
+      const e=(q.expls||[])[i],ei=(q.eimgs||[])[i];
+      if((e||ei)&&cls!=='ok'&&cls!=='')ex=`<div class="ex">${esc(e||'')}${imgH(ei)}</div>`;
     }
-    return `<label class="o ${cls}"><input type="checkbox" ${on?'checked':''} ${rev?'disabled':`onchange="tick(${i},this.checked)"`}> ${String.fromCharCode(65+i)}. ${esc(o)}${tag?` <b class="tg">— ${tag}</b>`:''}${ex}</label>`}).join('');
+    return `<label class="o ${cls}"><input type="checkbox" ${on?'checked':''} ${rev?'disabled':`onchange="tick(${i},this.checked)"`}> ${String.fromCharCode(65+i)}. ${esc(o)}${tag?` <b class="tg">— ${tag}</b>`:''}${imgH((q.oimgs||[])[i])}${ex}</label>`}).join('');
 }
 
-/* Couleur du bouton de navigation d'une question */
 const cl=i=>{
   if(!S.valid[i])return '';
   if(S.mode==='examen')return 'c-v';
@@ -134,7 +177,6 @@ const cl=i=>{
   return s>=1?'c-g':s>0?'c-o':'c-r';
 };
 
-/* Navigation : un dossier dépliant par matière + progression */
 function nav(){
   const n=S.qs.length,by={},ex=S.mode==='exercice';
   S.qs.forEach((q,i)=>(by[q.matiere||'Sans matière']??=[]).push(i));
@@ -150,7 +192,8 @@ function nav(){
     return `<details ${open?'open':''} data-m="${esc(m)}" ontoggle="S.open[this.dataset.m]=this.open">
     <summary><b>${esc(m)}</b> <small>${v}/${ix.length} validée${v>1?'s':''}</small><div class="bar"><i style="width:${v/ix.length*100}%"></i></div></summary>
     <div class="qn">${ix.map(i=>`<button class="qb ${cl(i)} ${i===S.i?'cur':''}" onclick="jump(${i})">${i+1}${S.valid[i]&&!ex?' ✓':''}</button>`).join('')}</div></details>`}).join('')+
-  `<button class="n" style="margin-top:10px" onclick="endExam()">Terminer l'épreuve</button></div>`;
+  `<button class="n" style="margin-top:10px" onclick="endExam()">Terminer l'épreuve</button>
+  ${isErr()?'':'<button class="g" onclick="save();home()">💾 Enregistrer et quitter</button>'}</div>`;
 }
 
 function show(){
@@ -162,7 +205,7 @@ function show(){
   }else body=items(q,a,done);
   let fb='';
   if(done){
-    fb=`<div class="fb"><b>${g.s}/1</b> (${g.d} discordance${g.d>1?'s':''})`+(q.type==='qroc'?`<br>Réponse attendue : ${esc((q.answers||[]).join(' / '))}`:'')+(q.explication?`<br>${esc(q.explication)}`:'')+'</div>';
+    fb=`<div class="fb"><b>${g.s}/1</b> (${g.d} discordance${g.d>1?'s':''})`+(q.type==='qroc'?`<br>Réponse attendue : ${esc((q.answers||[]).join(' / '))}`:'')+(q.explication?`<br>${esc(q.explication)}`:'')+(isErr()&&g.s>=1?'<br>✔ Retirée de tes erreurs':'')+imgH(q.eimg)+'</div>';
   }
   const last=S.i===n-1;
   let btn='';
@@ -171,14 +214,18 @@ function show(){
   else if(!ex)btn+='<button class="g" onclick="unvalidate()">Retirer la validation</button>';
   btn+=last?'<button class="n" onclick="endExam()">Terminer</button>':'<button class="n" onclick="jump(S.i+1)">Suivant →</button>';
   const st=v?(ex?` <span class="tag" style="background:${g.s>=1?'var(--ok)':g.s>0?'#f0a030':'var(--ko)'}">${g.s}/1</span>`:' <span class="tag" style="background:var(--bl)">✓ validée</span>'):'';
-  app.innerHTML=`<div class="card"><small>Question ${S.i+1}/${n} · <span class="tag">${esc(q.matiere)}</span>${st}</small>
-  <h3>${esc(q.q)}</h3>${body}${fb}<div style="margin-top:12px">${btn}</div></div>`;
-  app.innerHTML=`<div class="lay"><aside>${nav()}</aside><section>${app.innerHTML}</section></div>`;
+  const main=`<div class="card"><small>Question ${S.i+1}/${n} · <span class="tag">${esc(q.matiere)}</span>${st}</small>
+  <h3>${esc(q.q)}</h3>${imgH(q.img)}${body}${fb}<div style="margin-top:12px">${btn}</div></div>`;
+  app.innerHTML=`<div class="lay"><aside>${nav()}</aside><section>${main}</section></div>`;
 }
 function tick(i,on){const a=S.ans[S.i]||[];S.ans[S.i]=on?[...new Set([...a,i])]:a.filter(x=>x!==i);save()}
-function save(){try{localStorage.setItem('omas_'+S.s.id+'_'+S.mode,JSON.stringify({ans:S.ans,valid:S.valid}))}catch(e){}}
-function jump(i){S.i=i;show();window.scrollTo(0,0)}
-function validate(){S.valid[S.i]=true;save();show()}
+function save(){if(isErr())return;LS.s(sk(),JSON.stringify({ans:S.ans,valid:S.valid,i:S.i,anon:S.anon}))}
+function jump(i){S.i=i;save();show();window.scrollTo(0,0)}
+function validate(){
+  S.valid[S.i]=true;save();
+  if(S.mode==='exercice'){const q=S.qs[S.i];recErr(sidOf(S.i),q,grade(q,S.ans[S.i]).s)}
+  show();
+}
 function unvalidate(){S.valid[S.i]=false;save();show()}
 function endExam(){
   const k=S.valid.filter(Boolean).length,n=S.qs.length;
@@ -187,31 +234,41 @@ function endExam(){
 }
 
 async function finish(){
-  const res=S.qs.map((q,i)=>({i,matiere:q.matiere,q:q.q,...grade(q,S.ans[i])}));
-  const total=S.qs.length,score=res.reduce((t,r)=>t+r.s,0);
-  S.res=res;
-  let msg='';
-  if(S.mode==='examen'){
-    const{error}=await db.from('attempts').insert({session_id:S.s.id,anon_id:S.anon,score,total,details:res});
-    msg=error?'<p style="color:var(--ko)">Erreur d\'enregistrement : '+esc(error.message)+'</p>':'<p>✅ Résultat enregistré pour le n° <b>'+esc(S.anon)+'</b>.</p>';
+  const res=S.qs.map((q,i)=>({i,matiere:q.matiere||'Sans matière',q:q.q,...grade(q,S.ans[i])}));
+  S.res=res;S.score=res.reduce((t,r)=>t+r.s,0);S.msg='';
+  S.qs.forEach((q,i)=>{if(S.valid[i])recErr(sidOf(i),q,res[i].s)});
+  let saved=true;
+  if(S.mode==='examen'&&!isErr()){
+    const{error}=await db.from('attempts').insert({session_id:S.s.id,anon_id:S.anon,score:S.score,total:S.qs.length,details:res});
+    if(error){saved=false;S.msg='<p style="color:var(--ko)">Erreur d\'enregistrement : '+esc(error.message)+'</p>'}
+    else S.msg='<p>✅ Résultat enregistré pour le n° <b>'+esc(S.anon)+'</b>.</p>';
   }
-  const by={};res.forEach(r=>(by[r.matiere]??=[]).push(r));
+  if(saved&&!isErr())LS.d(sk());
+  renderRes();
+}
+
+/* Résultat : barre par matière, détails dans le dossier déplié */
+function renderRes(){
+  const res=S.res,by={};
+  res.forEach(r=>(by[r.matiere]??=[]).push(r));
   const mats=Object.entries(by).map(([m,l])=>({m,l,p:l.reduce((t,r)=>t+r.s,0)/l.length})).sort((a,b)=>a.p-b.p);
-  app.innerHTML=`<div class="card"><h2>Résultat : ${score.toFixed(1)} / ${total}</h2>${msg}
-  ${S.s.show_ranking===false?'':`<button onclick="ranking('${S.s.id}')">Classement</button>`}<button class="g" onclick="home()">Accueil</button></div>
-  <h2>Mes erreurs par matière</h2>`+mats.map(({m,l,p})=>{
-    const errs=l.filter(r=>r.s<1).sort((a,b)=>a.s-b.s);
-    return `<div class="card"><b>${esc(m)}</b> — maîtrise ${Math.round(p*100)}%<div class="bar"><i style="width:${p*100}%"></i></div>
-    ${errs.length?'<table>'+errs.map(r=>`<tr><td>${esc(r.q)}</td><td style="white-space:nowrap">${r.s}/1<br><small>${r.d} disc.</small></td><td><button class="g" onclick="review(${r.i})">Voir</button></td></tr>`).join('')+'</table>':'<p>Aucune erreur 🎉</p>'}</div>`}).join('');
+  const grp=(t,l,c)=>l.length?`<div style="margin:10px 0"><b style="color:${c}">${t}</b> <small>(${l.length})</small>
+  <table>${l.map(r=>`<tr><td>${esc(r.q)}</td><td style="white-space:nowrap">${r.s}/1<br><small>${r.d} disc.</small></td><td><button class="g" onclick="review(${r.i})">Voir</button></td></tr>`).join('')}</table></div>`:'';
+  app.innerHTML=`<div class="card"><h2>Résultat : ${S.score.toFixed(1)} / ${S.qs.length}</h2>${S.msg}
+  ${S.s.show_ranking===false?'':`<button onclick="ranking('${S.s.id}')">Classement</button>`}<button class="n" onclick="errs()">Mes erreurs</button><button class="g" onclick="home()">Accueil</button></div>
+  <h2>Ma maîtrise par matière</h2>`+mats.map(({m,l,p})=>{
+    const ko=l.filter(r=>r.s===0),mid=l.filter(r=>r.s>0&&r.s<1),ok=l.filter(r=>r.s>=1);
+    return `<details class="card"><summary><b>${esc(m)}</b> — maîtrise ${Math.round(p*100)}%<div class="bar"><i style="width:${p*100}%"></i></div>
+    <small>✔ ${ok.length} maîtrisée${ok.length>1?'s':''} · ◐ ${mid.length} en cours · ✘ ${ko.length} non maîtrisée${ko.length>1?'s':''}</small></summary>
+    ${grp('✘ Non maîtrisées',ko,'var(--ko)')}${grp('◐ En cours de maîtrise',mid,'#d98a14')}${grp('✔ Maîtrisées',ok,'var(--ok)')}</details>`}).join('');
 }
 
 function review(i){
   const q=S.qs[i],a=S.ans[i],g=grade(q,a);
   const body=q.type==='qroc'?`<p>Ta réponse : <b>${esc(a||'—')}</b></p><p>Attendu : <b>${esc((q.answers||[]).join(' / '))}</b></p>`:items(q,a,true);
-  app.innerHTML=`<div class="card"><span class="tag">${esc(q.matiere)}</span><h3>${esc(q.q)}</h3>${body}
-  <div class="fb"><b>${g.s}/1</b>${q.explication?'<br>'+esc(q.explication):''}</div><button onclick="finish2()">Retour</button></div>`;
+  app.innerHTML=`<div class="card"><span class="tag">${esc(q.matiere)}</span><h3>${esc(q.q)}</h3>${imgH(q.img)}${body}
+  <div class="fb"><b>${g.s}/1</b>${q.explication?'<br>'+esc(q.explication):''}${imgH(q.eimg)}</div><button onclick="renderRes()">Retour</button></div>`;
 }
-function finish2(){const m=S.mode;S.mode="exercice";finish();S.mode=m}
 
 async function ranking(id){
   const s=(S.sessions||[]).find(x=>x.id===id);
@@ -222,26 +279,60 @@ async function ranking(id){
 }
 
 /* ====== ESPACE TUTEUR ====== */
-let E;
-const newQ=()=>({matiere:'',type:'qcm',q:'',options:[0,1,2,3,4].map(()=>({t:'',v:false,e:''})),answers:'',explication:''});
+const newQ=()=>({matiere:'',type:'qcm',q:'',img:'',eimg:'',options:[0,1,2,3,4].map(()=>({t:'',v:false,e:'',img:'',eimg:''})),answers:'',explication:''});
+
+/* Brouillon enregistré automatiquement sur l'appareil */
+const dk=()=>'omas_draft_'+(E&&E.id||'new');
+function wD(){if(E)LS.s(dk(),JSON.stringify(E))}
+function sd(){if(!E)return;clearTimeout(dt);dt=setTimeout(wD,300)}
+document.addEventListener('input',sd);document.addEventListener('change',sd);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Tab'&&e.target.classList&&e.target.classList.contains('code')){
+    e.preventDefault();const t=e.target,p=t.selectionStart;
+    t.setRangeText('  ',p,t.selectionEnd,'end');t.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+});
 
 function tuteur(){
-  if(!S.tut){const c=prompt('Code tuteur');if(c!==CODE_TUTEUR)return;S.tut=true}
-  tutHome();
+  if(!S.tut&&LS.g('omas_tut')!=='1'){
+    const c=prompt('Code tuteur');if(c!==CODE_TUTEUR)return;
+    LS.s('omas_tut','1');
+  }
+  S.tut=true;tutHome();
 }
+function logout(){LS.d('omas_tut');S.tut=false;home()}
 function tutHome(){
-  app.innerHTML='<h2>Espace tuteur</h2><button onclick="edit(null)">+ Nouvelle épreuve</button><button class="g" onclick="home()">Retour</button>'+
-  (S.sessions||[]).map(s=>`<div class="card"><span class="tag">${esc(s.type)}</span> <b>${esc(s.title)}</b><br>
+  if(E){clearTimeout(dt);wD()}E=null;
+  app.innerHTML='<h2>Espace tuteur</h2><button onclick="edit(null)">+ Nouvelle épreuve</button><button class="g" onclick="home()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>'+
+  (S.sessions||[]).map(s=>`<div class="card"><span class="tag">${esc(s.type)}</span> <b>${esc(s.title)}</b>${LS.g('omas_draft_'+s.id)?' <span class="tag" style="background:#f0a030">brouillon</span>':''}<br>
   <small>${s.questions.length} questions · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>
   <button class="n" onclick="edit('${s.id}')">Modifier</button></div>`).join('');
 }
 function edit(id){
   const s=id?S.sessions.find(x=>x.id===id):null;
   E={id,title:s?s.title:'',type:s?s.type:'CBG',rank:s?s.show_ranking!==false:true,open:{},impS:'',impC:'',impAdd:true,impOpen:!id,
-    qs:s?s.questions.map(q=>({matiere:q.matiere||'',type:q.type||'qcm',q:q.q||'',
-      options:(q.options||['','','','','']).map((o,i)=>({t:o,v:(q.correct||[]).includes(i),e:(q.expls||[])[i]||''})),
+    qs:s?s.questions.map(q=>({matiere:q.matiere||'',type:q.type||'qcm',q:q.q||'',img:q.img||'',eimg:q.eimg||'',
+      options:(q.options||['','','','','']).map((o,i)=>({t:o,v:(q.correct||[]).includes(i),e:(q.expls||[])[i]||'',img:(q.oimgs||[])[i]||'',eimg:(q.eimgs||[])[i]||''})),
       answers:(q.answers||[]).join('\n'),explication:q.explication||''})):[newQ()]};
+  let d=null;try{d=JSON.parse(LS.g(dk()))}catch(e){}
+  if(d&&d.qs){
+    if(confirm('Un brouillon non enregistré existe pour cette épreuve. Le reprendre ?\n(Annuler = repartir de la version enregistrée)'))E=d;
+    else LS.d(dk());
+  }
   ed();
+}
+const tgt=(n,k)=>k==null?E.qs[n]:E.qs[n].options[k];
+const imgField=(n,f,l,k)=>{const kk=k==null?'null':k,u=tgt(n,k)[f];return `<div class="it"><small>${l}</small><br>${u?`<img class="qi" style="max-width:260px" src="${esc(u)}"><button class="r" onclick="tgt(${n},${kk})['${f}']='';ed();sd()">Retirer l'image</button>`:`<input type="file" accept="image/*" onchange="pickImg(${n},'${f}',this,${kk})">`}</div>`};
+function pickImg(n,f,inp,k){
+  const file=inp.files[0];if(!file)return;
+  const r=new FileReader();
+  r.onload=()=>{const im=new Image();
+    im.onload=()=>{const k=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+      tgt(n,k)[f]=c.toDataURL('image/jpeg',.8);ed();sd()};
+    im.onerror=()=>alert('Image illisible');im.src=r.result};
+  r.readAsDataURL(file);
 }
 function ed(){
   const mats=[...new Set((S.sessions||[]).flatMap(s=>s.questions.map(q=>q.matiere)).filter(Boolean))];
@@ -250,28 +341,33 @@ function ed(){
   const card=n=>{const q=E.qs[n];return `<div class="card"><b>Question ${n+1}</b>
   <input type="text" list="mats" placeholder="Matière (ex : Biochimie)" value="${esc(q.matiere)}" oninput="E.qs[${n}].matiere=this.value">
   <select onchange="E.qs[${n}].type=this.value;ed()"><option value="qcm" ${q.type!=='qroc'?'selected':''}>QCM (plusieurs items)</option><option value="qroc" ${q.type==='qroc'?'selected':''}>QROC (réponse courte)</option></select>
-  <textarea placeholder="Énoncé de la question" oninput="E.qs[${n}].q=this.value">${esc(q.q)}</textarea>`+
+  <textarea placeholder="Énoncé de la question" oninput="E.qs[${n}].q=this.value">${esc(q.q)}</textarea>
+  ${imgField(n,'img','🖼️ Image de l\'énoncé (facultatif)')}`+
   (q.type==='qroc'?`<small>Une réponse acceptée par ligne (ex : humérus, puis humerus sur la ligne suivante)</small>
   <textarea placeholder="Réponses acceptées" oninput="E.qs[${n}].answers=this.value">${esc(q.answers)}</textarea>`:
   q.options.map((o,k)=>`<div class="it"><b>${String.fromCharCode(65+k)}.</b>
   <input type="text" placeholder="Texte de l'item" value="${esc(o.t)}" oninput="E.qs[${n}].options[${k}].t=this.value">
   <label><input type="checkbox" ${o.v?'checked':''} onchange="E.qs[${n}].options[${k}].v=this.checked"> Item vrai</label>
+  ${imgField(n,'img','🖼️ Image de l\'item (facultatif)',k)}
   <textarea placeholder="Correction détaillée de cet item (affichée si l'étudiant se trompe)" oninput="E.qs[${n}].options[${k}].e=this.value">${esc(o.e)}</textarea>
+  ${imgField(n,'eimg','🖼️ Image de la correction de cet item (facultatif)',k)}
   ${q.options.length>2?`<button class="g" onclick="delOpt(${n},${k})">Retirer l'item</button>`:''}</div>`).join('')+
   `<button class="g" onclick="addOpt(${n})">+ Ajouter un item</button>`)+
   `<textarea placeholder="Commentaire général sur la question (facultatif)" oninput="E.qs[${n}].explication=this.value">${esc(q.explication)}</textarea>
+  ${imgField(n,'eimg','🖼️ Image de la correction (facultatif)')}
   ${E.qs.length>1?`<button class="r" onclick="delQ(${n})">Supprimer la question</button>`:''}</div>`};
   const imp=`<details class="card" ${E.impOpen?'open':''} ontoggle="E.impOpen=this.open"><summary><b>📥 Importer / exporter par code</b></summary>
-  <small>Colle du code JSON (liste de questions, ou objet avec <code>title</code>, <code>type</code>, <code>questions</code>). Dans la correction, les items vrais s'écrivent en lettres : <code>"AC"</code>.</small>
+  <small>Colle du code JSON (liste de questions, ou objet avec <code>title</code>, <code>type</code>, <code>questions</code>). Dans la correction, les items vrais s'écrivent en lettres : <code>"AC"</code>.<br>Astuce : « Générer le code » met <b>une question par ligne</b>, donc facile à modifier ligne par ligne. Les images ne passent pas par le code : ajoute-les dans les questions ci-dessous.</small>
   <p><b>1. Sujet</b></p>
-  <textarea class="code" placeholder='[{"matiere":"Biochimie","type":"qcm","q":"Énoncé…","options":["Item A","Item B","Item C","Item D","Item E"]},{"matiere":"Anatomie","type":"qroc","q":"Quel os… ?"}]' oninput="E.impS=this.value">${esc(E.impS)}</textarea>
+  <textarea class="code" spellcheck="false" placeholder='[{"matiere":"Biochimie","type":"qcm","q":"Énoncé…","options":["Item A","Item B","Item C","Item D","Item E"]},{"matiere":"Anatomie","type":"qroc","q":"Quel os… ?"}]' oninput="E.impS=this.value">${esc(E.impS)}</textarea>
   <label><input type="checkbox" ${E.impAdd?'checked':''} onchange="E.impAdd=this.checked"> Ajouter à la suite (décoché : remplace toutes les questions)</label><br>
   <button onclick="importSujet()">Importer le sujet</button><button class="g" onclick="copyT('impS')">Copier</button>
   <p><b>2. Correction</b> <small>(à importer après le sujet ; <code>n</code> = numéro de question, facultatif)</small></p>
-  <textarea class="code" placeholder='[{"n":1,"correct":"AC","expls":["","Pourquoi B est faux","","",""],"explication":"Commentaire"},{"n":2,"answers":["humérus","humerus"]}]' oninput="E.impC=this.value">${esc(E.impC)}</textarea>
+  <textarea class="code" spellcheck="false" placeholder='[{"n":1,"correct":"AC","expls":["","Pourquoi B est faux","","",""],"explication":"Commentaire"},{"n":2,"answers":["humérus","humerus"]}]' oninput="E.impC=this.value">${esc(E.impC)}</textarea>
   <button onclick="importCorr()">Importer la correction</button><button class="g" onclick="copyT('impC')">Copier</button>
   <hr style="border:0;border-top:1px solid #e2eceb"><button class="g" onclick="exportCode()">Générer le code de cette épreuve</button></details>`;
   app.innerHTML=`<div class="card"><h2>${E.id?'Modifier l\'épreuve':'Nouvelle épreuve'}</h2>
+  <small>💾 Brouillon enregistré automatiquement sur cet appareil.</small>
   <input type="text" placeholder="Titre (ex : CBG n°1)" value="${esc(E.title)}" oninput="E.title=this.value">
   <select onchange="E.type=this.value">${types.map(t=>`<option ${t===E.type?'selected':''}>${esc(t)}</option>`).join('')}</select>
   <label><input type="checkbox" ${E.rank?'checked':''} onchange="E.rank=this.checked"> Afficher le classement aux étudiants</label></div>
@@ -279,7 +375,7 @@ function ed(){
   Object.entries(grp).map(([m,ix])=>`<details class="card" ${E.open[m]===false?'':'open'} data-k="${esc(m)}" ontoggle="E.open[this.dataset.k]=this.open">
   <summary><b>${esc(m)}</b> <small>${ix.length} question${ix.length>1?'s':''}</small></summary>${ix.map(card).join('')}</details>`).join('')+
   `<button class="g" onclick="addQ()">+ Ajouter une question</button><br>
-  <button onclick="saveE()">Enregistrer l'épreuve</button><button class="g" onclick="tutHome()">Annuler</button>`;
+  <button onclick="saveE()">Enregistrer l'épreuve</button><button class="g" onclick="tutHome()">Retour (brouillon conservé)</button>`;
 }
 
 /* ---- Import / export par code ---- */
@@ -299,7 +395,7 @@ function nq(x,n){
   const q=String(x.q??x.enonce??x.question??'');
   if(!q.trim())throw new Error(p+'énoncé manquant');
   const type=(x.type==='qroc'||(!x.options&&!x.items&&x.answers))?'qroc':'qcm';
-  const o={matiere:String(x.matiere||''),type,q,answers:'',explication:String(x.explication||''),options:[]};
+  const o={matiere:String(x.matiere||''),type,q,img:String(x.img||''),eimg:String(x.eimg||''),answers:'',explication:String(x.explication||''),options:[]};
   if(type==='qroc'){
     o.options=[0,1,2,3,4].map(()=>({t:'',v:false,e:''}));
     o.answers=[].concat(x.answers??[]).join('\n');
@@ -325,7 +421,7 @@ function importSujet(){
     }
     const blank=E.qs.length===1&&!E.qs[0].q.trim()&&!E.qs[0].matiere.trim();
     E.qs=(E.impAdd&&!blank)?[...E.qs,...qs]:qs;
-    E.open={};ed();
+    E.open={};ed();sd();
     alert('✅ '+qs.length+' question'+(qs.length>1?'s':'')+' importée'+(qs.length>1?'s':''));
   }catch(e){alert(e.message)}
 }
@@ -350,26 +446,28 @@ function importCorr(){
       };
     });
     ops.forEach(f=>f());
-    ed();alert('✅ Correction importée pour '+ops.length+' question'+(ops.length>1?'s':''));
+    ed();sd();alert('✅ Correction importée pour '+ops.length+' question'+(ops.length>1?'s':''));
   }catch(e){alert(e.message)}
 }
+const lines=a=>'[\n'+a.map(x=>JSON.stringify(x)).join(',\n')+'\n]';
 function exportCode(){
-  const sujet={title:E.title,type:E.type,show_ranking:E.rank,questions:E.qs.map(q=>q.type==='qroc'
+  const qs=E.qs.map(q=>q.type==='qroc'
     ?{matiere:q.matiere,type:'qroc',q:q.q}
-    :{matiere:q.matiere,type:'qcm',q:q.q,options:q.options.map(o=>o.t)})};
+    :{matiere:q.matiere,type:'qcm',q:q.q,options:q.options.map(o=>o.t)});
   const corr=E.qs.map((q,i)=>q.type==='qroc'
     ?{n:i+1,answers:q.answers.split('\n').map(x=>x.trim()).filter(Boolean),explication:q.explication}
     :{n:i+1,correct:q.options.map((o,k)=>o.v?String.fromCharCode(65+k):'').join(''),expls:q.options.map(o=>o.e),explication:q.explication});
-  E.impS=JSON.stringify(sujet,null,1);E.impC=JSON.stringify(corr,null,1);E.impOpen=true;ed();
+  E.impS='{"title":'+JSON.stringify(E.title)+',"type":'+JSON.stringify(E.type)+',"show_ranking":'+E.rank+',\n"questions":'+lines(qs)+'}';
+  E.impC=lines(corr);E.impOpen=true;ed();sd();
 }
 function copyT(k){
   if(navigator.clipboard)navigator.clipboard.writeText(E[k]||'').then(()=>alert('Copié'),()=>alert('Copie impossible'));
   else alert('Sélectionne le texte et copie-le manuellement');
 }
-function addQ(){E.qs.push(newQ());delete E.open['Sans matière'];ed();window.scrollTo(0,document.body.scrollHeight)}
-function delQ(n){if(confirm('Supprimer cette question ?')){E.qs.splice(n,1);ed()}}
-function addOpt(n){E.qs[n].options.push({t:'',v:false,e:''});ed()}
-function delOpt(n,k){E.qs[n].options.splice(k,1);ed()}
+function addQ(){E.qs.push(newQ());delete E.open['Sans matière'];ed();sd();window.scrollTo(0,document.body.scrollHeight)}
+function delQ(n){if(confirm('Supprimer cette question ?')){E.qs.splice(n,1);ed();sd()}}
+function addOpt(n){E.qs[n].options.push({t:'',v:false,e:'',img:'',eimg:''});ed();sd()}
+function delOpt(n,k){E.qs[n].options.splice(k,1);ed();sd()}
 
 async function saveE(){
   const t=E.title.trim();if(!t)return alert('Donne un titre à l\'épreuve');
@@ -379,6 +477,8 @@ async function saveE(){
     if(!q.matiere.trim())return alert(p+'matière manquante');
     if(!q.q.trim())return alert(p+'énoncé manquant');
     const o={matiere:q.matiere.trim(),type:q.type,q:q.q.trim(),explication:q.explication.trim()};
+    if(q.img)o.img=q.img;
+    if(q.eimg)o.eimg=q.eimg;
     if(q.type==='qroc'){
       o.answers=q.answers.split('\n').map(x=>x.trim()).filter(Boolean);
       if(!o.answers.length)return alert(p+'ajoute au moins une réponse acceptée');
@@ -387,6 +487,8 @@ async function saveE(){
       o.options=q.options.map(x=>x.t.trim());
       o.correct=q.options.map((x,i)=>x.v?i:-1).filter(i=>i>=0);
       o.expls=q.options.map(x=>x.e.trim());
+      if(q.options.some(x=>x.img))o.oimgs=q.options.map(x=>x.img||'');
+      if(q.options.some(x=>x.eimg))o.eimgs=q.options.map(x=>x.eimg||'');
     }
     qs.push(o);
   }
@@ -397,6 +499,7 @@ async function saveE(){
     if(!r.error&&!(r.data||[]).length)return alert('Modification refusée par Supabase : il manque l\'autorisation « update » (étape SQL).');
   }else r=await db.from('sessions').insert(row).select();
   if(r.error)return alert(r.error.message);
+  clearTimeout(dt);LS.d(dk());E=null;
   await load();tutHome();
 }
 home();
