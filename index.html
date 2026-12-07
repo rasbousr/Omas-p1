@@ -66,10 +66,18 @@ const bareme=d=>d==0?1:d==1?.5:d==2?.2:0;
 let S={},E=null,dt;
 const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},d:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 
-/* ---- Mes erreurs (stockées sur cet appareil) ---- */
+/* ---- Mes erreurs + progression par question (stockées sur cet appareil) ---- */
 const getErr=()=>{try{return JSON.parse(LS.g('omas_err')||'[]')}catch(e){return[]}};
 const putErr=l=>LS.s('omas_err',JSON.stringify(l));
-function recErr(sid,q,s){const l=getErr().filter(e=>!(e.sid===sid&&e.q===q.q));if(s<1)l.push({sid,q:q.q,s});putErr(l)}
+const getProg=()=>{try{return JSON.parse(LS.g('omas_prog')||'{}')}catch(e){return{}}};
+function recErr(sid,q,s){
+  const l=getErr().filter(e=>!(e.sid===sid&&e.q===q.q));if(s<1)l.push({sid,q:q.q,s});putErr(l);
+  const p=getProg();(p[sid]??={})[q.q]=s;LS.s('omas_prog',JSON.stringify(p));
+}
+function progOf(sid){
+  const m={};getErr().filter(e=>e.sid===sid).forEach(e=>m[e.q]=e.s);
+  return{...m,...(getProg()[sid]||{})};
+}
 const findQ=e=>{const s=(S.sessions||[]).find(x=>x.id===e.sid);const q=s&&s.questions.find(x=>x.q===e.q);return q||null};
 const sidOf=i=>S.sids?S.sids[i]:S.s.id;
 const isErr=()=>S.s&&S.s.id==='err';
@@ -83,13 +91,27 @@ function grade(q,a){
 
 async function load(){
   const{data,error}=await db.from('sessions').select('*').order('created_at',{ascending:false});
-  if(!error)S.sessions=data;
+  if(!error){
+    S.sessions=data.filter(s=>s.type!=='_config');
+    const c=data.find(s=>s.type==='_config');
+    S.cfgId=c?c.id:null;
+    S.cfg=(c&&c.questions&&c.questions[0]&&c.questions[0].folders)||{};
+  }
   return error;
 }
 
 const TYPES=['CBG','QCM supp','Colle'];
+const FT=['QCM supp','Colle'];               /* types rangés par dossier */
 const MATS_SUPP=['Biologie cellulaire','Biochimie','SHS','Chimie','ANAT'];
 const byTitle=(a,b)=>String(a.title).localeCompare(String(b.title),'fr',{numeric:true});
+
+/* ---- Dossiers ---- */
+const fOf=s=>{const q=(s.questions&&s.questions[0])||{};return q.dossier||(s.type==='QCM supp'?q.matiere:'')||'Autres'};
+function folders(t){
+  const base=(S.cfg||{})[t]||(t==='QCM supp'?MATS_SUPP:[]);
+  const extra=[...new Set((S.sessions||[]).filter(s=>s.type===t).map(fOf))].filter(f=>f!=='Autres'&&!base.includes(f));
+  return[...base,...extra];
+}
 
 async function home(){
   E=null;
@@ -108,17 +130,40 @@ function cat(t){
   const l=(S.sessions||[]).filter(s=>s.type===t).sort(byTitle);
   const card=s=>{const sv=LS.g('omas_'+s.id+'_exercice')||LS.g('omas_'+s.id+'_examen');
   return `<div class="card"><b>${esc(s.title)}</b>${sv?' <span class="tag" style="background:#f0a030">💾 enregistrée</span>':''}<br><small>${s.questions.length} questions</small><br>
-  <button onclick="start('${s.id}','exercice')">Mode exercice</button>
+  <button onclick="chooseEx('${s.id}')">Mode exercice</button>
   <button class="n" onclick="start('${s.id}','examen')">Mode examen</button>
   ${s.show_ranking===false?'':`<button class="g" onclick="ranking('${s.id}')">Classement</button>`}</div>`};
   let body;
-  if(t==='QCM supp'){
-    const mOf=s=>(s.questions[0]&&s.questions[0].matiere)||'Autres';
-    const ms=[...MATS_SUPP,...new Set(l.map(mOf).filter(m=>!MATS_SUPP.includes(m)))];
-    body=ms.map(m=>{const x=l.filter(s=>mOf(s)===m);
-      return `<details class="card"><summary><b>📁 ${esc(m)}</b> <small>${x.length} épreuve${x.length>1?'s':''}</small></summary>${x.length?x.map(card).join(''):'<small>Aucune épreuve pour le moment.</small>'}</details>`}).join('');
+  if(FT.includes(t)){
+    const all=[...folders(t),...(l.some(s=>fOf(s)==='Autres')?['Autres']:[])];
+    body=all.length?all.map(m=>{const x=l.filter(s=>fOf(s)===m);
+      return `<details class="card"><summary><b>📁 ${esc(m)}</b> <small>${x.length} épreuve${x.length>1?'s':''}</small></summary>${x.length?x.map(card).join(''):'<small>Aucune épreuve pour le moment.</small>'}</details>`}).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>';
   }else body=l.length?l.map(card).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>';
   app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>${esc(t)}</h2>`+body;
+}
+
+/* ---- Choix en revenant sur une épreuve déjà travaillée ---- */
+function chooseEx(id){
+  const s=S.sessions.find(x=>x.id===id),m=progOf(id);
+  const c={ko:0,mid:0,nw:0,ok:0};
+  s.questions.forEach(q=>{const v=m[q.q];if(v===undefined)c.nw++;else if(v>=1)c.ok++;else if(v>0)c.mid++;else c.ko++});
+  if(c.ok+c.mid+c.ko===0)return start(id,'exercice');
+  app.innerHTML=`<button class="g" onclick="cat('${esc(s.type)}')">← Retour</button>
+  <div class="card"><h2>${esc(s.title)}</h2>
+  <p>✔ ${c.ok} maîtrisée${c.ok>1?'s':''} · ◐ ${c.mid} en cours · ✘ ${c.ko} non maîtrisée${c.ko>1?'s':''} · ○ ${c.nw} pas encore faite${c.nw>1?'s':''}</p>
+  <p>Que veux-tu faire ?</p>
+  <button onclick="start('${id}','exercice')">Tout refaire (${s.questions.length})</button>
+  ${c.ko?`<button class="n" onclick="startF('${id}','ko')">Refaire les non maîtrisées (${c.ko})</button>`:''}
+  ${c.mid?`<button class="n" onclick="startF('${id}','mid')">Refaire celles en cours (${c.mid})</button>`:''}
+  ${c.nw?`<button class="g" onclick="startF('${id}','new')">Seulement celles pas encore faites (${c.nw})</button>`:''}
+  </div>`;
+}
+function startF(id,f){
+  const s=S.sessions.find(x=>x.id===id),m=progOf(id);
+  const qs=s.questions.filter(q=>{const v=m[q.q];return f==='ko'?v===0:f==='mid'?(v>0&&v<1):v===undefined});
+  if(!qs.length)return alert('Aucune question dans cette catégorie');
+  S={...S,s,mode:'exercice',qs,sids:null,i:0,ans:[],valid:[],open:{},anon:null,part:true};
+  show();
 }
 
 /* ---- Mes erreurs ---- */
@@ -137,7 +182,7 @@ function startErr(f){
   const it=getErr().filter(e=>findQ(e)&&(f==='all'||(f==='ko'?e.s===0:e.s>0)));
   if(!it.length)return alert('Aucune question dans cette catégorie');
   it.sort((a,b)=>String(findQ(a).matiere).localeCompare(String(findQ(b).matiere),'fr'));
-  S={...S,s:{id:'err',title:'Mes erreurs',type:'Erreurs',show_ranking:false},mode:'exercice',qs:it.map(findQ),sids:it.map(e=>e.sid),i:0,ans:[],valid:[],open:{},anon:null};
+  S={...S,s:{id:'err',title:'Mes erreurs',type:'Erreurs',show_ranking:false},mode:'exercice',qs:it.map(findQ),sids:it.map(e=>e.sid),i:0,ans:[],valid:[],open:{},anon:null,part:false};
   show();
 }
 
@@ -145,7 +190,7 @@ function startErr(f){
 const sk=()=>'omas_'+S.s.id+'_'+S.mode;
 function start(id,mode){
   const s=S.sessions.find(x=>x.id===id);
-  S={...S,s,mode,qs:s.questions,sids:null,i:0,ans:[],valid:[],open:{},anon:null};
+  S={...S,s,mode,qs:s.questions,sids:null,i:0,ans:[],valid:[],open:{},anon:null,part:false};
   let sv=null;try{sv=JSON.parse(LS.g(sk()))}catch(e){}
   if(sv){
     if(confirm('Tu as une session enregistrée pour cette épreuve. La reprendre ?\n(Annuler = recommencer à zéro)')){
@@ -172,8 +217,9 @@ function items(q,a,rev){
       if(on&&cor){cls='ok';tag='✔ Bon'}
       else if(on){cls='ko';tag='✘ Coché à tort'}
       else if(cor){cls='bl';tag='◐ Item oublié'}
+      /* La justification s'affiche toujours (item juste, faux ou oublié) */
       const e=(q.expls||[])[i],ei=(q.eimgs||[])[i];
-      if((e||ei)&&cls!=='ok'&&cls!=='')ex=`<div class="ex">${esc(e||'')}${imgH(ei)}</div>`;
+      if(e||ei)ex=`<div class="ex">${esc(e||'')}${imgH(ei)}</div>`;
     }
     return `<label class="o ${cls}"><input type="checkbox" ${on?'checked':''} ${rev?'disabled':`onchange="tick(${i},this.checked)"`}> ${String.fromCharCode(65+i)}. ${esc(o)}${tag?` <b class="tg">— ${tag}</b>`:''}${imgH((q.oimgs||[])[i])}${ex}</label>`}).join('');
 }
@@ -201,7 +247,7 @@ function nav(){
     <summary><b>${esc(m)}</b> <small>${v}/${ix.length} validée${v>1?'s':''}</small><div class="bar"><i style="width:${v/ix.length*100}%"></i></div></summary>
     <div class="qn">${ix.map(i=>`<button class="qb ${cl(i)} ${i===S.i?'cur':''}" onclick="jump(${i})">${i+1}${S.valid[i]&&!ex?' ✓':''}</button>`).join('')}</div></details>`}).join('')+
   `<button class="n" style="margin-top:10px" onclick="endExam()">Terminer l'épreuve</button>
-  ${isErr()?'':'<button class="g" onclick="save();home()">💾 Enregistrer et quitter</button>'}</div>`;
+  ${isErr()||S.part?'':'<button class="g" onclick="save();home()">💾 Enregistrer et quitter</button>'}</div>`;
 }
 
 function show(){
@@ -227,7 +273,7 @@ function show(){
   app.innerHTML=`<div class="lay"><aside>${nav()}</aside><section>${main}</section></div>`;
 }
 function tick(i,on){const a=S.ans[S.i]||[];S.ans[S.i]=on?[...new Set([...a,i])]:a.filter(x=>x!==i);save()}
-function save(){if(isErr())return;LS.s(sk(),JSON.stringify({ans:S.ans,valid:S.valid,i:S.i,anon:S.anon}))}
+function save(){if(isErr()||S.part)return;LS.s(sk(),JSON.stringify({ans:S.ans,valid:S.valid,i:S.i,anon:S.anon}))}
 function jump(i){S.i=i;save();show();window.scrollTo(0,0)}
 function validate(){
   S.valid[S.i]=true;save();
@@ -251,7 +297,7 @@ async function finish(){
     if(error){saved=false;S.msg='<p style="color:var(--ko)">Erreur d\'enregistrement : '+esc(error.message)+'</p>'}
     else S.msg='<p>✅ Résultat enregistré pour le n° <b>'+esc(S.anon)+'</b>.</p>';
   }
-  if(saved&&!isErr())LS.d(sk());
+  if(saved&&!isErr()&&!S.part)LS.d(sk());
   renderRes();
 }
 
@@ -311,22 +357,82 @@ function tuteur(){
 function logout(){LS.d('omas_tut');S.tut=false;home()}
 function tutHome(){
   if(E){clearTimeout(dt);wD()}E=null;
-  app.innerHTML='<h2>Espace tuteur</h2><button onclick="edit(null)">+ Nouvelle épreuve</button><button class="g" onclick="home()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>'+
+  app.innerHTML='<h2>Espace tuteur</h2><button onclick="edit(null)">+ Nouvelle épreuve</button><button class="g" onclick="fm()">📁 Gérer les dossiers</button><button class="g" onclick="home()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>'+
   (S.sessions||[]).map(s=>`<div class="card"><span class="tag">${esc(s.type)}</span> <b>${esc(s.title)}</b>${LS.g('omas_draft_'+s.id)?' <span class="tag" style="background:#f0a030">brouillon</span>':''}<br>
-  <small>${s.questions.length} questions · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>
-  <button class="n" onclick="edit('${s.id}')">Modifier</button></div>`).join('');
+  <small>${s.questions.length} questions · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>`+
+  (FT.includes(s.type)?`<small>📁 Dossier :</small><select onchange="mv('${s.id}',this.value)">${[...folders(s.type),'Autres'].map(f=>`<option ${f===fOf(s)?'selected':''}>${esc(f)}</option>`).join('')}</select>`:'')+
+  `<button class="n" onclick="edit('${s.id}')">Modifier</button></div>`).join('');
 }
+
+/* ---- Déplacer une épreuve / gérer les dossiers ---- */
+async function setFolder(s,name){
+  const qs=s.questions.map(q=>({...q,dossier:name,...(s.type==='QCM supp'?{matiere:name}:{})}));
+  const r=await db.from('sessions').update({questions:qs}).eq('id',s.id).select();
+  if(r.error){alert(r.error.message);return false}
+  if(!(r.data||[]).length){alert('Modification refusée par Supabase : il manque l\'autorisation « update » (étape SQL).');return false}
+  s.questions=qs;
+  try{const d=JSON.parse(LS.g('omas_draft_'+s.id));if(d){d.dos=name;LS.s('omas_draft_'+s.id,JSON.stringify(d))}}catch(e){}
+  return true;
+}
+async function mv(id,name){
+  const s=S.sessions.find(x=>x.id===id);
+  if(s&&fOf(s)!==name)await setFolder(s,name);
+  tutHome();
+}
+async function saveCfg(){
+  const row={title:'_config',type:'_config',questions:[{folders:S.cfg}],show_ranking:false};
+  let r;
+  if(S.cfgId)r=await db.from('sessions').update(row).eq('id',S.cfgId).select();
+  else r=await db.from('sessions').insert(row).select();
+  if(r.error){alert(r.error.message);return false}
+  if(r.data&&r.data[0])S.cfgId=r.data[0].id;
+  return true;
+}
+function fm(){
+  app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Dossiers</h2><small>Les épreuves sans dossier sont rangées dans « Autres ».</small>`+
+  FT.map((t,ti)=>{const fl=folders(t);
+    return `<div class="card"><h3>${esc(t)}</h3>`+(fl.length?fl.map((f,i)=>{const n=S.sessions.filter(s=>s.type===t&&fOf(s)===f).length;
+      return `<div class="it"><b>📁 ${esc(f)}</b> <small>${n} épreuve${n>1?'s':''}</small><br><button class="g" onclick="renF(${ti},${i})">Renommer</button><button class="r" onclick="delF(${ti},${i})">Supprimer</button></div>`}).join(''):'<small>Aucun dossier.</small>')+
+    `<input type="text" id="nf${ti}" placeholder="Nouveau dossier"><button onclick="addF(${ti})">+ Ajouter</button></div>`}).join('');
+}
+async function addF(ti){
+  const t=FT[ti],nm=document.getElementById('nf'+ti).value.trim();
+  if(!nm)return alert('Écris un nom de dossier');
+  const fl=folders(t);
+  if(nm==='Autres'||fl.includes(nm))return alert('Ce dossier existe déjà');
+  S.cfg={...(S.cfg||{}),[t]:[...fl,nm]};
+  await saveCfg();fm();
+}
+async function renF(ti,i){
+  const t=FT[ti],fl=folders(t),old=fl[i];
+  const nn=(prompt('Nouveau nom du dossier',old)||'').trim();
+  if(!nn||nn===old)return;
+  if(nn==='Autres'||fl.includes(nn))return alert('Ce nom existe déjà');
+  fl[i]=nn;S.cfg={...(S.cfg||{}),[t]:fl};
+  if(!await saveCfg())return;
+  for(const s of S.sessions.filter(s=>s.type===t&&fOf(s)===old))await setFolder(s,nn);
+  fm();
+}
+async function delF(ti,i){
+  const t=FT[ti],fl=folders(t),old=fl[i];
+  const ss=S.sessions.filter(s=>s.type===t&&fOf(s)===old);
+  if(!confirm('Supprimer le dossier « '+old+' » ?'+(ss.length?'\n'+ss.length+' épreuve(s) seront déplacées dans « Autres ».':'')))return;
+  for(const s of ss)await setFolder(s,'Autres');
+  S.cfg={...(S.cfg||{}),[t]:fl.filter((_,j)=>j!==i)};
+  await saveCfg();fm();
+}
+
 function edit(id){
   const s=id?S.sessions.find(x=>x.id===id):null;
   E={id,title:s?s.title:'',type:s?s.type:'CBG',rank:s?s.show_ranking!==false:true,
-    sm:(s&&s.type==='QCM supp'&&s.questions[0]&&s.questions[0].matiere)||'',
+    dos:(s&&FT.includes(s.type))?fOf(s):'',
     open:{},impS:'',impC:'',impAdd:true,impOpen:false,impSO:false,impCO:false,
     qs:s?s.questions.map(q=>({matiere:q.matiere||'',type:q.type||'qcm',q:q.q||'',img:q.img||'',eimg:q.eimg||'',
       options:(q.options||['','','','','']).map((o,i)=>({t:o,v:(q.correct||[]).includes(i),e:(q.expls||[])[i]||'',img:(q.oimgs||[])[i]||'',eimg:(q.eimgs||[])[i]||''})),
       answers:(q.answers||[]).join('\n'),explication:q.explication||''})):[newQ()]};
   let d=null;try{d=JSON.parse(LS.g(dk()))}catch(e){}
   if(d&&d.qs){
-    if(confirm('Un brouillon non enregistré existe pour cette épreuve. Le reprendre ?\n(Annuler = repartir de la version enregistrée)'))E=d;
+    if(confirm('Un brouillon non enregistré existe pour cette épreuve. Le reprendre ?\n(Annuler = repartir de la version enregistrée)')){E=d;if(E.sm&&!E.dos)E.dos=E.sm}
     else LS.d(dk());
   }
   ed();
@@ -347,8 +453,8 @@ function pickImg(n,f,inp,k){
 function ed(){
   const mats=[...new Set((S.sessions||[]).flatMap(s=>s.questions.map(q=>q.matiere)).filter(Boolean))];
   const types=[...new Set(['CBG','QCM supp','Colle',E.type])];
-  const supp=E.type==='QCM supp';
-  const grp={};E.qs.forEach((q,n)=>(grp[supp?(E.sm||'Sans matière'):(q.matiere.trim()||'Sans matière')]??=[]).push(n));
+  const supp=E.type==='QCM supp',fT=FT.includes(E.type);
+  const grp={};E.qs.forEach((q,n)=>(grp[supp?(E.dos||'Sans matière'):(q.matiere.trim()||'Sans matière')]??=[]).push(n));
   const card=n=>{const q=E.qs[n];return `<div class="card"><b>Question ${n+1}</b>
   ${supp?'':`<input type="text" list="mats" placeholder="Matière (ex : Biochimie)" value="${esc(q.matiere)}" oninput="E.qs[${n}].matiere=this.value">`}
   <select onchange="E.qs[${n}].type=this.value;ed()"><option value="qcm" ${q.type!=='qroc'?'selected':''}>QCM (plusieurs items)</option><option value="qroc" ${q.type==='qroc'?'selected':''}>QROC (réponse courte)</option></select>
@@ -360,7 +466,7 @@ function ed(){
   <input type="text" placeholder="Texte de l'item" value="${esc(o.t)}" oninput="E.qs[${n}].options[${k}].t=this.value">
   <label><input type="checkbox" ${o.v?'checked':''} onchange="E.qs[${n}].options[${k}].v=this.checked"> Item vrai</label>
   ${imgField(n,'img','🖼️ Image de l\'item (facultatif)',k)}
-  <textarea placeholder="Correction détaillée de cet item (affichée si l'étudiant se trompe)" oninput="E.qs[${n}].options[${k}].e=this.value">${esc(o.e)}</textarea>
+  <textarea placeholder="Correction détaillée de cet item (affichée à la correction)" oninput="E.qs[${n}].options[${k}].e=this.value">${esc(o.e)}</textarea>
   ${imgField(n,'eimg','🖼️ Image de la correction de cet item (facultatif)',k)}
   ${q.options.length>2?`<button class="g" onclick="delOpt(${n},${k})">Retirer l'item</button>`:''}</div>`).join('')+
   `<button class="g" onclick="addOpt(${n})">+ Ajouter un item</button>`)+
@@ -380,8 +486,8 @@ function ed(){
   app.innerHTML=`<div class="card"><h2>${E.id?'Modifier l\'épreuve':'Nouvelle épreuve'}</h2>
   <small>💾 Brouillon enregistré automatiquement sur cet appareil.</small>
   <input type="text" placeholder="Titre (ex : CBG n°1)" value="${esc(E.title)}" oninput="E.title=this.value">
-  <select onchange="E.type=this.value;ed()">${types.map(t=>`<option ${t===E.type?'selected':''}>${esc(t)}</option>`).join('')}</select>
-  ${supp?`<select onchange="E.sm=this.value;ed()"><option value="">— Choisir la matière —</option>${MATS_SUPP.map(m=>`<option ${m===E.sm?'selected':''}>${esc(m)}</option>`).join('')}</select>`:''}
+  <select onchange="E.type=this.value;E.dos='';ed()">${types.map(t=>`<option ${t===E.type?'selected':''}>${esc(t)}</option>`).join('')}</select>
+  ${fT?`<select onchange="E.dos=this.value;ed()"><option value="">— Choisir le dossier —</option>${[...folders(E.type),'Autres'].map(m=>`<option ${m===E.dos?'selected':''}>${esc(m)}</option>`).join('')}</select>`:''}
   <label><input type="checkbox" ${E.rank?'checked':''} onchange="E.rank=this.checked"> Afficher le classement aux étudiants</label></div>
   <datalist id="mats">${mats.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>`+imp+
   Object.entries(grp).map(([m,ix])=>`<details class="card" ${E.open[m]===false?'':'open'} data-k="${esc(m)}" ontoggle="E.open[this.dataset.k]=this.open">
@@ -483,13 +589,15 @@ function delOpt(n,k){E.qs[n].options.splice(k,1);ed();sd()}
 
 async function saveE(){
   const t=E.title.trim();if(!t)return alert('Donne un titre à l\'épreuve');
-  const supp=E.type==='QCM supp';if(supp&&!E.sm)return alert('Choisis la matière');
+  const supp=E.type==='QCM supp',fT=FT.includes(E.type);
+  if(fT&&!E.dos)return alert('Choisis le dossier');
   const qs=[];
   for(let n=0;n<E.qs.length;n++){
     const q=E.qs[n],p='Question '+(n+1)+' : ';
     if(!supp&&!q.matiere.trim())return alert(p+'matière manquante');
     if(!q.q.trim())return alert(p+'énoncé manquant');
-    const o={matiere:supp?E.sm:q.matiere.trim(),type:q.type,q:q.q.trim(),explication:q.explication.trim()};
+    const o={matiere:supp?E.dos:q.matiere.trim(),type:q.type,q:q.q.trim(),explication:q.explication.trim()};
+    if(fT)o.dossier=E.dos;
     if(q.img)o.img=q.img;
     if(q.eimg)o.eimg=q.eimg;
     if(q.type==='qroc'){
