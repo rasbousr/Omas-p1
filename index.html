@@ -1002,7 +1002,17 @@ const getFP=()=>{try{return JSON.parse(LS.g('omas_fcp_'+U())||'{}')}catch(e){ret
 const putFP=o=>LS.s('omas_fcp_'+U(),JSON.stringify(o));
 const getFS=()=>{try{return JSON.parse(LS.g('omas_fcs_'+U())||'[]')}catch(e){return[]}};
 const putFS=l=>LS.s('omas_fcs_'+U(),JSON.stringify(l));
-async function loadFC(){const{data,error}=await db.from('flashcards').select('*').order('pos');S.fc=error?[]:data;S.fcErr=error?error.message:null}
+async function loadFC(){
+  let all=[],from=0,err=null;
+  while(true){
+    const{data,error}=await db.from('flashcards').select('*').order('pos').order('id').range(from,from+999);
+    if(error){err=error.message;break}
+    all=all.concat(data);
+    if(data.length<1000)break;
+    from+=1000;
+  }
+  S.fc=err?[]:all;S.fcErr=err;
+}
 const fcGroups=cards=>{const g={};cards.forEach(c=>((g[c.matiere]??={})[c.chapitre]??=[]).push(c));return g};
 const fcErrCard=back=>`<button class="g" onclick="${back}">← Retour</button><div class="card">Erreur : ${esc(S.fcErr)}<br><small>La table « flashcards » existe-t-elle ? Voir le SQL donné avec cette mise à jour.</small></div>`;
 
