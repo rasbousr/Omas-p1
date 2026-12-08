@@ -132,7 +132,7 @@ const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v
 try{ME=JSON.parse(LS.g('omas_me'))}catch(e){}
 const U=()=>ME?ME.anon:'tuteur';
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
-function setMe(){document.getElementById('me').innerHTML=ME?esc(ME.prenom)+' · n° '+esc(ME.anon)+' <u onclick="event.stopPropagation();logoutEleve()" style="cursor:pointer;margin-left:10px">Déconnexion</u>':''}
+function setMe(){document.getElementById('me').innerHTML=ME?esc(ME.nom)+' '+esc(ME.prenom)+' <u onclick="event.stopPropagation();logoutEleve()" style="cursor:pointer;margin-left:10px">Déconnexion</u>':''}
 function applyTheme(t){document.documentElement.dataset.theme=t;const b=document.getElementById('thm');if(b)b.textContent=t==='dark'?'☀️':'🌙'}
 function toggleTheme(){const t=document.documentElement.dataset.theme==='dark'?'light':'dark';LS.s('omas_theme',t);applyTheme(t)}
 applyTheme(document.documentElement.dataset.theme||'light');
@@ -223,7 +223,7 @@ async function home(){
   if(error){app.innerHTML='<div class="card">Erreur : '+esc(error.message)+'</div>';return}
   const nx=(S.exams||[]).filter(e=>!corrDone(e)).length;
   S.duaI=Math.floor(Math.random()*DUAS.length);
-  app.innerHTML=`<div class="card"><h2>Salam alaykoum${ME?' '+esc(ME.prenom):''} 👋🏿</h2><p class="sub">Que veux-tu faire ?</p></div>
+  app.innerHTML=`<div class="card"><h2>Salam alaykoum${ME?' '+esc(ME.nom)+' '+esc(ME.prenom):''} 👋🏿</h2><p class="sub">Que veux-tu faire ?</p></div>
   <div class="card" id="dua">${duaInner()}</div>
   <div class="tiles"><div class="tile" onclick="fcHome()"><b>🃏 Flashcards</b><small>Retenir termes et définitions</small></div><div class="tile" onclick="qcmHome()"><b>📝 M'entraîner (QCM)</b><small>Épreuves, erreurs, enregistrés</small></div><div class="tile" onclick="examsPage()"><b>🗓 Examens à venir</b><small>${nx} examen${nx>1?'s':''}</small></div></div><button class="g" onclick="tuteur()">Espace tuteur</button>`;
 }
@@ -464,6 +464,11 @@ async function elv(){
   <input type="text" id="sf" list="fil" placeholder="Filière"><datalist id="fil">${FILIERES.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
   <div class="row"><div><small>Numéro anonyme attribué</small><input type="text" id="sa" value="${a}"></div><div><small>Mot de passe</small><input type="text" id="sw" value="${gen()}"></div></div>
   <button onclick="addStu()">Créer le profil</button></div>
+  <details class="card"><summary><b>📥 Importer des élèves (tableau)</b></summary>
+  <small>Colonnes dans cet ordre : n° anonyme · mot de passe · filière · nom · prénom. Une ligne par élève (copie-colle depuis Excel / Google Sheets : tabulation par défaut). Une ligne d'en-tête est ignorée automatiquement.</small>
+  ${sepUI('s')}
+  <textarea class="code" id="stt" spellcheck="false" placeholder="1234 ⇥ motdepasse ⇥ Médecine ⇥ Dupont ⇥ Amine"></textarea>
+  <button onclick="importStu()">Importer les élèves</button></details>
   <div class="card"><h3>Élèves (${data.length})</h3><input type="text" id="sq" placeholder="Rechercher un nom, une filière, un numéro…" oninput="filtStu(this.value)"><div id="sl">${stuList(data)}</div></div>`;
 }
 const stuList=l=>l.length?`<table><tr><th>N°</th><th>Mot de passe</th><th>Élève</th><th>Filière</th><th></th></tr>`+l.map(s=>`<tr><td><b>${esc(s.anon_id)}</b></td><td>${esc(s.pwd)}</td><td>${esc(s.prenom)} ${esc(s.nom)}</td><td>${esc(s.filiere||'')}</td><td style="white-space:nowrap"><button class="g" onclick="resetPw('${s.id}')">Nouveau mot de passe</button><button class="r" onclick="delStu('${s.id}')">Supprimer</button></td></tr>`).join('')+'</table>':'<p><small>Aucun élève.</small></p>';
@@ -477,6 +482,27 @@ async function addStu(){
   const{error}=await db.from('students').insert({nom,prenom,filiere,anon_id:anon,pwd:p});
   if(error)return alert(error.message);
   S.last={nom,prenom,anon,p};elv();
+}
+async function importStu(){
+  const sp=sepGet('s'),t=document.getElementById('stt').value.replace(/\r/g,'');
+  const rs=sp.row==='nl'?'\n':sp.row==='semi'?';':sp.rc,ds=sp.td==='tab'?'\t':sp.td==='comma'?',':sp.dc;
+  if(!rs||!ds)return alert('Écris le séparateur personnalisé');
+  const used=new Set(S.stu.map(s=>s.anon_id)),rows=[],bad=[],dup=[];
+  t.split(rs).map(x=>x.trim()).filter(Boolean).forEach((r,i)=>{
+    const c=r.split(ds).map(x=>x.trim());
+    if(i===0&&/^(n|num)/.test(norm(c[0])))return;
+    if(c.length<5||!c[0]||!c[1]||!c[3]||!c[4])return bad.push(r);
+    if(used.has(c[0]))return dup.push(c[0]);
+    used.add(c[0]);rows.push({anon_id:c[0],pwd:c[1],filiere:c[2],nom:c[3],prenom:c[4]});
+  });
+  if(!rows.length)return alert('Aucun élève valide trouvé. Vérifie l\'ordre des colonnes (n° anonyme, mot de passe, filière, nom, prénom) et les séparateurs.');
+  const msg=rows.length+' élève(s) à importer.'+(dup.length?'\n'+dup.length+' numéro(s) déjà attribué(s) ignoré(s) : '+dup.slice(0,5).join(', '):'')+(bad.length?'\n'+bad.length+' ligne(s) incomplète(s) ignorée(s).':'');
+  if((dup.length||bad.length)&&!confirm(msg+'\nContinuer ?'))return;
+  for(let i=0;i<rows.length;i+=200){
+    const{error}=await db.from('students').insert(rows.slice(i,i+200));
+    if(error)return alert(error.message);
+  }
+  toast('✅ '+rows.length+' élève'+(rows.length>1?'s':'')+' importé'+(rows.length>1?'s':''));elv();
 }
 async function resetPw(id){
   const s=S.stu.find(x=>x.id===id),r=prompt('Nouveau mot de passe pour '+s.prenom+' '+s.nom+' (vide = généré automatiquement)');
@@ -861,7 +887,7 @@ async function viewCorr(id){
 function tutHome(){
   if(E){clearTimeout(dt);wD()}E=null;clearInterval(S.lv);
   app.innerHTML=`<h2>Espace tuteur</h2><div class="tiles">
-  <div class="tile" onclick="elv()"><b>👥 Gérer les élèves</b><small>Profils, numéros, mots de passe</small></div>
+  <div class="tile" onclick="elv()"><b>👥 Gérer les élèves</b><small>Profils, import, mots de passe</small></div>
   <div class="tile" onclick="qcms()"><b>📚 Gérer les QCM</b><small>Modifier, ranger, supprimer</small></div>
   <div class="tile" onclick="edit(null)"><b>✏️ Créer un QCM</b><small>Nouvelle épreuve</small></div>
   <div class="tile" onclick="exm()"><b>🗓 Examens à venir</b><small>Horaires, suivi en direct</small></div>
@@ -1033,15 +1059,19 @@ async function loadFC(){
 const fcGroups=cards=>{const g={};cards.forEach(c=>((g[c.matiere]??={})[c.chapitre]??=[]).push(c));return g};
 const fcErrCard=back=>`<button class="g" onclick="${back}">← Retour</button><div class="card">Erreur : ${esc(S.fcErr)}<br><small>La table « flashcards » existe-t-elle ? Voir le SQL donné avec cette mise à jour.</small></div>`;
 
-/* Menu élève : uniquement les chapitres */
+/* Menu élève : flashcards rangées par dossier (matière), puis par chapitre */
 async function fcHome(){
   app.innerHTML='<p>Chargement…</p>';await loadFC();
   if(S.fcErr)return app.innerHTML=fcErrCard('home()');
   const P=getFP(),sv=getFS().filter(id=>S.fc.some(c=>c.id===id)),g=fcGroups(S.fc);
   S.fcg=[];const reg=l=>S.fcg.push(l)-1;
-  const body=Object.entries(g).flatMap(([m,chs])=>Object.entries(chs).map(([c,l])=>{
-    const ok=l.filter(x=>P[x.id]===1).length,ko=l.filter(x=>P[x.id]===0).length,nw=l.length-ok-ko;
-    return `<div class="card"><b>${esc(c)}</b><br><small>${esc(m)} · ${l.length} carte${l.length>1?'s':''} · ✔ ${ok} · ✘ ${ko} · ○ ${nw}</small><br><button onclick="fcChoose(${reg(l)})">Réviser</button></div>`})).join('');
+  const body=Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0],'fr')).map(([m,chs])=>{
+    const all=Object.values(chs).flat(),nc=Object.keys(chs).length;
+    return `<details class="card"><summary><b>📁 ${esc(m)}</b> <small>${all.length} carte${all.length>1?'s':''} · ${nc} chapitre${nc>1?'s':''}</small></summary>
+    <button class="n" onclick="fcChoose(${reg(all)})">Réviser tout le dossier (${all.length})</button>`+
+    Object.entries(chs).map(([c,l])=>{
+      const ok=l.filter(x=>P[x.id]===1).length,ko=l.filter(x=>P[x.id]===0).length,nw=l.length-ok-ko;
+      return `<div class="it"><b>${esc(c)}</b><br><small>${l.length} carte${l.length>1?'s':''} · ✔ ${ok} · ✘ ${ko} · ○ ${nw}</small><br><button onclick="fcChoose(${reg(l)})">Réviser</button></div>`}).join('')+'</details>'}).join('');
   app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>🃏 Flashcards</h2>
   <div class="card"><b>⭐ Flashcards enregistrées</b> <small>${sv.length}</small><br><button class="g" onclick="fcSaved()">Ouvrir mes flashcards enregistrées</button></div>`+(body||'<div class="card">Aucune flashcard pour le moment.</div>');
 }
@@ -1050,7 +1080,7 @@ function fcChoose(i){
   if(!okL.length&&!ko.length)return fcStart(l);
   const r=x=>S.fcg.push(x)-1;
   app.innerHTML=`<button class="g" onclick="fcHome()">← Retour</button>
-  <div class="card"><h2>${esc(l[0].chapitre)}</h2><p>✔ ${okL.length} acquise${okL.length>1?'s':''} · ✘ ${ko.length} pas acquise${ko.length>1?'s':''} · ○ ${nw.length} pas vue${nw.length>1?'s':''}</p><p>Que veux-tu faire ?</p>
+  <div class="card"><h2>${esc(new Set(l.map(x=>x.chapitre)).size>1?l[0].matiere:l[0].chapitre)}</h2><p>✔ ${okL.length} acquise${okL.length>1?'s':''} · ✘ ${ko.length} pas acquise${ko.length>1?'s':''} · ○ ${nw.length} pas vue${nw.length>1?'s':''}</p><p>Que veux-tu faire ?</p>
   <button onclick="fcStartIdx(${r(l)})">Tout refaire (${l.length})</button>
   ${ko.length?`<button class="n" onclick="fcStartIdx(${r(ko)})">Seulement les pas acquises (${ko.length})</button>`:''}
   ${nw.length?`<button class="g" onclick="fcStartIdx(${r(nw)})">Seulement les pas encore vues (${nw.length})</button>`:''}</div>`;
@@ -1146,14 +1176,15 @@ async function fcInsert(m,ch,text,p){
 async function fcAdmin(){
   clearInterval(S.lv);app.innerHTML='<p>Chargement…</p>';await loadFC();
   if(S.fcErr)return app.innerHTML=fcErrCard('tutHome()');
-  const g=fcGroups(S.fc),L=S.fcLast||{},ms=Object.keys(g);S.fcr=[];S.fcim={nf:'',nb:''};
+  const g=fcGroups(S.fc),L=S.fcLast||{},ms=Object.keys(g);S.fcr=[];S.fcim={};S.fcn=[{f:'',b:'',fi:'',bi:''}];
   app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Flashcards</h2>
   <datalist id="fcl">${[...new Set(S.fc.map(c=>c.chapitre))].map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
-  <details class="card"><summary><b>✏️ Créer une flashcard</b></summary>
+  <details class="card" open><summary><b>✏️ Créer des flashcards (liste)</b></summary>
+  <small>Dossier = matière. Toutes les cartes de la liste seront rangées dans ce dossier et ce chapitre.</small>
   ${selNew('mm','Matière',ms,L.m)}<input type="text" id="mc" list="fcl" placeholder="Chapitre (ex : Glucides)" value="${esc(L.c||'')}">
-  <small>Recto (terme)</small><textarea id="mf" placeholder="Texte du recto (facultatif si image)"></textarea>${fcImgBox('nf')}
-  <small>Verso (définition)</small><textarea id="mb" placeholder="Texte du verso (facultatif si image)"></textarea>${fcImgBox('nb')}
-  <button onclick="fcAddOne()">Ajouter la flashcard</button></details>
+  <div id="fcn"></div>
+  <button class="g" onclick="fcNewAdd()">+ Ajouter une carte</button>
+  <button onclick="fcAddMany()">Enregistrer toutes les cartes</button></details>
   <details class="card"><summary><b>📥 Importer des flashcards</b></summary>
   ${selNew('im','Matière',ms,L.m)}<input type="text" id="ic" list="fcl" placeholder="Chapitre (ex : Glucides)" value="${esc(L.c||'')}">
   ${sepUI('i')}
@@ -1164,19 +1195,36 @@ async function fcAdmin(){
     return `<details class="card"><summary><b>${esc(m)}</b> <small>${n} carte${n>1?'s':''} · ${Object.keys(chs).length} chapitre${Object.keys(chs).length>1?'s':''}</small></summary>
     <button class="g" onclick="fcRenM(${mi})">Renommer la matière</button><button class="r" onclick="fcDelM(${mi})">Supprimer la matière</button>`+
     Object.entries(chs).map(([c,l])=>{const ci=S.fcr.push({m,c})-1;return `<div class="it"><b>${esc(c)}</b> <small>${l.length} carte${l.length>1?'s':''}</small><br><button onclick="fcEdit(${ci})">Modifier les cartes</button><button class="g" onclick="fcRenC(${ci})">Renommer</button><button class="r" onclick="fcDelC(${ci})">Supprimer</button></div>`}).join('')+'</details>'}).join('')||'<div class="card">Aucune flashcard.</div>');
+  fcNewDraw();
 }
 async function fcImport(){
   const m=selVal('im'),c=document.getElementById('ic').value.trim();
   if(!m||!c)return alert('Renseigne la matière et le chapitre');
   if(await fcInsert(m,c,document.getElementById('ft').value,'i')){S.fcLast={m,c};fcAdmin()}
 }
-async function fcAddOne(){
-  const m=selVal('mm'),c=document.getElementById('mc').value.trim(),f=document.getElementById('mf').value.trim(),b=document.getElementById('mb').value.trim(),fi=S.fcim.nf,bi=S.fcim.nb;
+/* Création d'une liste de flashcards d'un coup */
+function fcNewSync(){S.fcn=S.fcn.map((_,k)=>({f:document.getElementById('nft'+k).value,b:document.getElementById('nbt'+k).value,fi:S.fcim['nf'+k]||'',bi:S.fcim['nb'+k]||''}))}
+function fcNewDraw(){
+  S.fcn.forEach((c,k)=>{S.fcim['nf'+k]=c.fi;S.fcim['nb'+k]=c.bi});
+  document.getElementById('fcn').innerHTML=S.fcn.map((c,k)=>`<div class="it"><b>Carte ${k+1}</b><br><small>Recto (terme)</small><textarea id="nft${k}" placeholder="Texte du recto (facultatif si image)">${esc(c.f)}</textarea>${fcImgBox('nf'+k)}<small>Verso (définition)</small><textarea id="nbt${k}" placeholder="Texte du verso (facultatif si image)">${esc(c.b)}</textarea>${fcImgBox('nb'+k)}${S.fcn.length>1?`<button class="g" onclick="fcNewDel(${k})">Retirer cette carte</button>`:''}</div>`).join('');
+}
+function fcNewAdd(){fcNewSync();S.fcn.push({f:'',b:'',fi:'',bi:''});fcNewDraw()}
+function fcNewDel(k){fcNewSync();S.fcn.splice(k,1);fcNewDraw()}
+async function fcAddMany(){
+  fcNewSync();
+  const m=selVal('mm'),c=document.getElementById('mc').value.trim();
   if(!m||!c)return alert('Renseigne la matière et le chapitre');
-  if((!f&&!fi)||(!b&&!bi))return alert('Il faut un recto et un verso (texte et/ou image)');
-  const{error}=await db.from('flashcards').insert({matiere:m,chapitre:c,front:f,back:b,front_img:fi||null,back_img:bi||null,pos:Date.now()*1000});
+  const base=Date.now()*1000,rows=[];
+  for(let k=0;k<S.fcn.length;k++){
+    const x=S.fcn[k],f=x.f.trim(),b=x.b.trim();
+    if(!f&&!b&&!x.fi&&!x.bi)continue;
+    if((!f&&!x.fi)||(!b&&!x.bi))return alert('Carte '+(k+1)+' : il faut un recto et un verso (texte et/ou image)');
+    rows.push({matiere:m,chapitre:c,front:f,back:b,front_img:x.fi||null,back_img:x.bi||null,pos:base+k});
+  }
+  if(!rows.length)return alert('Aucune carte à enregistrer');
+  const{error}=await db.from('flashcards').insert(rows);
   if(error)return alert(error.message+'\n(As-tu ajouté les colonnes front_img / back_img ? Voir le SQL en haut du fichier.)');
-  S.fcLast={m,c};toast('✅ Flashcard ajoutée');fcAdmin();
+  S.fcLast={m,c};toast('✅ '+rows.length+' flashcard'+(rows.length>1?'s':'')+' ajoutée'+(rows.length>1?'s':''));fcAdmin();
 }
 async function fcRenM(i){
   const m=S.fcr[i].m,n=(prompt('Nouveau nom de la matière',m)||'').trim();if(!n||n===m)return;
