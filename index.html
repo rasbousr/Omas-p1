@@ -118,6 +118,10 @@ create policy "flashcards_all" on flashcards for all using (true) with check (tr
 alter table flashcards add column if not exists front_img text;
 alter table flashcards add column if not exists back_img text;
 
+-- NOUVEAU (numéro de connexion séparé du numéro anonyme) : à exécuter une fois
+alter table students add column if not exists login_id text;
+create unique index if not exists students_login_uq on students(login_id);
+
 -- pour pouvoir supprimer un QCM depuis l'espace tuteur :
 create policy "sessions_delete" on sessions for delete using (true);
 */
@@ -132,7 +136,7 @@ const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v
 try{ME=JSON.parse(LS.g('omas_me'))}catch(e){}
 const U=()=>ME?ME.anon:'tuteur';
 function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
-function setMe(){document.getElementById('me').innerHTML=ME?esc(ME.nom)+' '+esc(ME.prenom)+' <u onclick="event.stopPropagation();logoutEleve()" style="cursor:pointer;margin-left:10px">Déconnexion</u>':''}
+function setMe(){document.getElementById('me').innerHTML=ME?esc(ME.prenom)+' <u onclick="event.stopPropagation();logoutEleve()" style="cursor:pointer;margin-left:10px">Déconnexion</u>':''}
 function applyTheme(t){document.documentElement.dataset.theme=t;const b=document.getElementById('thm');if(b)b.textContent=t==='dark'?'☀️':'🌙'}
 function toggleTheme(){const t=document.documentElement.dataset.theme==='dark'?'light':'dark';LS.s('omas_theme',t);applyTheme(t)}
 applyTheme(document.documentElement.dataset.theme||'light');
@@ -198,8 +202,8 @@ function folders(t){
 function goHome(){ME?home():login()}
 function login(){
   E=null;setMe();
-  app.innerHTML=`<div class="card login"><h2>Connexion</h2><p class="sub">Entre ton numéro anonyme et ton mot de passe, donnés par tes tuteurs.</p>
-  <input type="text" id="la" placeholder="Numéro anonyme" inputmode="numeric" autocomplete="username">
+  app.innerHTML=`<div class="card login"><h2>Connexion</h2><p class="sub">Entre ton numéro de connexion et ton mot de passe, donnés par tes tuteurs.</p>
+  <input type="text" id="la" placeholder="Numéro de connexion" inputmode="numeric" autocomplete="username">
   <input type="password" id="lp" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
   <button onclick="doLogin()">Se connecter</button>
   <p id="lerr" style="color:var(--ko)"></p><hr style="border:0;border-top:1px solid var(--bd3)"><button class="g" onclick="tuteur()">Espace tuteur</button></div>`;
@@ -207,10 +211,12 @@ function login(){
 async function doLogin(){
   const a=document.getElementById('la').value.trim(),p=document.getElementById('lp').value,er=document.getElementById('lerr');
   if(!a||!p){er.textContent='Remplis les deux champs.';return}
-    const{data,error}=await db.from('students').select('id,nom,prenom,filiere,anon_id,pwd').eq('anon_id',a);
+    let{data,error}=await db.from('students').select('id,nom,prenom,filiere,anon_id,login_id,pwd').eq('login_id',a);
+  if(!error&&!data.length)({data,error}=await db.from('students').select('id,nom,prenom,filiere,anon_id,login_id,pwd').eq('anon_id',a).is('login_id',null));
+  if(error)({data,error}=await db.from('students').select('id,nom,prenom,filiere,anon_id,pwd').eq('anon_id',a));
   if(error){er.textContent='Erreur : '+error.message;return}
   if(!data.length||data[0].pwd!==p){er.textContent='Numéro ou mot de passe incorrect.';return}
-  const s=data[0];ME={id:s.id,anon:s.anon_id,nom:s.nom,prenom:s.prenom,filiere:s.filiere};
+  const s=data[0];ME={id:s.id,anon:s.anon_id,login:s.login_id||s.anon_id,nom:s.nom,prenom:s.prenom,filiere:s.filiere};
   LS.s('omas_me',JSON.stringify(ME));home();
 }
 function logoutEleve(){LS.d('omas_me');ME=null;S.tut=false;login()}
@@ -223,9 +229,9 @@ async function home(){
   if(error){app.innerHTML='<div class="card">Erreur : '+esc(error.message)+'</div>';return}
   const nx=(S.exams||[]).filter(e=>!corrDone(e)).length;
   S.duaI=Math.floor(Math.random()*DUAS.length);
-  app.innerHTML=`<div class="card"><h2>Salam alaykoum${ME?' '+esc(ME.nom)+' '+esc(ME.prenom):''} 👋🏿</h2><p class="sub">Que veux-tu faire ?</p></div>
+  app.innerHTML=`<div class="card"><h2>Salam alaykoum${ME?' '+esc(ME.prenom):''} 👋🏿</h2><p class="sub">Que veux-tu faire ?</p></div>
   <div class="card" id="dua">${duaInner()}</div>
-  <div class="tiles"><div class="tile" onclick="fcHome()"><b>🃏 Flashcards</b><small>Retenir termes et définitions</small></div><div class="tile" onclick="qcmHome()"><b>📝 M'entraîner (QCM)</b><small>Épreuves, erreurs, enregistrés</small></div><div class="tile" onclick="examsPage()"><b>🗓 Examens à venir</b><small>${nx} examen${nx>1?'s':''}</small></div></div><button class="g" onclick="tuteur()">Espace tuteur</button>`;
+  <div class="tiles"><div class="tile" onclick="fcHome()"><b>🃏 Flashcards</b><small>Retenir termes et définitions</small></div><div class="tile" onclick="qcmHome()"><b>📝 M'entraîner (QCM)</b><small>Épreuves, erreurs, enregistrés</small></div><div class="tile" onclick="examsPage()"><b>🗓 Examens à venir</b><small>${nx} examen${nx>1?'s':''}</small></div>${ME?'<div class="tile" onclick="mySpace()"><b>👤 Mon espace</b><small>Mes infos, ma progression, mot de passe</small></div>':''}</div><button class="g" onclick="tuteur()">Espace tuteur</button>`;
 }
 
 function cat(t){
@@ -448,59 +454,70 @@ async function tuteur(){
 }
 function logout(){LS.d('omas_tut');S.tut=false;goHome()}
 /* ---- Gérer les élèves ---- */
+const lg=s=>s.login_id||s.anon_id;
+async function refreshStu(){
+  let r=await db.from('students').select('id,nom,prenom,filiere,anon_id,login_id,pwd,created_at').order('nom');
+  if(r.error)r=await db.from('students').select('id,nom,prenom,filiere,anon_id,pwd,created_at').order('nom');
+  if(!r.error)S.stu=r.data;
+  return r.error;
+}
 async function elv(){
   app.innerHTML='<p>Chargement…</p>';
-  const{data,error}=await db.from('students').select('id,nom,prenom,filiere,anon_id,pwd,created_at').order('nom');
+  const error=await refreshStu();
   if(error)return app.innerHTML='<button class="g" onclick="tutHome()">← Retour</button><div class="card">Erreur : '+esc(error.message)+'<br><small>Vérifie que la table « students » a bien été créée (SQL en haut du fichier).</small></div>';
-  S.stu=data;
-  const used=new Set(data.map(s=>s.anon_id));let a;do{a=String(1000+Math.floor(Math.random()*9000))}while(used.has(a));
+  const data=S.stu;
+  const usedL=new Set(data.map(lg)),usedA=new Set(data.map(s=>s.anon_id));let l,a;
+  do{l=String(1000+Math.floor(Math.random()*9000))}while(usedL.has(l)||usedA.has(l));
+  do{a=String(1000+Math.floor(Math.random()*9000))}while(usedA.has(a)||usedL.has(a)||a===l);
   const L=S.last;
   app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Gérer les élèves</h2>
   ${L?`<div class="card"><b>Identifiants à transmettre à ${esc(L.prenom)} ${esc(L.nom)}</b>
-  <div class="id">N° anonyme : <b>${esc(L.anon)}</b><br>Mot de passe : <b>${esc(L.p)}</b></div>
-    <button class="g" onclick="navigator.clipboard&&navigator.clipboard.writeText('N° anonyme : ${esc(L.anon)} / Mot de passe : ${esc(L.p)}').then(()=>toast('Copié'))">Copier</button><button class="g" onclick="S.last=null;elv()">Fermer</button></div>`:''}
+  <div class="id">N° de connexion : <b>${esc(L.login)}</b><br>Mot de passe : <b>${esc(L.p)}</b><br><small>N° anonyme (CBG, classements) : ${esc(L.anon)}</small></div>
+    <button class="g" onclick="navigator.clipboard&&navigator.clipboard.writeText('N° de connexion : ${esc(L.login)} / Mot de passe : ${esc(L.p)}').then(()=>toast('Copié'))">Copier</button><button class="g" onclick="S.last=null;elv()">Fermer</button></div>`:''}
   <div class="card"><h3>Ajouter un élève</h3>
   <div class="row"><input type="text" id="sn" placeholder="Nom"><input type="text" id="sp" placeholder="Prénom"></div>
-  <input type="text" id="sf" list="fil" placeholder="Filière"><datalist id="fil">${FILIERES.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
-  <div class="row"><div><small>Numéro anonyme attribué</small><input type="text" id="sa" value="${a}"></div><div><small>Mot de passe</small><input type="text" id="sw" value="${gen()}"></div></div>
+  <input type="text" id="sf" list="fil" placeholder="Filière (facultatif)"><datalist id="fil">${FILIERES.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
+  <div class="row"><div><small>N° de connexion</small><input type="text" id="sl" value="${l}"></div><div><small>N° anonyme (CBG, classements)</small><input type="text" id="sa" value="${a}"></div><div><small>Mot de passe</small><input type="text" id="sw" value="${gen()}"></div></div>
   <button onclick="addStu()">Créer le profil</button></div>
   <details class="card"><summary><b>📥 Importer des élèves (tableau)</b></summary>
-  <small>Colonnes dans cet ordre : n° anonyme · mot de passe · filière · nom · prénom. Une ligne par élève (copie-colle depuis Excel / Google Sheets : tabulation par défaut). Une ligne d'en-tête est ignorée automatiquement.</small>
+  <small>Colonnes dans cet ordre : n° de connexion · n° anonyme (celui des CBG et classements) · mot de passe · nom · prénom · filière (facultative). Copie-colle depuis Excel / Google Sheets (tabulation par défaut). Une ligne d'en-tête est ignorée automatiquement. Tu pourras tout modifier ensuite depuis le profil de chaque élève.</small>
   ${sepUI('s')}
-  <textarea class="code" id="stt" spellcheck="false" placeholder="1234 ⇥ motdepasse ⇥ Médecine ⇥ Dupont ⇥ Amine"></textarea>
+  <textarea class="code" id="stt" spellcheck="false" placeholder="1234 ⇥ 5678 ⇥ motdepasse ⇥ Dupont ⇥ Amine ⇥ Médecine"></textarea>
   <button onclick="importStu()">Importer les élèves</button></details>
-  <div class="card"><h3>Élèves (${data.length})</h3><input type="text" id="sq" placeholder="Rechercher un nom, une filière, un numéro…" oninput="filtStu(this.value)"><div id="sl">${stuList(data)}</div></div>`;
+  <div class="card"><h3>Élèves (${data.length})</h3><input type="text" id="sq" placeholder="Rechercher un nom, une filière, un numéro…" oninput="filtStu(this.value)"><div id="sl2">${stuList(data)}</div></div>`;
 }
-const stuList=l=>l.length?`<table><tr><th>N°</th><th>Mot de passe</th><th>Élève</th><th>Filière</th><th></th></tr>`+l.map(s=>`<tr><td><b>${esc(s.anon_id)}</b></td><td>${esc(s.pwd)}</td><td>${esc(s.prenom)} ${esc(s.nom)}</td><td>${esc(s.filiere||'')}</td><td style="white-space:nowrap"><button class="g" onclick="resetPw('${s.id}')">Nouveau mot de passe</button><button class="r" onclick="delStu('${s.id}')">Supprimer</button></td></tr>`).join('')+'</table>':'<p><small>Aucun élève.</small></p>';
-function filtStu(v){const q=norm(v);document.getElementById('sl').innerHTML=stuList(S.stu.filter(s=>norm([s.nom,s.prenom,s.filiere,s.anon_id].join(' ')).includes(q)))}
+const stuList=l=>l.length?`<div style="overflow-x:auto"><table><tr><th>Connexion</th><th>N° anonyme</th><th>Mot de passe</th><th>Élève</th><th>Filière</th><th></th></tr>`+l.map(s=>`<tr><td><b>${esc(lg(s))}</b></td><td>${esc(s.anon_id)}</td><td>${esc(s.pwd)}</td><td>${esc(s.prenom)} ${esc(s.nom)}</td><td>${esc(s.filiere||'')}</td><td style="white-space:nowrap"><button onclick="stuProfile('${s.id}')">Profil</button><button class="g" onclick="resetPw('${s.id}')">Nouveau mot de passe</button><button class="r" onclick="delStu('${s.id}')">Supprimer</button></td></tr>`).join('')+'</table></div>':'<p><small>Aucun élève.</small></p>';
+function filtStu(v){const q=norm(v);document.getElementById('sl2').innerHTML=stuList(S.stu.filter(s=>norm([s.nom,s.prenom,s.filiere,s.anon_id,s.login_id].join(' ')).includes(q)))}
 async function addStu(){
   const g=id=>document.getElementById(id).value.trim();
-  const nom=g('sn'),prenom=g('sp'),filiere=g('sf'),anon=g('sa'),p=g('sw');
+  const nom=g('sn'),prenom=g('sp'),filiere=g('sf'),login=g('sl'),anon=g('sa'),p=g('sw');
   if(!nom||!prenom)return alert('Nom et prénom obligatoires');
-  if(!anon||!p)return alert('Numéro anonyme et mot de passe obligatoires');
+  if(!login||!anon||!p)return alert('N° de connexion, n° anonyme et mot de passe obligatoires');
+  if(S.stu.some(s=>lg(s)===login))return alert('Ce numéro de connexion est déjà attribué');
   if(S.stu.some(s=>s.anon_id===anon))return alert('Ce numéro anonyme est déjà attribué');
-  const{error}=await db.from('students').insert({nom,prenom,filiere,anon_id:anon,pwd:p});
-  if(error)return alert(error.message);
-  S.last={nom,prenom,anon,p};elv();
+  const{error}=await db.from('students').insert({nom,prenom,filiere,login_id:login,anon_id:anon,pwd:p});
+  if(error)return alert(error.message+'\n(Colonne login_id manquante ? Voir le SQL en haut du fichier.)');
+  S.last={nom,prenom,login,anon,p};elv();
 }
 async function importStu(){
   const sp=sepGet('s'),t=document.getElementById('stt').value.replace(/\r/g,'');
   const rs=sp.row==='nl'?'\n':sp.row==='semi'?';':sp.rc,ds=sp.td==='tab'?'\t':sp.td==='comma'?',':sp.dc;
   if(!rs||!ds)return alert('Écris le séparateur personnalisé');
-  const used=new Set(S.stu.map(s=>s.anon_id)),rows=[],bad=[],dup=[];
+  const usedL=new Set(S.stu.map(lg)),usedA=new Set(S.stu.map(s=>s.anon_id)),rows=[],bad=[],dup=[];
   t.split(rs).map(x=>x.trim()).filter(Boolean).forEach((r,i)=>{
     const c=r.split(ds).map(x=>x.trim());
-    if(i===0&&/^(n|num)/.test(norm(c[0])))return;
-    if(c.length<5||!c[0]||!c[1]||!c[3]||!c[4])return bad.push(r);
-    if(used.has(c[0]))return dup.push(c[0]);
-    used.add(c[0]);rows.push({anon_id:c[0],pwd:c[1],filiere:c[2],nom:c[3],prenom:c[4]});
+    if(i===0&&/^(n |num|login|connexion|identifiant)/.test(norm(c[0])))return;
+    if(c.length<5||!c[0]||!c[1]||!c[2]||!c[3]||!c[4])return bad.push(r);
+    if(usedL.has(c[0])||usedA.has(c[1]))return dup.push(c[0]+' / '+c[1]);
+    usedL.add(c[0]);usedA.add(c[1]);
+    rows.push({login_id:c[0],anon_id:c[1],pwd:c[2],nom:c[3],prenom:c[4],filiere:c[5]||''});
   });
-  if(!rows.length)return alert('Aucun élève valide trouvé. Vérifie l\'ordre des colonnes (n° anonyme, mot de passe, filière, nom, prénom) et les séparateurs.');
-  const msg=rows.length+' élève(s) à importer.'+(dup.length?'\n'+dup.length+' numéro(s) déjà attribué(s) ignoré(s) : '+dup.slice(0,5).join(', '):'')+(bad.length?'\n'+bad.length+' ligne(s) incomplète(s) ignorée(s).':'');
+  if(!rows.length)return alert('Aucun élève valide trouvé. Vérifie l\'ordre des colonnes (n° de connexion, n° anonyme, mot de passe, nom, prénom) et les séparateurs.');
+  const msg=rows.length+' élève(s) à importer.'+(dup.length?'\n'+dup.length+' ligne(s) ignorée(s) car numéro déjà attribué : '+dup.slice(0,5).join(', '):'')+(bad.length?'\n'+bad.length+' ligne(s) incomplète(s) ignorée(s).':'');
   if((dup.length||bad.length)&&!confirm(msg+'\nContinuer ?'))return;
   for(let i=0;i<rows.length;i+=200){
     const{error}=await db.from('students').insert(rows.slice(i,i+200));
-    if(error)return alert(error.message);
+    if(error)return alert(error.message+'\n(Colonne login_id manquante ? Voir le SQL en haut du fichier.)');
   }
   toast('✅ '+rows.length+' élève'+(rows.length>1?'s':'')+' importé'+(rows.length>1?'s':''));elv();
 }
@@ -509,14 +526,91 @@ async function resetPw(id){
   if(r===null)return;const p=r.trim()||gen();
   const{error}=await db.from('students').update({pwd:p}).eq('id',id);
   if(error)return alert(error.message);
-  S.last={nom:s.nom,prenom:s.prenom,anon:s.anon_id,p};elv();
+  S.last={nom:s.nom,prenom:s.prenom,login:lg(s),anon:s.anon_id,p};elv();
 }
 async function delStu(id){
   const s=S.stu.find(x=>x.id===id);
-  if(!confirm('Supprimer '+s.prenom+' '+s.nom+' (n° '+s.anon_id+') ? Son accès sera supprimé.'))return;
+  if(!confirm('Supprimer '+s.prenom+' '+s.nom+' (connexion '+lg(s)+') ? Son accès sera supprimé.'))return;
   const{error}=await db.from('students').delete().eq('id',id);
   if(error)return alert(error.message);
   elv();
+}
+/* ---- Profil d'un élève (tuteur) : modifier + suivre ---- */
+async function stuProfile(id){
+  const s=S.stu.find(x=>x.id===id);if(!s)return elv();
+  app.innerHTML='<p>Chargement…</p>';await load();
+  const{data,error}=await db.from('attempts').select('session_id,score,total,created_at,details').eq('anon_id',s.anon_id).order('created_at',{ascending:false});
+  const rows=error?[]:data.map(a=>({...a,mode:(a.details&&a.details.mode)||'examen'}));
+  app.innerHTML=`<button class="g" onclick="elv()">← Élèves</button><h2>${esc(s.prenom)} ${esc(s.nom)}</h2>
+  <div class="card"><h3>Modifier le profil</h3>
+  <div class="row"><div><small>Nom</small><input type="text" id="pn" value="${esc(s.nom)}"></div><div><small>Prénom</small><input type="text" id="pp" value="${esc(s.prenom)}"></div></div>
+  <small>Filière</small><input type="text" id="pf" list="fil" value="${esc(s.filiere||'')}"><datalist id="fil">${FILIERES.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
+  <div class="row"><div><small>N° de connexion</small><input type="text" id="pl" value="${esc(lg(s))}"></div><div><small>N° anonyme (CBG, classements)</small><input type="text" id="pa" value="${esc(s.anon_id)}"></div></div>
+  <small>Mot de passe</small><input type="text" id="pw" value="${esc(s.pwd)}">
+  <button onclick="saveStu('${s.id}')">Enregistrer</button></div>
+  <div class="card"><h3>Activité de l'élève</h3>${error?'<p>Erreur : '+esc(error.message)+'</p>':actHTML(rows)}<small>Les flashcards et « Mes erreurs » sont stockées sur l'appareil de l'élève : elles ne sont pas visibles ici.</small></div>`;
+}
+async function saveStu(id){
+  const s=S.stu.find(x=>x.id===id),g=k=>document.getElementById(k).value.trim();
+  const nom=g('pn'),prenom=g('pp'),filiere=g('pf'),login=g('pl'),anon=g('pa'),pwd=g('pw');
+  if(!nom||!prenom||!login||!anon||!pwd)return alert('Tous les champs sont obligatoires (sauf la filière)');
+  const o=S.stu.filter(x=>x.id!==id);
+  if(o.some(x=>lg(x)===login))return alert('Ce numéro de connexion est déjà utilisé');
+  if(o.some(x=>x.anon_id===anon))return alert('Ce numéro anonyme est déjà utilisé');
+  const ch=anon!==s.anon_id;
+  if(ch&&!confirm('Changer le numéro anonyme transfère ses notes sur le nouveau numéro, mais sa progression locale (erreurs, flashcards) sur son appareil sera perdue. Continuer ?'))return;
+  const{error}=await db.from('students').update({nom,prenom,filiere,login_id:login,anon_id:anon,pwd}).eq('id',id);
+  if(error)return alert(error.message+'\n(Colonne login_id manquante ? Voir le SQL en haut du fichier.)');
+  if(ch){
+    const a=await db.from('attempts').update({anon_id:anon}).eq('anon_id',s.anon_id);
+    if(a.error)alert('Profil modifié, mais ses notes n\'ont pas pu être transférées : '+a.error.message);
+    await db.from('exam_live').update({anon_id:anon}).eq('anon_id',s.anon_id);
+  }
+  toast('✅ Profil enregistré');await refreshStu();stuProfile(id);
+}
+/* ---- Statistiques d'activité (tuteur + élève) ---- */
+function actHTML(rows){
+  if(!rows.length)return '<p>Aucune épreuve passée pour le moment.</p>';
+  const tt=id=>{const s=(S.sessions||[]).find(x=>x.id===id);return s?s.title:'(épreuve supprimée)'};
+  const avg=a=>a.reduce((t,r)=>t+note20(r.score,r.total),0)/a.length;
+  const ex=rows.filter(r=>r.mode==='examen'),best=Math.max(...rows.map(r=>note20(r.score,r.total)));
+  const mat={};
+  rows.forEach(r=>((r.details&&r.details.res)||[]).forEach(x=>{const m=mat[x.matiere||'Sans matière']??={s:0,n:0};m.s+=x.s;m.n++}));
+  const mk=Object.entries(mat).sort((a,b)=>a[0].localeCompare(b[0],'fr'));
+  return `<p>${rows.length} passage${rows.length>1?'s':''} · ${ex.length} en mode examen${ex.length?' (moyenne '+avg(ex).toFixed(1)+' / 20)':''}<br>Moyenne générale : <b>${avg(rows).toFixed(1)} / 20</b> · meilleure note : <b>${best.toFixed(1)} / 20</b></p>`+
+  (mk.length?`<h3>Réussite par matière</h3><table>${mk.map(([m,v])=>`<tr><td>${esc(m)}</td><td style="white-space:nowrap">${(v.s/v.n*100).toFixed(0)} %</td><td style="width:35%"><div class="bar"><i style="width:${v.s/v.n*100}%"></i></div></td></tr>`).join('')}</table>`:'')+
+  `<details><summary><b>Historique des passages</b> <small>${rows.length}</small></summary><div style="overflow-x:auto"><table><tr><th>Date</th><th>Épreuve</th><th>Mode</th><th>Note</th></tr>${rows.map(r=>`<tr><td style="white-space:nowrap">${fmtDT(r.created_at)}</td><td>${esc(tt(r.session_id))}</td><td>${r.mode==='examen'?'Examen':'Exercice'}</td><td style="white-space:nowrap">${note20(r.score,r.total).toFixed(1)} / 20</td></tr>`).join('')}</table></div></details>`;
+}
+/* ---- Espace personnel de l'élève ---- */
+async function mySpace(){
+  if(!ME)return login();
+  app.innerHTML='<p>Chargement…</p>';await load();
+  const{data,error}=await db.from('attempts').select('session_id,score,total,created_at,details').eq('anon_id',ME.anon).order('created_at',{ascending:false});
+  const rows=(error?[]:data).map(a=>({...a,mode:(a.details&&a.details.mode)||'examen',exam_id:a.details&&a.details.exam_id})).filter(r=>!(r.exam_id&&!corrOk(r.exam_id)));
+  const fp=Object.values(getFP()),ne=getErr().filter(findQ).length,ns=getSav().filter(findQ).length;
+  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>👤 Mon espace</h2>
+  <div class="card"><h3>Mes informations</h3><table>
+  <tr><td>Prénom</td><td><b>${esc(ME.prenom)}</b></td></tr><tr><td>Nom</td><td><b>${esc(ME.nom)}</b></td></tr>${ME.filiere?`<tr><td>Filière</td><td><b>${esc(ME.filiere)}</b></td></tr>`:''}
+  <tr><td>N° de connexion</td><td><b>${esc(ME.login||ME.anon)}</b></td></tr><tr><td>N° anonyme</td><td><b>${esc(ME.anon)}</b> <small>(affiché dans les classements)</small></td></tr></table></div>
+  <div class="card"><h3>Ma progression (QCM)</h3>${actHTML(rows)}</div>
+  <div class="card"><h3>Flashcards et erreurs</h3><p>🃏 ${fp.filter(v=>v===1).length} flashcard${fp.filter(v=>v===1).length>1?'s':''} maîtrisée${fp.filter(v=>v===1).length>1?'s':''} · ${fp.filter(v=>v===0).length} pas acquise${fp.filter(v=>v===0).length>1?'s':''}<br>✘ ${ne} question${ne>1?'s':''} dans « Mes erreurs » · ⭐ ${ns} QCM enregistré${ns>1?'s':''}</p><small>Ces données sont enregistrées sur cet appareil.</small></div>
+  <div class="card"><h3>Changer mon mot de passe</h3>
+  <input type="password" id="po" placeholder="Mot de passe actuel" autocomplete="current-password">
+  <input type="password" id="pn1" placeholder="Nouveau mot de passe" autocomplete="new-password">
+  <input type="password" id="pn2" placeholder="Confirmer le nouveau mot de passe" autocomplete="new-password">
+  <button onclick="changePw()">Modifier mon mot de passe</button></div>`;
+}
+async function changePw(){
+  const g=k=>document.getElementById(k).value,o=g('po'),n=g('pn1'),c=g('pn2');
+  if(!o||!n||!c)return alert('Remplis les trois champs');
+  if(n!==c)return alert('Les deux nouveaux mots de passe sont différents');
+  if(n.length<4)return alert('Mot de passe trop court (4 caractères minimum)');
+  const{data,error}=await db.from('students').select('pwd').eq('id',ME.id);
+  if(error)return alert(error.message);
+  if(!data.length||data[0].pwd!==o)return alert('Mot de passe actuel incorrect');
+  const r=await db.from('students').update({pwd:n}).eq('id',ME.id);
+  if(r.error)return alert(r.error.message);
+  toast('✅ Mot de passe modifié');mySpace();
 }
 
 /* ---- Déplacer une épreuve / gérer les dossiers ---- */
@@ -887,7 +981,7 @@ async function viewCorr(id){
 function tutHome(){
   if(E){clearTimeout(dt);wD()}E=null;clearInterval(S.lv);
   app.innerHTML=`<h2>Espace tuteur</h2><div class="tiles">
-  <div class="tile" onclick="elv()"><b>👥 Gérer les élèves</b><small>Profils, import, mots de passe</small></div>
+  <div class="tile" onclick="elv()"><b>👥 Gérer les élèves</b><small>Profils, import, suivi</small></div>
   <div class="tile" onclick="qcms()"><b>📚 Gérer les QCM</b><small>Modifier, ranger, supprimer</small></div>
   <div class="tile" onclick="edit(null)"><b>✏️ Créer un QCM</b><small>Nouvelle épreuve</small></div>
   <div class="tile" onclick="exm()"><b>🗓 Examens à venir</b><small>Horaires, suivi en direct</small></div>
