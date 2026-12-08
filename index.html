@@ -61,6 +61,7 @@ textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--n);color:#fff;padding:12px 22px;border-radius:30px;box-shadow:var(--sh);z-index:9}
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:160px}
 .cb{border:2px solid var(--n);border-radius:16px;padding:18px;margin-top:18px;background:#fafbff}.cbh{font-size:21px;margin-bottom:10px;color:var(--n)}.cbh b{letter-spacing:4px;font-size:26px}.ci{padding:10px 14px;border-radius:10px;margin:8px 0}.ci.ok{background:#e3f6ea;border-left:5px solid var(--ok)}.ci.ko{background:#fde8e8;border-left:5px solid var(--ko)}
+.fcw{max-width:560px;margin:18px auto;overflow:hidden;padding:10px}.fcc{background:#fff;border-radius:24px;box-shadow:var(--sh);min-height:280px;padding:32px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:23px;cursor:grab;user-select:none;touch-action:pan-y;white-space:pre-wrap;transition:transform .2s}.fcc.back{background:#eef9f8}.fcc small{display:block;margin:12px 0;font-size:12px;letter-spacing:1px}.fcb{max-width:560px;margin:0 auto;text-align:center}
 </style></head><body>
 <header onclick="goHome()"><img src="logo.png" alt="" onerror="this.style.display='none'"><b>OMAS <span>USPN</span></b><span class="me" id="me"></span></header>
 <main id="app"></main>
@@ -96,6 +97,16 @@ create table if not exists exam_live(
   last_seen timestamptz default now(), primary key(exam_id,anon_id));
 alter table exam_live enable row level security;
 create policy "exam_live_all" on exam_live for all using (true) with check (true);
+
+-- flashcards :
+create table if not exists flashcards(
+  id uuid primary key default gen_random_uuid(),
+  matiere text not null, chapitre text not null,
+  front text not null, back text not null,
+  pos bigint default 0, created_at timestamptz default now());
+alter table flashcards enable row level security;
+drop policy if exists "flashcards_all" on flashcards;
+create policy "flashcards_all" on flashcards for all using (true) with check (true);
 
 -- pour pouvoir supprimer un QCM depuis l'espace tuteur :
 create policy "sessions_delete" on sessions for delete using (true);
@@ -197,25 +208,19 @@ async function home(){
   app.innerHTML='<p>Chargement…</p>';
   const error=await load();
   if(error){app.innerHTML='<div class="card">Erreur : '+esc(error.message)+'</div>';return}
-  const data=S.sessions.filter(s=>!locked(s.id)),types=[...new Set([...TYPES,...S.sessions.map(s=>s.type)])];
-  const ne=getErr().filter(e=>findQ(e)).length,ns=getSav().filter(findQ).length,nx=(S.exams||[]).filter(e=>!corrDone(e)).length;
+  const nx=(S.exams||[]).filter(e=>!corrDone(e)).length;
   S.duaI=Math.floor(Math.random()*DUAS.length);
-  app.innerHTML=`<div class="card"><h2>Salam alaykoum${ME?' '+esc(ME.prenom):''} 👋🏿</h2><p class="sub">Choisis un type d'épreuve pour t'entraîner.</p></div>
+  app.innerHTML=`<div class="card"><h2>Salam alaykoum${ME?' '+esc(ME.prenom):''} 👋🏿</h2><p class="sub">Que veux-tu faire ?</p></div>
   <div class="card" id="dua">${duaInner()}</div>
-  <div class="tiles"><div class="tile" onclick="examsPage()"><b>🗓 Examens à venir</b><small>${nx} examen${nx>1?'s':''}</small></div>`+types.map(t=>{const n=data.filter(s=>s.type===t).length;
-    return `<div class="tile" onclick="cat(this.dataset.t)" data-t="${esc(t)}"><b>${esc(t)}</b><small>${n} épreuve${n>1?'s':''}</small></div>`}).join('')+
-  `<div class="tile" onclick="savedPage()"><b>⭐ QCM enregistrés</b><small>${ns} question${ns>1?'s':''}</small></div><div class="tile err" onclick="errs()"><b>Mes erreurs</b><small>${ne} question${ne>1?'s':''} à retravailler</small></div></div><button class="g" onclick="tuteur()">Espace tuteur</button>`;
+  <div class="tiles"><div class="tile" onclick="fcHome()"><b>🃏 Flashcards</b><small>Retenir termes et définitions</small></div><div class="tile" onclick="qcmHome()"><b>📝 M'entraîner (QCM)</b><small>Épreuves, erreurs, enregistrés</small></div><div class="tile" onclick="examsPage()"><b>🗓 Examens à venir</b><small>${nx} examen${nx>1?'s':''}</small></div></div><button class="g" onclick="tuteur()">Espace tuteur</button>`;
 }
 
 function cat(t){
   const l=(S.sessions||[]).filter(s=>s.type===t&&!locked(s.id)).sort(byTitle);
   const card=s=>{const sv=LS.g('omas_'+U()+'_'+s.id+'_exercice')||LS.g('omas_'+U()+'_'+s.id+'_examen');
-  const r=myRows(s.id),last=r[r.length-1],best=r.length?Math.max(...r.map(x=>x.v)):0;
-  return `<div class="card"><b>${esc(s.title)}</b>${sv?' <span class="tag" style="background:#f0a030">💾 en cours (enregistrée)</span>':''}<br><small>${s.questions.length} questions`+
-  (last?` · dernière note ${last.v.toFixed(1)}/20 · meilleure ${best.toFixed(1)}/20 · ${r.length} passage${r.length>1?'s':''}`:'')+`</small><br>
+  return `<div class="card"><b>${esc(s.title)}</b>${sv?' <span class="tag" style="background:#f0a030">💾 en cours (enregistrée)</span>':''}<br><small>${s.questions.length} questions</small><br>
   <button onclick="chooseEx('${s.id}')">Mode exercice</button>
   <button class="n" onclick="start('${s.id}','examen')">Mode examen</button>
-  <button class="g" onclick="evo('${s.id}')">📈 Mon évolution</button>
   ${s.show_ranking===false?'':`<button class="g" onclick="ranking('${s.id}')">Classement</button>`}</div>`};
   let body;
   if(FT.includes(t)){
@@ -223,26 +228,7 @@ function cat(t){
     body=all.length?all.map(m=>{const x=l.filter(s=>fOf(s)===m);
       return `<details class="card"><summary><b>${esc(m)}</b> <small>${x.length} épreuve${x.length>1?'s':''}</small></summary>${x.length?x.map(card).join(''):'<small>Aucune épreuve pour le moment.</small>'}</details>`}).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>';
   }else body=l.length?l.map(card).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>';
-  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>${esc(t)}</h2>`+body;
-}
-
-/* ---- Courbe d'évolution ---- */
-function chart(rows){
-  if(!rows.length)return '<p><small>Aucune note enregistrée pour cette épreuve : termine-la une première fois pour voir ta courbe.</small></p>';
-  const W=640,H=250,L=36,R=18,T=22,B=40,n=rows.length;
-  const x=i=>n==1?(L+W-R)/2:L+i*(W-L-R)/(n-1),y=v=>T+(1-v/20)*(H-T-B);
-  let g='';[0,5,10,15,20].forEach(v=>g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#e2eceb"/><text x="${L-6}" y="${y(v)+4}" font-size="11" text-anchor="end" fill="#667">${v}</text>`);
-  const pts=rows.map((r,i)=>x(i)+','+y(r.v)).join(' ');
-  const dots=rows.map((r,i)=>`<circle cx="${x(i)}" cy="${y(r.v)}" r="5.5" fill="${r.mode==='exercice'?'#4BA39E':'#2D2A7B'}"/><text x="${x(i)}" y="${y(r.v)-11}" font-size="12" text-anchor="middle" fill="#2D2A7B" font-weight="600">${r.v.toFixed(1)}</text><text x="${x(i)}" y="${H-12}" font-size="11" text-anchor="middle" fill="#667">${fmtD(r.d)}</text>`).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}<polyline points="${pts}" fill="none" stroke="#9aa" stroke-width="2"/>${dots}</svg>
-  <div class="lg"><span class="dot" style="background:#2D2A7B"></span>mode examen &nbsp;<span class="dot" style="background:#4BA39E"></span>mode exercice &nbsp;· note sur 20</div>`;
-}
-function evo(id){
-  const s=S.sessions.find(x=>x.id===id),r=myRows(id);
-  const best=r.length?Math.max(...r.map(x=>x.v)):0,last=r[r.length-1];
-  app.innerHTML=`<button class="g" onclick="cat('${esc(s.type)}')">← Retour</button><div class="card"><h2>Mon évolution</h2><p class="sub">${esc(s.title)}</p>
-  ${r.length?`<p>${r.length} passage${r.length>1?'s':''} · dernière note <b>${last.v.toFixed(1)}/20</b> · meilleure <b>${best.toFixed(1)}/20</b></p>`:''}${chart(r)}</div>`+
-  (r.length?`<div class="card"><table><tr><th>#</th><th>Date</th><th>Mode</th><th>Note</th></tr>${r.map((x,i)=>`<tr><td>${i+1}</td><td>${new Date(x.d).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})}</td><td>${x.mode==='exercice'?'Exercice':'Examen'}</td><td>${x.v.toFixed(1)} / 20</td></tr>`).join('')}</table></div>`:'');
+  app.innerHTML=`<button class="g" onclick="qcmHome()">← Retour</button><h2>${esc(t)}</h2>`+body;
 }
 
 /* ---- Choix en revenant sur une épreuve déjà travaillée ---- */
@@ -274,7 +260,7 @@ function errs(){
   const l=getErr().filter(findQ);putErr(l);
   const ko=l.filter(e=>e.s===0),mid=l.filter(e=>e.s>0);
   const by={};l.forEach(e=>(by[findQ(e).matiere||'Sans matière']??=[]).push(e));
-  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>Mes erreurs</h2>
+  app.innerHTML=`<button class="g" onclick="qcmHome()">← Retour</button><h2>Mes erreurs</h2>
   <div class="card"><p>✘ ${ko.length} non maîtrisée${ko.length>1?'s':''} · ◐ ${mid.length} en cours de maîtrise</p>
   <small>Une question disparaît de cette liste dès que tu la réussis entièrement (1/1).</small><br>`+
   (l.length?`<button onclick="startErr('all')">Tout repasser (${l.length})</button><button class="n" onclick="startErr('ko')">Non maîtrisées (${ko.length})</button><button class="g" onclick="startErr('mid')">En cours (${mid.length})</button>`:'<p>Rien à retravailler 🎉</p>')+'</div>'+
@@ -307,7 +293,7 @@ function saveQuit(){save();S.running=false;toast('💾 Épreuve enregistrée, tu
 
 const imgH=u=>u?`<img class="qi" src="${esc(u)}">`:'';
 
-function items(q,a,rev){
+function items(q,a,rev,k){
   return q.options.map((o,i)=>{
     const on=(a||[]).includes(i),cor=corrIdx(q).includes(i);
     let cls='',tag='',ex='';
@@ -318,7 +304,7 @@ function items(q,a,rev){
       const e=(q.expls||[])[i],ei=(q.eimgs||[])[i];
       if(e||ei)ex=`<div class="ex">${esc(e||'')}${imgH(ei)}</div>`;
     }
-    return `<label class="o ${cls}"><input type="${q.type==='qcs'?'radio':'checkbox'}" name="qr${S.i}" ${on?'checked':''} ${rev?'disabled':`onchange="tick(${i},this.checked)"`}> ${String.fromCharCode(65+i)}. ${esc(o)}${tag?` <b class="tg">— ${tag}</b>`:''}${imgH((q.oimgs||[])[i])}${ex}</label>`}).join('');
+    return `<label class="o ${cls}"><input type="${q.type==='qcs'?'radio':'checkbox'}" name="qr${k??S.i}" ${on?'checked':''} ${rev?'disabled':`onchange="tick(${i},this.checked)"`}> ${String.fromCharCode(65+i)}. ${esc(o)}${tag?` <b class="tg">— ${tag}</b>`:''}${imgH((q.oimgs||[])[i])}${ex}</label>`}).join('');
 }
 
 const corrBox=q=>{
@@ -409,23 +395,6 @@ async function finish(silent){
   renderRes();
 }
 
-function renderRes(){
-  const res=S.res,by={};
-  res.forEach(r=>(by[r.matiere]??=[]).push(r));
-  const mats=Object.entries(by).map(([m,l])=>({m,l,p:l.reduce((t,r)=>t+r.s,0)/l.length})).sort((a,b)=>a.p-b.p);
-  const grp=(t,l,c)=>l.length?`<div style="margin:12px 0"><b style="color:${c}">${t}</b> <small>(${l.length})</small>
-  <table>${l.map(r=>`<tr><td>${esc(r.q)}</td><td style="white-space:nowrap">${r.s}/1<br><small>${r.d} disc.</small></td><td><button class="g" onclick="review(${r.i})">Voir</button></td></tr>`).join('')}</table></div>`:'';
-  const n20=note20(S.score,S.qs.length);
-  const curve=(ME&&!isErr()&&!S.part)?`<div class="card"><h2>📈 Mon évolution</h2><p class="sub">${esc(S.s.title)}</p>${chart(myRows(S.s.id))}</div>`:'';
-  app.innerHTML=`<div class="card"><h2>Résultat</h2><div class="note">${n20.toFixed(1)} / 20</div><p class="sub">${S.score.toFixed(1)} point${S.score>1?'s':''} sur ${S.qs.length} question${S.qs.length>1?'s':''}</p>${S.msg}
-  ${S.s.show_ranking===false?'':`<button onclick="ranking('${S.s.id}')">Classement</button>`}<button class="n" onclick="errs()">Mes erreurs</button><button class="g" onclick="home()">Accueil</button></div>${curve}
-  <h2>Ma maîtrise par matière</h2>`+mats.map(({m,l,p})=>{
-    const ko=l.filter(r=>r.s===0),mid=l.filter(r=>r.s>0&&r.s<1),ok=l.filter(r=>r.s>=1);
-    return `<details class="card"><summary><b>${esc(m)}</b> — maîtrise ${Math.round(p*100)}%<div class="bar"><i style="width:${p*100}%"></i></div>
-    <small>✔ ${ok.length} maîtrisée${ok.length>1?'s':''} · ◐ ${mid.length} en cours · ✘ ${ko.length} non maîtrisée${ko.length>1?'s':''}</small></summary>
-    ${grp('✘ Non maîtrisées',ko,'var(--ko)')}${grp('◐ En cours de maîtrise',mid,'#d98a14')}${grp('✔ Maîtrisées',ok,'var(--ok)')}</details>`}).join('');
-}
-
 function review(i){
   const q=S.qs[i],a=S.ans[i],g=grade(q,a);
   const body=q.type==='qroc'?`<p>Ta réponse : <b>${esc(a||'—')}</b></p><p>Attendu : <b>${esc((q.answers||[]).join(' / '))}</b></p>`:items(q,a,true);
@@ -446,8 +415,8 @@ async function ranking(id){
 /* ====== ESPACE TUTEUR ====== */
 const newQ=()=>({matiere:'',type:'qcm',q:'',img:'',eimg:'',options:[0,1,2,3,4].map(()=>({t:'',v:false,e:'',img:'',eimg:''})),answers:'',explication:''});
 
-const dk=()=>'omas_draft_'+(E&&E.id||'new');
-function wD(){if(E)LS.s(dk(),JSON.stringify(E))}
+const dk=()=>'omas_draft_'+(E&&(E.id||E.did)||'new');
+function wD(){if(!E)return;if(!E.id&&!E.title.trim()&&E.qs.every(q=>!q.q.trim()&&!q.matiere.trim()&&q.options.every(o=>!o.t.trim())))return;LS.s(dk(),JSON.stringify(E))}
 function sd(){if(!E)return;clearTimeout(dt);dt=setTimeout(wD,300)}
 document.addEventListener('input',sd);document.addEventListener('change',sd);
 document.addEventListener('keydown',e=>{
@@ -569,21 +538,6 @@ async function delF(ti,i){
   await saveCfg();fm();
 }
 
-function edit(id){
-  const s=id?S.sessions.find(x=>x.id===id):null;
-  E={id,title:s?s.title:'',type:s?s.type:'CBG',rank:s?s.show_ranking!==false:true,
-    dos:(s&&FT.includes(s.type))?fOf(s):'',
-    open:{},impS:'',impC:'',impAdd:true,impOpen:false,impSO:false,impCO:false,
-    qs:s?s.questions.map(q=>({matiere:q.matiere||'',type:q.type||'qcm',q:q.q||'',img:q.img||'',eimg:q.eimg||'',
-      options:(q.options||['','','','','']).map((o,i)=>({t:o,v:(q.correct||[]).includes(i),e:(q.expls||[])[i]||'',img:(q.oimgs||[])[i]||'',eimg:(q.eimgs||[])[i]||''})),
-      answers:(q.answers||[]).join('\n'),explication:q.explication||''})):[newQ()]};
-  let d=null;try{d=JSON.parse(LS.g(dk()))}catch(e){}
-  if(d&&d.qs){
-    if(confirm('Un brouillon non enregistré existe pour cette épreuve. Le reprendre ?\n(Annuler = repartir de la version enregistrée)')){E=d;if(E.sm&&!E.dos)E.dos=E.sm}
-    else LS.d(dk());
-  }
-  ed();
-}
 const tgt=(n,k)=>k==null?E.qs[n]:E.qs[n].options[k];
 const imgField=(n,f,l,k)=>{const kk=k==null?'null':k,u=tgt(n,k)[f];return `<div class="it"><small>${l}</small><br>${u?`<img class="qi" style="max-width:260px" src="${esc(u)}"><button class="r" onclick="tgt(${n},${kk})['${f}']='';ed();sd()">Retirer l'image</button>`:`<input type="file" accept="image/*" onchange="pickImg(${n},'${f}',this,${kk})">`}</div>`};
 function pickImg(n,f,inp,k){
@@ -809,7 +763,7 @@ function toggleSav(){
 function savedPage(){
   const l=getSav().filter(findQ);putSav(l);S.savL=l;
   const by={};l.forEach((e,i)=>(by[findQ(e).matiere||'Sans matière']??=[]).push({e,i}));
-  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>⭐ QCM enregistrés</h2>
+  app.innerHTML=`<button class="g" onclick="qcmHome()">← Retour</button><h2>⭐ QCM enregistrés</h2>
   <div class="card"><p>${l.length} question${l.length>1?'s':''} enregistrée${l.length>1?'s':''}</p>${l.length?'<button onclick="startSaved()">Tout repasser</button>':'<p class="sub">Pendant un QCM, clique sur « ☆ Enregistrer cette question » pour la retrouver ici.</p>'}</div>`+
   Object.entries(by).map(([m,ix])=>`<details class="card" open><summary><b>${esc(m)}</b> <small>${ix.length} question${ix.length>1?'s':''}</small></summary><table>${ix.map(({e,i})=>`<tr><td>${esc(e.q)}</td><td style="white-space:nowrap"><button onclick="startSaved(${i})">Refaire</button><button class="r" onclick="rmSav(${i})">Retirer</button></td></tr>`).join('')}</table></details>`).join('');
 }
@@ -894,16 +848,9 @@ function tutHome(){
   <div class="tile" onclick="qcms()"><b>📚 Gérer les QCM</b><small>Modifier, ranger, supprimer</small></div>
   <div class="tile" onclick="edit(null)"><b>✏️ Créer un QCM</b><small>Nouvelle épreuve</small></div>
   <div class="tile" onclick="exm()"><b>🗓 Examens à venir</b><small>Horaires, suivi en direct</small></div>
+  <div class="tile" onclick="fcAdmin()"><b>🃏 Flashcards</b><small>Importer, ranger, modifier</small></div>
   <div class="tile" onclick="fm()"><b>📁 Dossiers</b><small>QCM supp et Colle</small></div></div>
   <button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>`;
-}
-function qcms(){
-  E=null;
-  app.innerHTML='<button class="g" onclick="tutHome()">← Retour</button><h2>Gérer les QCM</h2><button onclick="edit(null)">+ Nouveau QCM</button>'+
-  (S.sessions||[]).map(s=>`<div class="card"><span class="tag">${esc(s.type)}</span> <b>${esc(s.title)}</b>${LS.g('omas_draft_'+s.id)?' <span class="tag" style="background:#f0a030">brouillon</span>':''}<br>
-  <small>${s.questions.length} questions · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>`+
-  (FT.includes(s.type)?`<small>Dossier :</small><select onchange="mv('${s.id}',this.value)">${[...folders(s.type),'Autres'].map(f=>`<option ${f===fOf(s)?'selected':''}>${esc(f)}</option>`).join('')}</select>`:'')+
-  `<button class="n" onclick="edit('${s.id}')">Modifier</button><button class="r" onclick="delSess('${s.id}')">Supprimer</button></div>`).join('');
 }
 async function delSess(id){
   const s=S.sessions.find(x=>x.id===id);
@@ -976,6 +923,240 @@ async function live(id){
     <div class="card">${l.length?`<table><tr><th>Élève</th><th>N°</th><th>Avancement</th><th>Statut</th></tr>${l.map(r=>`<tr><td>${esc(r.prenom)} ${esc(r.nom)}</td><td>${esc(r.anon_id)}</td><td>${r.progress}/${r.total}</td><td>${r.done?'✅ rendu':work.includes(r)?'✍️ en train de travailler':'⚪ inactif (vu à '+new Date(r.last_seen).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+')'}</td></tr>`).join('')}</table>`:'<p>Personne n\'a encore ouvert cet examen.</p>'}</div>`;
   };
   await draw();S.lv=setInterval(draw,10000);
+}
+/* ====== V4 : espace QCM, brouillons, récap, flashcards ====== */
+function qcmHome(){
+  E=null;setMe();
+  const data=(S.sessions||[]).filter(s=>!locked(s.id)),types=[...new Set([...TYPES,...(S.sessions||[]).map(s=>s.type)])];
+  const ne=getErr().filter(e=>findQ(e)).length,ns=getSav().filter(findQ).length;
+  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>M'entraîner (QCM)</h2><div class="tiles">`+types.map(t=>{const n=data.filter(s=>s.type===t).length;
+    return `<div class="tile" onclick="cat(this.dataset.t)" data-t="${esc(t)}"><b>${esc(t)}</b><small>${n} épreuve${n>1?'s':''}</small></div>`}).join('')+
+  `<div class="tile" onclick="savedPage()"><b>⭐ QCM enregistrés</b><small>${ns} question${ns>1?'s':''}</small></div><div class="tile err" onclick="errs()"><b>Mes erreurs</b><small>${ne} question${ne>1?'s':''} à retravailler</small></div></div>`;
+}
+function qDet(r){
+  const i=r.i,q=S.qs[i],a=S.ans[i];
+  const body=q.type==='qroc'?`<p>Ta réponse : <b>${esc(a||'—')}</b></p>`:items(q,a,true,i);
+  return `<details class="card"><summary><span class="tag">${esc(r.matiere)}</span> <b>${i+1}.</b> ${esc(q.q)} <small>· ${r.s}/1</small></summary>${imgH(q.img)}${body}${q.type==='qroc'?`<div class="cb"><div class="cbh">✅ Réponse attendue : <b style="letter-spacing:0">${esc((q.answers||[]).join(' / '))}</b></div></div>`:corrBox(q)}${(q.explication||q.eimg)?`<div class="fb">${esc(q.explication||'')}${imgH(q.eimg)}</div>`:''}<button class="g" id="sv${i}" onclick="toggleSavR(${i})">${isSav(sidOf(i),q)?'★ Enregistrée':'☆ Enregistrer cette question'}</button></details>`;
+}
+function toggleSavR(i){
+  const sid=sidOf(i),q=S.qs[i];let l=getSav();const was=isSav(sid,q);
+  l=was?l.filter(e=>!(e.sid===sid&&e.q===q.q)):[...l,{sid,q:q.q}];putSav(l);
+  const b=document.getElementById('sv'+i);if(b)b.textContent=was?'☆ Enregistrer cette question':'★ Enregistrée';
+  toast(was?'Question retirée des enregistrés':'⭐ Question enregistrée');
+}
+function renderRes(){
+  const res=S.res,n20=note20(S.score,S.qs.length);
+  const ko=res.filter(r=>r.s===0),mid=res.filter(r=>r.s>0&&r.s<1),ok=res.filter(r=>r.s>=1);
+  const sect=(t,l,c)=>l.length?`<h3 style="color:${c};margin-top:26px">${t} <small>(${l.length})</small></h3>`+l.map(qDet).join(''):'';
+  app.innerHTML=`<div class="card"><h2>Résultat</h2><div class="note">${n20.toFixed(1)} / 20</div><p class="sub">${S.score.toFixed(1)} point${S.score>1?'s':''} sur ${S.qs.length} question${S.qs.length>1?'s':''}</p>${S.msg}
+  ${S.s.show_ranking===false?'':`<button onclick="ranking('${S.s.id}')">Classement</button>`}<button class="n" onclick="errs()">Mes erreurs</button><button class="g" onclick="home()">Accueil</button></div>
+  <h2>Récapitulatif des questions</h2><p class="sub">Clique sur une question pour dérouler la correction. Tu peux aussi l'enregistrer depuis là.</p>`+
+  sect('✘ Non maîtrisées',ko,'var(--ko)')+sect('◐ En cours de maîtrise',mid,'#d98a14')+sect('✔ Maîtrisées',ok,'var(--ok)');
+}
+
+/* ---- Tuteur : gérer les QCM (rangés comme côté P1) + brouillons ---- */
+function drafts(){
+  const out=[];
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
+    if(k&&k.startsWith('omas_draft_')){try{const d=JSON.parse(localStorage.getItem(k));if(d&&d.qs)out.push({k,d})}catch(e){}}}}catch(e){}
+  return out;
+}
+function resumeDraft(k){
+  let d=null;try{d=JSON.parse(LS.g(k))}catch(e){}
+  if(!d)return alert('Brouillon introuvable');
+  E=d;if(!E.id&&!E.did)E.did='new';ed();window.scrollTo(0,0);
+}
+function delDraft(k){if(confirm('Supprimer ce brouillon ?')){LS.d(k);qcms()}}
+function qcms(){
+  if(E){clearTimeout(dt);wD()}E=null;
+  const dr=drafts(),all=S.sessions||[];
+  const types=[...new Set([...TYPES,...all.map(s=>s.type)])];
+  const tc=s=>`<div class="card"><b>${esc(s.title)}</b><br><small>${s.questions.length} questions · ${esc([...new Set(s.questions.map(q=>q.matiere).filter(Boolean))].join(', '))} · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>`+
+    (FT.includes(s.type)?`<small>Dossier :</small><select onchange="mv('${s.id}',this.value)">${[...folders(s.type),'Autres'].map(f=>`<option ${f===fOf(s)?'selected':''}>${esc(f)}</option>`).join('')}</select>`:'')+
+    `<button class="n" onclick="edit('${s.id}')">Modifier</button><button class="r" onclick="delSess('${s.id}')">Supprimer</button></div>`;
+  const body=types.map(t=>{
+    const l=all.filter(s=>s.type===t).sort(byTitle);let inner;
+    if(FT.includes(t)){
+      const fl=[...folders(t),...(l.some(s=>fOf(s)==='Autres')?['Autres']:[])];
+      inner=fl.length?fl.map(m=>{const x=l.filter(s=>fOf(s)===m);return `<details class="card"><summary><b>${esc(m)}</b> <small>${x.length} épreuve${x.length>1?'s':''}</small></summary>${x.length?x.map(tc).join(''):'<small>Aucune épreuve.</small>'}</details>`}).join(''):'<small>Aucun dossier.</small>';
+    }else inner=l.length?l.map(tc).join(''):'<small>Aucune épreuve.</small>';
+    return `<details class="card"><summary><b>${esc(t)}</b> <small>${l.length} épreuve${l.length>1?'s':''}</small></summary>${inner}</details>`}).join('');
+  app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Gérer les QCM</h2><button onclick="edit(null)">+ Créer un nouveau QCM</button>
+  <details class="card" ${dr.length?'open':''}><summary><b>📝 Brouillons</b> <small>${dr.length}</small></summary>`+
+  (dr.length?dr.map(({k,d})=>`<div class="it"><b>${esc(d.title||'Sans titre')}</b> <span class="tag">${esc(d.type||'')}</span><br><small>${d.qs.length} question${d.qs.length>1?'s':''}${d.id?' · modification d\'un QCM existant':' · nouveau QCM'}</small><br><button onclick="resumeDraft('${esc(k)}')">Reprendre</button><button class="r" onclick="delDraft('${esc(k)}')">Supprimer</button></div>`).join(''):'<small>Aucun brouillon. Quand tu crées ou modifies un QCM, il est enregistré ici automatiquement.</small>')+`</details>`+body;
+}
+function edit(id){
+  const s=id?S.sessions.find(x=>x.id===id):null;
+  E={id,did:id?null:'n'+Date.now(),title:s?s.title:'',type:s?s.type:'CBG',rank:s?s.show_ranking!==false:true,
+    dos:(s&&FT.includes(s.type))?fOf(s):'',
+    open:{},impS:'',impC:'',impAdd:true,impOpen:false,impSO:false,impCO:false,
+    qs:s?s.questions.map(q=>({matiere:q.matiere||'',type:q.type||'qcm',q:q.q||'',img:q.img||'',eimg:q.eimg||'',
+      options:(q.options||['','','','','']).map((o,i)=>({t:o,v:(q.correct||[]).includes(i),e:(q.expls||[])[i]||'',img:(q.oimgs||[])[i]||'',eimg:(q.eimgs||[])[i]||''})),
+      answers:(q.answers||[]).join('\n'),explication:q.explication||''})):[newQ()]};
+  if(id){let d=null;try{d=JSON.parse(LS.g(dk()))}catch(e){}if(d&&d.qs)E=d}
+  ed();
+}
+
+/* ====== FLASHCARDS ====== */
+const getFP=()=>{try{return JSON.parse(LS.g('omas_fcp_'+U())||'{}')}catch(e){return{}}};
+const putFP=o=>LS.s('omas_fcp_'+U(),JSON.stringify(o));
+const getFS=()=>{try{return JSON.parse(LS.g('omas_fcs_'+U())||'[]')}catch(e){return[]}};
+const putFS=l=>LS.s('omas_fcs_'+U(),JSON.stringify(l));
+async function loadFC(){const{data,error}=await db.from('flashcards').select('*').order('pos');S.fc=error?[]:data;S.fcErr=error?error.message:null}
+const fcGroups=cards=>{const g={};cards.forEach(c=>((g[c.matiere]??={})[c.chapitre]??=[]).push(c));return g};
+const fcErrCard=back=>`<button class="g" onclick="${back}">← Retour</button><div class="card">Erreur : ${esc(S.fcErr)}<br><small>La table « flashcards » existe-t-elle ? Voir le SQL donné avec cette mise à jour.</small></div>`;
+
+async function fcHome(){
+  app.innerHTML='<p>Chargement…</p>';await loadFC();
+  if(S.fcErr)return app.innerHTML=fcErrCard('home()');
+  const P=getFP(),sv=getFS().filter(id=>S.fc.some(c=>c.id===id)),g=fcGroups(S.fc);
+  S.fcg=[];const reg=l=>S.fcg.push(l)-1;
+  const body=Object.entries(g).map(([m,chs])=>{const all=Object.values(chs).flat();
+    return `<details class="card"><summary><b>${esc(m)}</b> <small>${all.length} carte${all.length>1?'s':''}</small></summary>
+    <button class="n" onclick="fcStartIdx(${reg(all)})">Réviser toute la matière (${all.length})</button>`+
+    Object.entries(chs).map(([c,l])=>{
+      const ok=l.filter(x=>P[x.id]===1).length,koL=l.filter(x=>P[x.id]===0),nw=l.filter(x=>P[x.id]===undefined).length;
+      return `<div class="it"><b>${esc(c)}</b> <small>${l.length} carte${l.length>1?'s':''}</small><br><small>✔ ${ok} acquise${ok>1?'s':''} · ✘ ${koL.length} pas acquise${koL.length>1?'s':''} · ○ ${nw} pas vue${nw>1?'s':''}</small><br>
+      <button onclick="fcStartIdx(${reg(l)})">Réviser le chapitre</button>${koL.length?`<button class="n" onclick="fcStartIdx(${reg(koL)})">Pas acquises (${koL.length})</button>`:''}</div>`}).join('')+`</details>`}).join('');
+  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>🃏 Flashcards</h2>
+  <div class="card"><b>⭐ Flashcards enregistrées</b> <small>${sv.length}</small><br><button class="g" onclick="fcSaved()">Ouvrir mes flashcards enregistrées</button></div>`+(body||'<div class="card">Aucune flashcard pour le moment.</div>');
+}
+const fcStartIdx=i=>fcStart(S.fcg[i]);
+function fcStart(cards,all){
+  if(!cards||!cards.length)return alert('Aucune carte');
+  S.fd={cards:[...cards],all:all||[...cards],i:0,res:{},flip:false};fcRender();
+}
+const fcFace=()=>{const D=S.fd,c=D.cards[D.i];return `<small>${D.flip?'DÉFINITION':'TERME'}</small><div>${esc(D.flip?c.back:c.front)}</div><small>Touche la carte pour ${D.flip?'revoir le terme':'voir la définition'}</small>`};
+function fcRender(){
+  const D=S.fd,c=D.cards[D.i],n=D.cards.length,sv=getFS().includes(c.id);
+  app.innerHTML=`<button class="g" onclick="fcHome()">← Quitter le paquet</button>
+  <div class="card"><small>Carte ${D.i+1}/${n} · ${esc(c.matiere)} › ${esc(c.chapitre)}</small><div class="bar"><i style="width:${D.i/n*100}%"></i></div></div>
+  <div class="fcw"><div id="fcc" class="fcc ${D.flip?'back':''}">${fcFace()}</div></div>
+  <div class="fcb"><button class="r" onclick="fcAns(0)">← Pas acquise</button><button class="g" id="fcs" onclick="fcSav()">${sv?'★ Enregistrée':'☆ Enregistrer'}</button><button onclick="fcAns(1)">Maîtrisée →</button></div>
+  <p class="sub" style="text-align:center">Glisse la carte à droite si tu la maîtrises, à gauche sinon.</p>`;
+  const el=document.getElementById('fcc');let x0=null,dx=0;
+  el.onpointerdown=e=>{x0=e.clientX;dx=0;el.setPointerCapture(e.pointerId);el.style.transition='none'};
+  el.onpointermove=e=>{if(x0==null)return;dx=e.clientX-x0;el.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;el.style.boxShadow=dx>50?'0 0 0 4px var(--ok)':dx<-50?'0 0 0 4px var(--ko)':''};
+  el.onpointerup=()=>{if(x0==null)return;x0=null;el.style.transition='transform .2s';
+    if(Math.abs(dx)>110){el.style.transform=`translateX(${dx>0?700:-700}px)`;const v=dx>0?1:0;setTimeout(()=>fcAns(v),150)}
+    else if(Math.abs(dx)<6){el.style.transform='';el.style.boxShadow='';D.flip=!D.flip;el.className='fcc'+(D.flip?' back':'');el.innerHTML=fcFace()}
+    else{el.style.transform='';el.style.boxShadow=''}};
+  el.onpointercancel=()=>{x0=null;el.style.transform='';el.style.boxShadow=''};
+}
+document.addEventListener('keydown',e=>{
+  if(!S.fd||!document.getElementById('fcc')||/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))return;
+  if(e.key==='ArrowRight')fcAns(1);else if(e.key==='ArrowLeft')fcAns(0);
+  else if(e.key===' '){e.preventDefault();const D=S.fd,el=document.getElementById('fcc');D.flip=!D.flip;el.className='fcc'+(D.flip?' back':'');el.innerHTML=fcFace()}
+});
+function fcAns(v){
+  const D=S.fd,c=D.cards[D.i];if(!c)return;
+  D.res[c.id]=v;const P=getFP();P[c.id]=v;putFP(P);D.i++;D.flip=false;
+  D.i>=D.cards.length?fcDone():fcRender();
+}
+function fcSav(){
+  const c=S.fd.cards[S.fd.i];let l=getFS();const was=l.includes(c.id);
+  l=was?l.filter(x=>x!==c.id):[...l,c.id];putFS(l);
+  document.getElementById('fcs').textContent=was?'☆ Enregistrer':'★ Enregistrée';
+}
+function fcSavId(id){
+  let l=getFS();const was=l.includes(id);l=was?l.filter(x=>x!==id):[...l,id];putFS(l);
+  const b=document.getElementById('fv'+id);if(b)b.textContent=was?'☆ Enregistrer':'★ Enregistrée';
+}
+function fcDone(){
+  const D=S.fd,ok=D.cards.filter(c=>D.res[c.id]===1),ko=D.cards.filter(c=>D.res[c.id]===0);D.ko=ko;
+  const lst=(t,l,col)=>l.length?`<h3 style="color:${col};margin-top:24px">${t} <small>(${l.length})</small></h3>`+l.map(c=>`<details class="card"><summary>${esc(c.front)}</summary><p>${esc(c.back)}</p><small>${esc(c.matiere)} › ${esc(c.chapitre)}</small><br><button class="g" id="fv${c.id}" onclick="fcSavId('${c.id}')">${getFS().includes(c.id)?'★ Enregistrée':'☆ Enregistrer'}</button></details>`).join(''):'';
+  app.innerHTML=`<div class="card"><h2>Paquet terminé 🎉</h2><p>✔ ${ok.length} acquise${ok.length>1?'s':''} · ✘ ${ko.length} pas acquise${ko.length>1?'s':''}</p>
+  <button onclick="fcStart(S.fd.all)">Tout refaire (${D.all.length})</button>${ko.length?`<button class="n" onclick="fcStart(S.fd.ko,S.fd.all)">Refaire les pas acquises (${ko.length})</button>`:''}<button class="g" onclick="fcHome()">Retour aux paquets</button></div>`+
+  lst('✘ Pas acquises',ko,'var(--ko)')+lst('✔ Acquises',ok,'var(--ok)');
+}
+function fcSaved(){
+  const ids=getFS(),l=(S.fc||[]).filter(c=>ids.includes(c.id)),g=fcGroups(l);
+  S.fcg=[];const reg=x=>S.fcg.push(x)-1;
+  app.innerHTML=`<button class="g" onclick="fcHome()">← Flashcards</button><h2>⭐ Flashcards enregistrées</h2>
+  <div class="card"><p>${l.length} carte${l.length>1?'s':''} enregistrée${l.length>1?'s':''}</p>${l.length?`<button onclick="fcStartIdx(${reg(l)})">Tout refaire (${l.length})</button>`:'<p class="sub">Pendant une révision, clique sur « ☆ Enregistrer » pour retrouver une carte ici.</p>'}</div>`+
+  Object.entries(g).map(([m,chs])=>`<details class="card" open><summary><b>${esc(m)}</b></summary>`+Object.entries(chs).map(([c,x])=>`<div class="it"><b>${esc(c)}</b> <small>${x.length} carte${x.length>1?'s':''}</small><br><button onclick="fcStartIdx(${reg(x)})">Refaire ce chapitre</button>
+  <table>${x.map(k=>`<tr><td>${esc(k.front)}</td><td style="white-space:nowrap"><button class="r" onclick="fcRm('${k.id}')">Retirer</button></td></tr>`).join('')}</table></div>`).join('')+'</details>').join('');
+}
+function fcRm(id){putFS(getFS().filter(x=>x!==id));fcSaved()}
+
+/* ---- Tuteur : import et gestion des flashcards ---- */
+function parseFC(text){
+  const t=(text||'').trim(),cards=[],bad=[];if(!t)return{cards,bad};
+  const rows=(/(?:^|\s)ww(?:\s|$)/i.test(t)?t.split(/(?:^|\s)ww(?=\s|$)/i):t.split(/ww/i)).map(x=>x.trim()).filter(Boolean);
+  rows.forEach(r=>{
+    const m=/(?:^|\s)dd(?=\s|$)/i.exec(r);let f,b;
+    if(m){f=r.slice(0,m.index);b=r.slice(m.index+m[0].length)}
+    else{const k=r.search(/dd/i);if(k>=0){f=r.slice(0,k);b=r.slice(k+2)}}
+    f=(f||'').trim();b=(b||'').trim();
+    if(f&&b)cards.push({front:f,back:b});else bad.push(r);
+  });
+  return{cards,bad};
+}
+async function fcInsert(m,ch,text){
+  const{cards,bad}=parseFC(text);
+  if(!cards.length)return alert('Aucune carte trouvée. Format : terme dd définition ww terme dd définition');
+  if(bad.length&&!confirm(bad.length+' ligne(s) sans « dd » seront ignorées (ex : « '+bad[0].slice(0,40)+' »). Importer les '+cards.length+' cartes ?'))return false;
+  const base=Date.now()*1000,rows=cards.map((c,i)=>({matiere:m,chapitre:ch,front:c.front,back:c.back,pos:base+i}));
+  for(let i=0;i<rows.length;i+=300){const{error}=await db.from('flashcards').insert(rows.slice(i,i+300));if(error){alert(error.message);return false}}
+  toast('✅ '+cards.length+' flashcards importées');return true;
+}
+async function fcAdmin(){
+  clearInterval(S.lv);app.innerHTML='<p>Chargement…</p>';await loadFC();
+  if(S.fcErr)return app.innerHTML=fcErrCard('tutHome()');
+  const g=fcGroups(S.fc);S.fcr=[];
+  app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Flashcards</h2>
+  <div class="card"><h3>Importer des flashcards</h3>
+  <div class="row"><input type="text" id="fm" list="fml" placeholder="Matière (ex : Biochimie)"><input type="text" id="fc" list="fcl" placeholder="Chapitre (ex : Glucides)"></div>
+  <datalist id="fml">${Object.keys(g).map(m=>`<option value="${esc(m)}">`).join('')}</datalist><datalist id="fcl">${[...new Set(S.fc.map(c=>c.chapitre))].map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+  <textarea class="code" id="ft" spellcheck="false" placeholder="terme dd définition ww terme dd définition ww …"></textarea>
+  <small>Écris <b>dd</b> entre le terme et la définition, et <b>ww</b> entre deux cartes (avec un espace avant et après, pour ne pas couper des mots comme « addition »).</small><br>
+  <button onclick="fcImport()">Importer</button></div>`+
+  (Object.entries(g).map(([m,chs])=>{const mi=S.fcr.push({m})-1,n=Object.values(chs).flat().length;
+    return `<details class="card"><summary><b>${esc(m)}</b> <small>${n} carte${n>1?'s':''} · ${Object.keys(chs).length} chapitre${Object.keys(chs).length>1?'s':''}</small></summary>
+    <button class="g" onclick="fcRenM(${mi})">Renommer la matière</button><button class="r" onclick="fcDelM(${mi})">Supprimer la matière</button>`+
+    Object.entries(chs).map(([c,l])=>{const ci=S.fcr.push({m,c})-1;return `<div class="it"><b>${esc(c)}</b> <small>${l.length} carte${l.length>1?'s':''}</small><br><button onclick="fcEdit(${ci})">Modifier les cartes</button><button class="g" onclick="fcRenC(${ci})">Renommer</button><button class="r" onclick="fcDelC(${ci})">Supprimer</button></div>`}).join('')+'</details>'}).join('')||'<div class="card">Aucune flashcard.</div>');
+}
+async function fcImport(){
+  const g=id=>document.getElementById(id).value.trim(),m=g('fm'),c=g('fc');
+  if(!m||!c)return alert('Renseigne la matière et le chapitre');
+  if(await fcInsert(m,c,document.getElementById('ft').value))fcAdmin();
+}
+async function fcRenM(i){
+  const m=S.fcr[i].m,n=(prompt('Nouveau nom de la matière',m)||'').trim();if(!n||n===m)return;
+  const{error}=await db.from('flashcards').update({matiere:n}).eq('matiere',m);if(error)return alert(error.message);fcAdmin();
+}
+async function fcRenC(i){
+  const{m,c}=S.fcr[i],n=(prompt('Nouveau nom du chapitre',c)||'').trim();if(!n||n===c)return;
+  const{error}=await db.from('flashcards').update({chapitre:n}).eq('matiere',m).eq('chapitre',c);if(error)return alert(error.message);fcAdmin();
+}
+async function fcDelM(i){
+  const m=S.fcr[i].m;if(!confirm('Supprimer la matière « '+m+' » et toutes ses flashcards ?'))return;
+  const{error}=await db.from('flashcards').delete().eq('matiere',m);if(error)return alert(error.message);fcAdmin();
+}
+async function fcDelC(i){
+  const{m,c}=S.fcr[i];if(!confirm('Supprimer le chapitre « '+c+' » et ses flashcards ?'))return;
+  const{error}=await db.from('flashcards').delete().eq('matiere',m).eq('chapitre',c);if(error)return alert(error.message);fcAdmin();
+}
+async function fcEdit(i){
+  const{m,c}=S.fcr[i];S.fci=i;
+  app.innerHTML='<p>Chargement…</p>';await loadFC();
+  const l=S.fc.filter(x=>x.matiere===m&&x.chapitre===c);S.fce=l;
+  app.innerHTML=`<button class="g" onclick="fcAdmin()">← Retour</button><h2>${esc(m)} › ${esc(c)}</h2>
+  <div class="card"><h3>Ajouter des cartes à ce chapitre</h3><textarea class="code" id="fta" spellcheck="false" style="min-height:140px" placeholder="terme dd définition ww terme dd définition"></textarea><button onclick="fcAddHere()">Ajouter</button></div>`+
+  l.map((x,k)=>`<div class="card"><small>Terme</small><textarea id="ff${k}">${esc(x.front)}</textarea><small>Définition</small><textarea id="fb${k}">${esc(x.back)}</textarea><button onclick="fcSaveCard(${k})">Enregistrer</button><button class="r" onclick="fcDelCard(${k})">Supprimer</button></div>`).join('');
+}
+async function fcAddHere(){
+  const{m,c}=S.fcr[S.fci];
+  if(await fcInsert(m,c,document.getElementById('fta').value))fcEdit(S.fci);
+}
+async function fcSaveCard(k){
+  const x=S.fce[k],f=document.getElementById('ff'+k).value.trim(),b=document.getElementById('fb'+k).value.trim();
+  if(!f||!b)return alert('Terme et définition obligatoires');
+  const{error}=await db.from('flashcards').update({front:f,back:b}).eq('id',x.id);if(error)return alert(error.message);toast('Carte enregistrée');
+}
+async function fcDelCard(k){
+  if(!confirm('Supprimer cette carte ?'))return;
+  const{error}=await db.from('flashcards').delete().eq('id',S.fce[k].id);if(error)return alert(error.message);fcEdit(S.fci);
 }
 goHome();
 </script></body></html>
