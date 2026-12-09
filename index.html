@@ -67,7 +67,7 @@ textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--n);color:#fff;padding:12px 22px;border-radius:30px;box-shadow:var(--sh);z-index:9}
 .row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:160px}
 .cb{border:2px solid var(--h);border-radius:16px;padding:18px;margin-top:18px;background:var(--cb2)}.cbh{font-size:21px;margin-bottom:10px;color:var(--h)}.cbh b{letter-spacing:4px;font-size:26px}.ci{padding:10px 14px;border-radius:10px;margin:8px 0}.ci.ok{background:var(--okb);border-left:5px solid var(--ok)}.ci.ko{background:var(--rb);border-left:5px solid var(--ko)}
-.fcw{max-width:560px;margin:18px auto;overflow:hidden;padding:10px}.fcc{background:var(--cd);border-radius:24px;box-shadow:var(--sh);min-height:280px;padding:32px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:23px;cursor:grab;user-select:none;touch-action:pan-y;white-space:pre-wrap;transition:transform .2s}.fcc.back{background:var(--soft)}.fcc small{display:block;margin:12px 0;font-size:12px;letter-spacing:1px}.fcb{max-width:560px;margin:0 auto;text-align:center}
+.fcw{max-width:820px;margin:18px auto;overflow:hidden;padding:10px}.fcc{background:var(--cd);border-radius:24px;box-shadow:var(--sh);min-height:460px;padding:40px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:30px;cursor:grab;user-select:none;touch-action:pan-y;white-space:pre-wrap;transition:transform .2s}.fcc.back{background:var(--soft)}.fcc small{display:block;margin:12px 0;font-size:12px;letter-spacing:1px}.fcb{max-width:820px;margin:0 auto;text-align:center}
 /* calculatrice */
 .calcb{position:fixed;right:16px;bottom:16px;z-index:8;width:52px;height:52px;border-radius:50%;padding:0;margin:0;font-size:24px;background:var(--n);box-shadow:var(--sh)}
 #calc{position:fixed;right:16px;bottom:78px;z-index:9;width:260px;max-width:calc(100vw - 32px);background:var(--cd);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);padding:12px;display:none}
@@ -135,6 +135,14 @@ create unique index if not exists students_login_uq on students(login_id);
 
 -- pour pouvoir supprimer un QCM depuis l'espace tuteur :
 create policy "sessions_delete" on sessions for delete using (true);
+
+-- NOUVEAU (suivi des connexions / vue d'ensemble) : à exécuter une fois
+create table if not exists activity(id uuid primary key default gen_random_uuid(), anon_id text, nom text, prenom text, kind text, ref text, created_at timestamptz default now());
+alter table activity enable row level security;
+create policy "activity_all" on activity for all using (true) with check (true);
+create table if not exists presence(anon_id text primary key, nom text, prenom text, last_seen timestamptz default now());
+alter table presence enable row level security;
+create policy "presence_all" on presence for all using (true) with check (true);
 */
 const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 const app=document.getElementById('app');
@@ -200,7 +208,7 @@ const myRows=id=>(S.my||[]).filter(a=>a.session_id===id&&!(a.exam_id&&!corrOk(a.
 const TYPES=['CBG','QCM supp','Colle'];
 const FT=['QCM supp','Colle'];
 const MATS_SUPP=['Biologie cellulaire','Biochimie','SHS','Chimie','ANAT'];
-const byTitle=(a,b)=>String(a.title).localeCompare(String(b.title),'fr',{numeric:true});
+const byTitle=(a,b)=>{const o=((S.cfg||{})._ord)||{},x=o[a.id],y=o[b.id];if(x!==undefined&&y!==undefined)return x-y;if(x!==undefined)return -1;if(y!==undefined)return 1;return String(a.title).localeCompare(String(b.title),'fr',{numeric:true})};
 
 const fOf=s=>{const q=(s.questions&&s.questions[0])||{};return q.dossier||(s.type==='QCM supp'?q.matiere:'')||'Autres'};
 function folders(t){
@@ -228,7 +236,7 @@ async function doLogin(){
   if(error){er.textContent='Erreur : '+error.message;return}
   if(!data.length||data[0].pwd!==p){er.textContent='Numéro ou mot de passe incorrect.';return}
   const s=data[0];ME={id:s.id,anon:s.anon_id,login:s.login_id||s.anon_id,nom:s.nom,prenom:s.prenom,filiere:s.filiere};
-  LS.s('omas_me',JSON.stringify(ME));home();
+  LS.s('omas_me',JSON.stringify(ME));logAct('login');ping();home();
 }
 function logoutEleve(){LS.d('omas_me');ME=null;S.tut=false;login()}
 
@@ -256,7 +264,7 @@ function cat(t){
   if(FT.includes(t)){
     const all=[...folders(t),...(l.some(s=>fOf(s)==='Autres')?['Autres']:[])];
     body=all.length?all.map(m=>{const x=l.filter(s=>fOf(s)===m);
-      return `<details class="card"><summary><b>${esc(m)}</b> <small>${x.length} épreuve${x.length>1?'s':''}</small></summary>${x.length?x.map(card).join(''):'<small>Aucune épreuve pour le moment.</small>'}</details>`}).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>';
+      return `<details class="card"><summary><b>${emo(m)} ${esc(m)}</b> <small>${x.length} épreuve${x.length>1?'s':''}</small></summary>${x.length?x.map(card).join(''):'<small>Aucune épreuve pour le moment.</small>'}</details>`}).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>';
   }else body=l.length?l.map(card).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>';
   app.innerHTML=`<button class="g" onclick="qcmHome()">← Retour</button><h2>${esc(t)}</h2>`+body;
 }
@@ -278,6 +286,7 @@ function chooseEx(id){
   </div>`;
 }
 function startF(id,f){
+  const _s=S.sessions.find(x=>x.id===id);if(_s)logAct('qcm',_s.title);
   const s=S.sessions.find(x=>x.id===id),m=progOf(id);
   const qs=s.questions.filter(q=>{const v=m[q.q];return f==='ko'?v===0:f==='mid'?(v>0&&v<1):v===undefined});
   if(!qs.length)return alert('Aucune question dans cette catégorie');
@@ -308,6 +317,7 @@ function startErr(f){
 /* ---- Passage d'une épreuve ---- */
 const sk=()=>'omas_'+U()+'_'+S.s.id+'_'+S.mode+(S.exam?'_x'+S.exam.id:'');
 function start(id,mode){
+  const _s=S.sessions.find(x=>x.id===id);if(_s)logAct('qcm',_s.title);
   const s=S.sessions.find(x=>x.id===id);
   S={...S,exam:null,running:false,s,mode,qs:s.questions,sids:null,i:0,ans:[],valid:[],open:{},anon:ME?ME.anon:null,part:false};
   let sv=null;try{sv=JSON.parse(LS.g(sk()))}catch(e){}
@@ -460,7 +470,7 @@ async function tuteur(){
   if(!S.tut&&LS.g('omas_tut')!=='1'){
     const c=prompt('Code tuteur');if(c!==CODE_TUTEUR)return;
     LS.s('omas_tut','1');
-  }.   
+  }
   S.tut=true;if(!S.sessions)await load();tutHome();
 }
 function logout(){LS.d('omas_tut');S.tut=false;goHome()}
@@ -646,7 +656,7 @@ function fm(){
   app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Dossiers</h2><small>Les épreuves sans dossier sont rangées dans « Autres ».</small>`+
   FT.map((t,ti)=>{const fl=folders(t);
     return `<div class="card"><h3>${esc(t)}</h3>`+(fl.length?fl.map((f,i)=>{const n=S.sessions.filter(s=>s.type===t&&fOf(s)===f).length;
-      return `<div class="it"><b>${esc(f)}</b> <small>${n} épreuve${n>1?'s':''}</small><br><button class="g" onclick="renF(${ti},${i})">Renommer</button><button class="r" onclick="delF(${ti},${i})">Supprimer</button></div>`}).join(''):'<small>Aucun dossier.</small>')+
+      return `<div class="it"><b>${emo(f)} ${esc(f)}</b> <small>${n} épreuve${n>1?'s':''}</small><br><button class="g" onclick="renF(${ti},${i})">Renommer</button><button class="r" onclick="delF(${ti},${i})">Supprimer</button></div>`}).join(''):'<small>Aucun dossier.</small>')+
     `<input type="text" id="nf${ti}" placeholder="Nouveau dossier"><button onclick="addF(${ti})">+ Ajouter</button></div>`}).join('');
 }
 async function addF(ti){
@@ -991,7 +1001,8 @@ function tutHome(){
   <div class="tile" onclick="edit(null)"><b>✏️ Créer un QCM</b><small>Nouvelle épreuve</small></div>
   <div class="tile" onclick="exm()"><b>🗓 Examens à venir</b><small>Horaires, suivi en direct</small></div>
   <div class="tile" onclick="fcAdmin()"><b>🃏 Flashcards</b><small>Importer, créer, modifier</small></div>
-  <div class="tile" onclick="fm()"><b>📁 Dossiers</b><small>QCM supp et Colle</small></div></div>
+  <div class="tile" onclick="fm()"><b>📁 Dossiers</b><small>QCM supp et Colle</small></div>
+  <div class="tile" onclick="stats()"><b>📊 Vue d'ensemble</b><small>Connectés, utilisation, heures</small></div></div>
   <button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>`;
 }
 async function delSess(id){
@@ -1113,14 +1124,14 @@ function qcms(){
   if(E){clearTimeout(dt);wD()}E=null;
   const dr=drafts(),all=S.sessions||[];
   const types=[...new Set([...TYPES,...all.map(s=>s.type)])];
-  const tc=s=>`<div class="card"><b>${esc(s.title)}</b><br><small>${s.questions.length} questions · ${esc([...new Set(s.questions.map(q=>q.matiere).filter(Boolean))].join(', '))} · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>`+
+  const tc=(s,i)=>`<div class="card"><b>${esc(s.title)}</b><br><small>${s.questions.length} questions · ${esc([...new Set(s.questions.map(q=>q.matiere).filter(Boolean))].join(', '))} · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>`+
     (FT.includes(s.type)?`<small>Dossier :</small><select onchange="mv('${s.id}',this.value)">${[...folders(s.type),'Autres'].map(f=>`<option ${f===fOf(s)?'selected':''}>${esc(f)}</option>`).join('')}</select>`:'')+
-    `<button class="n" onclick="edit('${s.id}')">Modifier</button><button class="r" onclick="delSess('${s.id}')">Supprimer</button></div>`;
+    `<br><small>Position dans le dossier :</small> <input type="text" inputmode="numeric" style="width:80px" value="${i+1}" onchange="reorder('${s.id}',this.value)"><br><button class="n" onclick="edit('${s.id}')">Modifier</button><button class="r" onclick="delSess('${s.id}')">Supprimer</button></div>`;
   const body=types.map(t=>{
     const l=all.filter(s=>s.type===t).sort(byTitle);let inner;
     if(FT.includes(t)){
       const fl=[...folders(t),...(l.some(s=>fOf(s)==='Autres')?['Autres']:[])];
-      inner=fl.length?fl.map(m=>{const x=l.filter(s=>fOf(s)===m);return `<details class="card"><summary><b>${esc(m)}</b> <small>${x.length} épreuve${x.length>1?'s':''}</small></summary>${x.length?x.map(tc).join(''):'<small>Aucune épreuve.</small>'}</details>`}).join(''):'<small>Aucun dossier.</small>';
+      inner=fl.length?fl.map(m=>{const x=l.filter(s=>fOf(s)===m);return `<details class="card"><summary><b>${emo(m)} ${esc(m)}</b> <small>${x.length} épreuve${x.length>1?'s':''}</small></summary>${x.length?x.map(tc).join(''):'<small>Aucune épreuve.</small>'}</details>`}).join(''):'<small>Aucun dossier.</small>';
     }else inner=l.length?l.map(tc).join(''):'<small>Aucune épreuve.</small>';
     return `<details class="card"><summary><b>${esc(t)}</b> <small>${l.length} épreuve${l.length>1?'s':''}</small></summary>${inner}</details>`}).join('');
   app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Gérer les QCM</h2><button onclick="edit(null)">+ Créer un nouveau QCM</button>
@@ -1166,7 +1177,7 @@ async function fcHome(){
   S.fcg=[];const reg=l=>S.fcg.push(l)-1;
   const body=Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0],'fr')).map(([m,chs])=>{
     const all=Object.values(chs).flat(),nc=Object.keys(chs).length;
-    return `<details class="card"><summary><b>📁 ${esc(m)}</b> <small>${all.length} carte${all.length>1?'s':''} · ${nc} chapitre${nc>1?'s':''}</small></summary>
+    return `<details class="card"><summary><b>${emo(m)} ${esc(m)}</b> <small>${all.length} carte${all.length>1?'s':''} · ${nc} chapitre${nc>1?'s':''}</small></summary>
     <button class="n" onclick="fcChoose(${reg(all)})">Réviser tout le dossier (${all.length})</button>`+
     Object.entries(chs).map(([c,l])=>{
       const ok=l.filter(x=>P[x.id]===1).length,ko=l.filter(x=>P[x.id]===0).length,nw=l.length-ok-ko;
@@ -1187,9 +1198,10 @@ function fcChoose(i){
 const fcStartIdx=i=>fcStart(S.fcg[i]);
 function fcStart(cards,all){
   if(!cards||!cards.length)return alert('Aucune carte');
+  logAct('fc',cards[0].matiere+' › '+cards[0].chapitre);
   S.fd={cards:[...cards],all:all||[...cards],i:0,res:{},flip:false};fcRender();
 }
-const fcImg=u=>u?`<img src="${esc(u)}" style="max-width:100%;max-height:190px;border-radius:10px;margin:8px auto;display:block;pointer-events:none">`:'';
+const fcImg=u=>u?`<img src="${esc(u)}" style="max-width:100%;max-height:320px;border-radius:10px;margin:8px auto;display:block;pointer-events:none">`:'';
 const fcFace=()=>{const D=S.fd,c=D.cards[D.i],t=D.flip?c.back:c.front,im=D.flip?c.back_img:c.front_img;return `<small>${D.flip?'DÉFINITION':'TERME'}</small>${fcImg(im)}<div>${esc(t)}</div><small>Touche la carte pour ${D.flip?'revoir le terme':'voir la définition'}</small>`};
 function fcRender(){
   const D=S.fd,c=D.cards[D.i],n=D.cards.length,sv=getFS().includes(c.id);
@@ -1288,8 +1300,8 @@ async function fcAdmin(){
   ${selNew('im','Matière',ms,L.m)}<input type="text" id="ic" list="fcl" placeholder="Chapitre (ex : Glucides)" value="${esc(L.c||'')}">
   ${sepUI('i')}
   <textarea class="code" id="ft" spellcheck="false" placeholder="terme ⇥ définition (une carte par ligne par défaut)"></textarea>
-  <small>Les images ne passent pas par l'import : ajoute-les ensuite avec « Modifier les cartes ».</small><br>
-  <button onclick="fcImport()">Importer</button></details>`+
+  <small>Les cartes importées arrivent dans « Créer des flashcards (liste) » : tu peux les corriger et ajouter des images avant d'enregistrer.</small><br>
+  <button onclick="fcImport()">Importer dans la liste (à vérifier)</button></details>`+
   (Object.entries(g).map(([m,chs])=>{const mi=S.fcr.push({m})-1,n=Object.values(chs).flat().length;
     return `<details class="card"><summary><b>${esc(m)}</b> <small>${n} carte${n>1?'s':''} · ${Object.keys(chs).length} chapitre${Object.keys(chs).length>1?'s':''}</small></summary>
     <button class="g" onclick="fcRenM(${mi})">Renommer la matière</button><button class="r" onclick="fcDelM(${mi})">Supprimer la matière</button>`+
@@ -1299,7 +1311,19 @@ async function fcAdmin(){
 async function fcImport(){
   const m=selVal('im'),c=document.getElementById('ic').value.trim();
   if(!m||!c)return alert('Renseigne la matière et le chapitre');
-  if(await fcInsert(m,c,document.getElementById('ft').value,'i')){S.fcLast={m,c};fcAdmin()}
+  const{cards,bad,err}=parseFC(document.getElementById('ft').value,sepGet('i'));
+  if(err)return alert(err);
+  if(!cards.length)return alert('Aucune carte trouvée. Vérifie les séparateurs.');
+  if(bad.length)alert(bad.length+' ligne(s) sans séparateur ignorée(s).');
+  const s=document.getElementById('mm');
+  if([...s.options].some(o=>o.value===m))s.value=m;
+  else{s.value='__new';const n=document.getElementById('mmn');n.value=m;n.style.display='block'}
+  document.getElementById('mc').value=c;
+  fcNewSync();
+  S.fcn=[...S.fcn.filter(x=>x.f||x.b||x.fi||x.bi),...cards.map(x=>({f:x.front,b:x.back,fi:'',bi:''}))];
+  fcNewDraw();document.getElementById('ft').value='';
+  const d=document.getElementById('fcn').closest('details');d.open=true;d.scrollIntoView();
+  toast('✅ '+cards.length+' cartes ajoutées à la liste : modifie, ajoute des images, puis enregistre');
 }
 /* Création d'une liste de flashcards d'un coup */
 function fcNewSync(){S.fcn=S.fcn.map((_,k)=>({f:document.getElementById('nft'+k).value,b:document.getElementById('nbt'+k).value,fi:S.fcim['nf'+k]||'',bi:S.fcim['nb'+k]||''}))}
@@ -1364,6 +1388,45 @@ async function fcDelCard(k){
   const{error}=await db.from('flashcards').delete().eq('id',S.fce[k].id);if(error)return alert(error.message);fcEdit(S.fci);
 }
 
+/* ====== Emojis de dossiers, ordre des QCM, suivi des connexions, vue d'ensemble ====== */
+const emo=m=>{const n=norm(m);return n.includes('biocell')||n.includes('biologie cell')?'🔬':n.includes('biochim')?'🧬':n.startsWith('chimie')?'🧪':n.includes('shs')?'📜':n.includes('anat')?'💪🏿':'📁'};
+async function reorder(id,v){
+  const s=S.sessions.find(x=>x.id===id),n=parseInt(v,10);
+  if(!(n>0))return qcms();
+  const l=S.sessions.filter(x=>x.type===s.type&&fOf(x)===fOf(s)).sort(byTitle);
+  l.splice(l.indexOf(s),1);l.splice(n-1,0,s);
+  const o={...((S.cfg||{})._ord||{})};l.forEach((x,i)=>o[x.id]=i);
+  S.cfg={...(S.cfg||{}),_ord:o};
+  if(await saveCfg())toast('Ordre enregistré');qcms();
+}
+function logAct(kind,ref){if(!ME)return;db.from('activity').insert({anon_id:ME.anon,nom:ME.nom,prenom:ME.prenom,kind,ref:String(ref||'')}).then(()=>{})}
+function ping(){if(!ME||document.hidden)return;db.from('presence').upsert({anon_id:ME.anon,nom:ME.nom,prenom:ME.prenom,last_seen:new Date().toISOString()}).then(()=>{})}
+setInterval(ping,60000);
+async function stats(){
+  app.innerHTML='<p>Chargement…</p>';
+  const since=new Date(Date.now()-30*864e5).toISOString();
+  const[a,p]=await Promise.all([db.from('activity').select('*').gte('created_at',since).order('created_at',{ascending:false}).limit(5000),db.from('presence').select('*').order('last_seen',{ascending:false})]);
+  const back='<button class="g" onclick="tutHome()">← Retour</button>';
+  if(a.error||p.error)return app.innerHTML=back+'<div class="card">Erreur : '+esc((a.error||p.error).message)+'<br><small>Les tables « activity » et « presence » existent-elles ? (SQL en haut du fichier)</small></div>';
+  const A=a.data,now=Date.now(),on=p.data.filter(r=>now-new Date(r.last_seen)<180000);
+  const top=k=>{const m={};A.filter(r=>r.kind===k).forEach(r=>m[r.ref]=(m[r.ref]||0)+1);return Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,10)};
+  const tbl=l=>l.length?'<table>'+l.map(([r,n])=>`<tr><td>${esc(r)}</td><td style="width:40%"><div class="bar"><i style="width:${n/l[0][1]*100}%"></i></div></td><td>${n}</td></tr>`).join('')+'</table>':'<small>Aucune donnée.</small>';
+  const L=A.filter(r=>r.kind==='login'),h=Array(24).fill(0);
+  L.forEach(r=>h[new Date(r.created_at).getHours()]++);
+  const mx=Math.max(1,...h);
+  const hb=h.map((n,i)=>`<div style="flex:1;text-align:center;font-size:10px"><div style="height:80px;display:flex;align-items:flex-end"><div title="${n}" style="width:100%;background:var(--t);border-radius:3px 3px 0 0;height:${n/mx*100}%"></div></div>${i}h</div>`).join('');
+  const pers={};A.forEach(r=>{const k=r.prenom+' '+r.nom;pers[k]=(pers[k]||0)+1});
+  const days={};L.forEach(r=>{(days[fmtD(r.created_at)]??=new Set()).add(r.anon_id)});
+  app.innerHTML=back+`<h2>📊 Vue d'ensemble</h2><small>30 derniers jours</small>
+  <div class="card"><h3>🟢 En ligne maintenant (${on.length})</h3>${on.length?on.map(r=>esc(r.prenom+' '+r.nom)+' <small>(vu à '+new Date(r.last_seen).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+')</small>').join('<br>'):'<small>Personne.</small>'}</div>
+  <div class="card"><h3>🕒 Heures de connexion</h3><div style="display:flex;gap:2px">${hb}</div></div>
+  <div class="card"><h3>📅 Élèves distincts connectés par jour</h3>${Object.keys(days).length?'<table>'+Object.entries(days).slice(0,14).map(([d,s])=>`<tr><td>${d}</td><td>${s.size} élève${s.size>1?'s':''}</td></tr>`).join('')+'</table>':'<small>Aucune donnée.</small>'}</div>
+  <div class="card"><h3>📝 QCM les plus utilisés</h3>${tbl(top('qcm'))}</div>
+  <div class="card"><h3>🃏 Listes de flashcards les plus utilisées</h3>${tbl(top('fc'))}</div>
+  <div class="card"><h3>🏆 Élèves les plus actifs</h3>${tbl(Object.entries(pers).sort((x,y)=>y[1]-x[1]).slice(0,10))}</div>
+  <div class="card"><h3>Dernières connexions</h3><table>${L.slice(0,20).map(r=>`<tr><td>${esc(r.prenom+' '+r.nom)}</td><td>${fmtDT(r.created_at)}</td></tr>`).join('')}</table></div>`;
+}
+
 /* ====== CALCULATRICE simple (visible uniquement pendant un QCM) ====== */
 const CK=[['MC','MR','M+','M−'],['C','⌫','√','÷'],['7','8','9','×'],['4','5','6','−'],['1','2','3','+'],['±','0',',','=']];
 const CS={cur:'0',acc:null,op:null,fresh:true,mem:0};
@@ -1419,6 +1482,5 @@ function calcInit(){
     if(!on)p.classList.remove('on');
   }).observe(app,{childList:true});
 }
-calcInit();
-goHome();
+calcInit();if(ME){logAct('login');ping()}goHome();
 </script></body></html>
