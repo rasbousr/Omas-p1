@@ -460,7 +460,7 @@ async function tuteur(){
   if(!S.tut&&LS.g('omas_tut')!=='1'){
     const c=prompt('Code tuteur');if(c!==CODE_TUTEUR)return;
     LS.s('omas_tut','1');
-  }
+  }.   
   S.tut=true;if(!S.sessions)await load();tutHome();
 }
 function logout(){LS.d('omas_tut');S.tut=false;goHome()}
