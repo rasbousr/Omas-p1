@@ -70,12 +70,13 @@ textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height
 .fcw{max-width:560px;margin:18px auto;overflow:hidden;padding:10px}.fcc{background:var(--cd);border-radius:24px;box-shadow:var(--sh);min-height:280px;padding:32px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:23px;cursor:grab;user-select:none;touch-action:pan-y;white-space:pre-wrap;transition:transform .2s}.fcc.back{background:var(--soft)}.fcc small{display:block;margin:12px 0;font-size:12px;letter-spacing:1px}.fcb{max-width:560px;margin:0 auto;text-align:center}
 /* calculatrice */
 .calcb{position:fixed;right:16px;bottom:16px;z-index:8;width:52px;height:52px;border-radius:50%;padding:0;margin:0;font-size:24px;background:var(--n);box-shadow:var(--sh)}
-#calc{position:fixed;right:16px;bottom:78px;z-index:9;width:290px;max-width:calc(100vw - 32px);background:var(--cd);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);padding:12px;display:none}
+#calc{position:fixed;right:16px;bottom:78px;z-index:9;width:260px;max-width:calc(100vw - 32px);background:var(--cd);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);padding:12px;display:none}
 #calc.on{display:block}
-#calc input{font-size:20px;text-align:right;margin:0 0 4px;font-family:ui-monospace,Menlo,monospace}
-#calcr{text-align:right;min-height:26px;font-size:22px;font-weight:700;color:var(--h);margin-bottom:8px;word-break:break-all}
-.ck{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
-.ck button{margin:0;padding:10px 0;font-size:15px;background:var(--qb);color:var(--h)}
+#calcs{text-align:right;min-height:18px;font-size:12px;color:var(--mut)}
+#calcr{text-align:right;min-height:46px;font-size:30px;font-weight:700;color:var(--h);word-break:break-all;background:var(--qb);border-radius:10px;padding:4px 10px;margin:2px 0 8px;font-family:ui-monospace,Menlo,monospace}
+.ck{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ck button{margin:0;padding:12px 0;font-size:17px;background:var(--qb);color:var(--h)}
+.ck button.mm{font-size:13px;background:var(--gb)}
 .ck button.op{background:var(--t);color:#fff}
 .ck button.eq{background:var(--n);color:#fff}
 </style></head><body>
@@ -1363,40 +1364,54 @@ async function fcDelCard(k){
   const{error}=await db.from('flashcards').delete().eq('id',S.fce[k].id);if(error)return alert(error.message);fcEdit(S.fci);
 }
 
-/* ====== CALCULATRICE (visible uniquement pendant un QCM) ====== */
-let calcAns=0;
-const CK=[['C','(',')','⌫','÷'],['ln','log','exp','√','×'],['7','8','9','^','−'],['4','5','6','π','+'],['1','2','3','0',','],['10^','e','Rép','=']];
-const CM={ln:'ln(',log:'log(',exp:'exp(','√':'√(','10^':'10^('};
-function calcEval(s){
-  let x=s.replace(/\s/g,'').replace(/,/g,'.')
-    .replace(/([\d)π])(?=\(|π|ln\(|log\(|exp\(|√\(|e(?![a-z])|Rép)/g,'$1*')
-    .replace(/Rép/g,'('+calcAns+')').replace(/π/g,'Math.PI').replace(/\be\b/g,'Math.E')
-    .replace(/log\(/g,'Math.log10(').replace(/ln\(/g,'Math.log(').replace(/exp\(/g,'Math.exp(').replace(/√\(/g,'Math.sqrt(')
-    .replace(/÷/g,'/').replace(/×/g,'*').replace(/−/g,'-').replace(/\^/g,'**');
-  if(!/^[0-9+\-*/().eE]*$/.test(x.replace(/Math\.(log10|log|exp|sqrt|PI|E)/g,'')))throw 0;
-  const v=Function('"use strict";return ('+x+')')();
-  if(typeof v!=='number'||!isFinite(v))throw 0;
-  return v;
+/* ====== CALCULATRICE simple (visible uniquement pendant un QCM) ====== */
+const CK=[['MC','MR','M+','M−'],['C','⌫','√','÷'],['7','8','9','×'],['4','5','6','−'],['1','2','3','+'],['±','0',',','=']];
+const CS={cur:'0',acc:null,op:null,fresh:true,mem:0};
+const calcFmt=v=>isFinite(v)?String(Number(v.toPrecision(12))):'Erreur';
+function calcShow(){
+  document.getElementById('calcr').textContent=CS.cur.replace('.',',');
+  document.getElementById('calcs').textContent=(CS.mem?'M  ':'')+(CS.op?calcFmt(CS.acc).replace('.',',')+' '+CS.op:'');
 }
-function calcGo(){
-  const i=document.getElementById('calcin'),r=document.getElementById('calcr');
-  try{const v=Number(calcEval(i.value).toPrecision(12));calcAns=v;r.textContent='= '+String(v).replace('.',',')}
-  catch(e){r.textContent='Erreur'}
+function calcRun(){
+  const a=CS.acc,b=Number(CS.cur);let r;
+  if(CS.op==='+')r=a+b;else if(CS.op==='−')r=a-b;else if(CS.op==='×')r=a*b;else r=b===0?NaN:a/b;
+  CS.cur=calcFmt(r);
 }
 function calcKey(k){
-  const i=document.getElementById('calcin');
-  if(k==='C'){i.value='';document.getElementById('calcr').textContent='';return}
-  if(k==='⌫'){i.value=i.value.slice(0,-1);return}
-  if(k==='='){calcGo();return}
-  i.value+=CM[k]||k;
+  if(CS.cur==='Erreur'&&k!=='C')return;
+  const n=Number(CS.cur);
+  if(k==='C'){CS.cur='0';CS.acc=null;CS.op=null;CS.fresh=true}
+  else if(/^[0-9]$/.test(k)){if(!CS.fresh&&CS.cur.replace(/[-.]/g,'').length>=14)return;CS.cur=(CS.fresh||CS.cur==='0')?k:CS.cur+k;CS.fresh=false}
+  else if(k===','){if(CS.fresh){CS.cur='0.';CS.fresh=false}else if(!CS.cur.includes('.'))CS.cur+='.'}
+  else if(k==='⌫'){if(!CS.fresh){CS.cur=CS.cur.slice(0,-1);if(CS.cur===''||CS.cur==='-')CS.cur='0'}}
+  else if(k==='±'){if(n!==0)CS.cur=CS.cur[0]==='-'?CS.cur.slice(1):'-'+CS.cur}
+  else if(k==='√'){CS.cur=n<0?'Erreur':calcFmt(Math.sqrt(n));CS.fresh=true}
+  else if('÷×−+'.includes(k)){
+    if(CS.op&&!CS.fresh)calcRun();
+    if(CS.cur==='Erreur'){CS.acc=null;CS.op=null}else{CS.acc=Number(CS.cur);CS.op=k}
+    CS.fresh=true;
+  }
+  else if(k==='='){if(CS.op)calcRun();CS.op=null;CS.acc=null;CS.fresh=true}
+  else if(k==='MC'){CS.mem=0}
+  else if(k==='MR'){CS.cur=calcFmt(CS.mem);CS.fresh=true}
+  else if(k==='M+'){CS.mem+=n;CS.fresh=true}
+  else if(k==='M−'){CS.mem-=n;CS.fresh=true}
+  calcShow();
 }
+document.addEventListener('keydown',e=>{
+  const p=document.getElementById('calc');
+  if(!p||!p.classList.contains('on')||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;
+  const m={'*':'×','/':'÷','-':'−','+':'+','.':',',',':',','Enter':'=','=':'=','Backspace':'⌫','Escape':'C'};
+  const k=/^[0-9]$/.test(e.key)?e.key:m[e.key];
+  if(k){e.preventDefault();calcKey(k)}
+});
 function calcInit(){
   if(document.getElementById('calc'))return;
   const b=document.createElement('button');b.id='calcb';b.className='calcb';b.textContent='🧮';b.title='Calculatrice';b.style.display='none';
   b.onclick=()=>document.getElementById('calc').classList.toggle('on');
   const p=document.createElement('div');p.id='calc';
-  p.innerHTML='<input type="text" id="calcin" inputmode="none" autocomplete="off" placeholder="0" onkeydown="if(event.key===\'Enter\')calcGo()"><div id="calcr"></div><div class="ck">'+
-    CK.map(r=>r.map(k=>`<button class="${'÷×−+^'.includes(k)?'op':k==='='?'eq':''}" ${k==='='?'style="grid-column:span 2"':''} onclick="calcKey('${k}')">${k}</button>`).join('')).join('')+'</div>';
+  p.innerHTML='<div id="calcs"></div><div id="calcr">0</div><div class="ck">'+
+    CK.map(r=>r.map(k=>`<button class="${'÷×−+'.includes(k)?'op':k==='='?'eq':k[0]==='M'?'mm':''}" onclick="calcKey('${k}')">${k}</button>`).join('')).join('')+'</div>';
   document.body.append(b,p);
   new MutationObserver(()=>{
     const on=!!app.querySelector('.lay');
