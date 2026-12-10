@@ -231,6 +231,9 @@ async function load(){
   if(ME){
     const r=await db.from('attempts').select('id,session_id,score,total,created_at,mode:details->>mode,exam_id:details->>exam_id').eq('anon_id',ME.anon).order('created_at',{ascending:true});
     S.my=r.error?[]:r.data;
+    const er=await
+db.from('encour').select('*').order('created_at');S.enc=er.error?
+[]:er.data.map(x=>x.txt)
   }else S.my=[];
   return error;
 }
@@ -755,6 +758,104 @@ function pickImg(n,f,inp,k){
   const file=inp.files[0];if(!file)return;
   readImg(file,u=>{tgt(n,k)[f]=u;ed();sd()});
 }
+  const IA_PROMPT=`Tu convertis un sujet de QCM et son corrigé (PDF joints) en code
+JSON pour une application. Réponds UNIQUEMENT avec deux blocs de code JSON
+séparés (BLOC 1 = SUJET, BLOC 2 = CORRECTION), sans texte autour. Seule exception
+: après les deux blocs, tu peux lister en une phrase les points douteux.
+RÈGLES GÉNÉRALES
+- Recopie fidèlement les énoncés et les items (ponctuation, unités, symboles). Ne
+reformule rien, ne corrige rien.
+- JSON strictement valide : guillemets doubles droits, guillemets internes
+échappés avec \\", retours à la ligne écrits \\n, aucune virgule finale.
+- UNE QUESTION PAR LIGNE.
+- Aucune image : ignore les figures (écris seulement ce qui est en texte).
+- Ne devine jamais une bonne réponse. Si une information manque, laisse "" ou [].
+BLOC 1 – SUJET : un objet
+{"title":"titre du sujet","type":"CBG" ou "QCM supp" ou
+"Colle","show_ranking":true,
+"questions":[
+{"matiere":"matière de la question","type":"qcm","q":"énoncé","options":["item
+A","item B","item C","item D","item E"]},
+{"matiere":"…","type":"qroc","q":"énoncé d'une question à réponse courte"}
+]}
+- "qcm" = plusieurs items peuvent être vrais ; "qcs" = une seule bonne réponse ;
+"qroc" = réponse courte (pas de "options").
+- N'écris pas les lettres A., B., C. au début des items.
+- "matiere" = la matière indiquée dans le sujet (ex : Biochimie, Anatomie).
+BLOC 2 – CORRECTION : une liste, un objet par question, dans le même ordre
+[
+{"n":1,"correct":"AC","expls":["explication de A","explication de
+B","","",""],"explication":"commentaire général"},
+{"n":2,"answers":["réponse acceptée","variante sans accent"],"explication":""}
+]
+- "correct" = lettres des items VRAIS, sans espace (ex : "ACD"). Chaîne vide ""
+si aucun item n'est vrai.
+- "expls" = une explication par item, dans l'ordre des items ; "" si le corrigé
+n'en donne pas.
+- Pour une qroc : "answers" (toutes les formulations acceptées, avec et sans
+accent) au lieu de "correct" et "expls".`;
+const iaBox=()=>`<details class="card"><summary><b> (sujet + corrigé en PDF)</b></summary>
+Consignes à donner à une IA
+<small>1) Ouvre une IA qui lit les PDF (Claude, ChatGPT…). 2) Joins le
+<b>sujet</b> et le <b>corrigé</b> en PDF. 3) Colle les consignes ci-dessous. 4)
+Colle le <b>bloc 1</b> dans « 1. Sujet » puis « Importer le sujet », et le
+<b>bloc 2</b> dans « 2. Correction » puis « Importer la correction ». 5) Relis,
+ajoute les images à la main, puis enregistre. Vérifie toujours les bonnes
+réponses : l'IA peut se tromper.</small>
+<textarea class="code" readonly style="min-height:200px">${esc(IA_PROMPT)}
+</textarea>
+<button onclick="navigator.clipboard?
+navigator.clipboard.writeText(IA_PROMPT).then(()=>toast('Consignes
+copiées')):alert('Copie manuelle')">Copier les consignes</button></details>`;
+  const IA_PROMPT=`Tu convertis un sujet de QCM et son corrigé (PDF joints) en code
+JSON pour une application. Réponds UNIQUEMENT avec deux blocs de code JSON
+séparés (BLOC 1 = SUJET, BLOC 2 = CORRECTION), sans texte autour. Seule exception
+: après les deux blocs, tu peux lister en une phrase les points douteux.
+RÈGLES GÉNÉRALES
+- Recopie fidèlement les énoncés et les items (ponctuation, unités, symboles). Ne
+reformule rien, ne corrige rien.
+- JSON strictement valide : guillemets doubles droits, guillemets internes
+échappés avec \\", retours à la ligne écrits \\n, aucune virgule finale.
+- UNE QUESTION PAR LIGNE.
+- Aucune image : ignore les figures (écris seulement ce qui est en texte).
+- Ne devine jamais une bonne réponse. Si une information manque, laisse "" ou [].
+BLOC 1 – SUJET : un objet
+{"title":"titre du sujet","type":"CBG" ou "QCM supp" ou
+"Colle","show_ranking":true,
+"questions":[
+{"matiere":"matière de la question","type":"qcm","q":"énoncé","options":["item
+A","item B","item C","item D","item E"]},
+{"matiere":"…","type":"qroc","q":"énoncé d'une question à réponse courte"}
+]}
+- "qcm" = plusieurs items peuvent être vrais ; "qcs" = une seule bonne réponse ;
+"qroc" = réponse courte (pas de "options").
+- N'écris pas les lettres A., B., C. au début des items.
+- "matiere" = la matière indiquée dans le sujet (ex : Biochimie, Anatomie).
+BLOC 2 – CORRECTION : une liste, un objet par question, dans le même ordre
+[
+{"n":1,"correct":"AC","expls":["explication de A","explication de
+B","","",""],"explication":"commentaire général"},
+{"n":2,"answers":["réponse acceptée","variante sans accent"],"explication":""}
+]
+- "correct" = lettres des items VRAIS, sans espace (ex : "ACD"). Chaîne vide ""
+si aucun item n'est vrai.
+- "expls" = une explication par item, dans l'ordre des items ; "" si le corrigé
+n'en donne pas.
+- Pour une qroc : "answers" (toutes les formulations acceptées, avec et sans
+accent) au lieu de "correct" et "expls".`;
+const iaBox=()=>`<details class="card"><summary><b> (sujet + corrigé en PDF)</b></summary>
+Consignes à donner à une IA
+<small>1) Ouvre une IA qui lit les PDF (Claude, ChatGPT…). 2) Joins le
+<b>sujet</b> et le <b>corrigé</b> en PDF. 3) Colle les consignes ci-dessous. 4)
+Colle le <b>bloc 1</b> dans « 1. Sujet » puis « Importer le sujet », et le
+<b>bloc 2</b> dans « 2. Correction » puis « Importer la correction ». 5) Relis,
+ajoute les images à la main, puis enregistre. Vérifie toujours les bonnes
+réponses : l'IA peut se tromper.</small>
+<textarea class="code" readonly style="min-height:200px">${esc(IA_PROMPT)}
+</textarea>
+<button onclick="navigator.clipboard?
+navigator.clipboard.writeText(IA_PROMPT).then(()=>toast('Consignes
+copiées')):alert('Copie manuelle')">Copier les consignes</button></details>`;
 function ed(){
   const mats=[...new Set((S.sessions||[]).flatMap(s=>s.questions.map(q=>q.matiere)).filter(Boolean))];
   const types=[...new Set(['CBG','QCM supp','Colle',E.type])];
@@ -1138,6 +1239,181 @@ async function live(id){
   };
   await draw();S.lv=setInterval(draw,10000);
 }
+  /* ====== ADMIN : validations ====== */
+async function applyP(p){let q=dbReal.from(p.table_name);for(const[m,a]of
+p.calls)q=q[m](...a);const r=await q;if(r.error)throw r.error}
+async function pend(){
+if(ROLE!=='admin')return;
+app.innerHTML='<p>Chargement…</p>';
+const r=await dbReal.from('pending').select('*').order('created_at');
+const back='<button class="g" onclick="tutHome()">← Retour</button>';
+if(r.error)return app.innerHTML=back+`<div class="card">Erreur :
+${esc(r.error.message)}<br><small>Table « pending » créée ? (SQL)</small></div>`;
+S.pd=r.data;const ico={insert:' Ajout',update:' Modification',delete:'
+Suppression'};
+app.innerHTML=back+'<h2> Validations</h2>'+(S.pd.length?`<button
+onclick="pendAll()">Tout valider (${S.pd.length})</button>`:'')+
+(S.pd.map(p=>{const a=(p.calls[0]||[])[1]||[],d=[].concat(a[0]||
+[]),q=d[0]&&d[0].questions;
+return `<div class="card"><span class="tag">${esc(p.table_name)}</span>
+<b>${ico[p.op]||p.op}</b> ${esc(p.label)}<br><small>Par ${esc(p.tutor)} ·
+${fmtDT(p.created_at)}${p.op==='insert'&&d.length>1?' · '+d.length+'
+lignes':''}${q?' · '+q.length+' questions':''}</small><br><button
+onclick="pendOk('${p.id}')">Valider</button><button class="r"
+onclick="pendNo('${p.id}')">Refuser</button></div>`}).join('')||'<div
+class="card">Rien en attente </div>');
+}
+async function pendOk(id){
+const p=S.pd.find(x=>x.id===id);
+try{await applyP(p)}catch(e){return alert('Échec : '+e.message)}
+await dbReal.from('pending').delete().eq('id',id);toast(' Validé');pend();
+}
+async function pendNo(id){if(!confirm('Refuser et supprimer cette modification
+?'))return;await dbReal.from('pending').delete().eq('id',id);pend()}
+async function pendAll(){
+if(!confirm('Valider toutes les modifications en attente ?'))return;
+for(const p of S.pd){try{await applyP(p)}catch(e){return alert('Échec sur «
+'+p.label+' » : '+e.message+'\nLes précédentes ont été appliquées.')}
+await dbReal.from('pending').delete().eq('id',p.id)}
+toast(' Tout validé');pend();
+}
+/* ====== ADMIN : gérer les tuteurs ====== */
+const tList=l=>l.length?`<div style="overflow-x:auto"><table><tr>
+<th>Identifiant</th><th>Mot de passe</th><th>Tuteur</th><th></th>
+</tr>${l.map(t=>`<tr><td><b>${esc(t.login_id)}</b></td><td>${esc(t.pwd)}</td>
+<td>${esc(t.prenom)} ${esc(t.nom)}</td><td style="white-space:nowrap"><button
+onclick="tutEdit('${t.id}')">Modifier</button><button class="g"
+onclick="tutPw('${t.id}')">Nouveau mot de passe</button><button class="r"
+onclick="tutDel('${t.id}')">Supprimer</button></td></tr>`).join('')}</table>
+</div>`:'<p><small>Aucun tuteur.</small></p>';
+async function tutM(){
+if(ROLE!=='admin')return;
+app.innerHTML='<p>Chargement…</p>';
+const r=await dbReal.from('tutors').select('*').order('nom');
+if(r.error)return app.innerHTML=`<button class="g" onclick="tutHome()">←
+Retour</button><div class="card">Erreur : ${esc(r.error.message)}<br><small>Table
+« tutors » créée ? (SQL)</small></div>`;
+S.tl=r.data;const L=S.lastT,used=new Set(S.tl.map(t=>t.login_id));let l;
+do{l='T'+(1000+Math.floor(Math.random()*9000))}while(used.has(l));
+app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Gérer
+les tuteurs</h2>
+${L?`<div class="card"><b>Identifiants à transmettre à ${esc(L.prenom)}
+${esc(L.nom)}</b><div class="id">Identifiant : <b>${esc(L.l)}</b><br>Mot de passe
+: <b>${esc(L.p)}</b></div><button class="g"
+onclick="navigator.clipboard&&navigator.clipboard.writeText('Identifiant :
+${esc(L.l)} / Mot de passe :
+${esc(L.p)}').then(()=>toast('Copié'))">Copier</button><button class="g"
+onclick="S.lastT=null;tutM()">Fermer</button></div>`:''}
+<div class="card"><h3>Ajouter un tuteur</h3><div class="row"><input type="text"
+id="tn" placeholder="Nom"><input type="text" id="tpn" placeholder="Prénom"></div>
+<div class="row"><div><small>Identifiant</small><input type="text" id="tl"
+value="${l}"></div><div><small>Mot de passe</small><input type="text" id="tw"
+value="${gen()}"></div></div>
+<button onclick="tutAdd()">Créer le profil</button></div>
+<details class="card"><summary><b> Importer des tuteurs (tableau)</b>
+</summary><small>Colonnes dans cet ordre : identifiant · mot de passe · nom ·
+prénom.</small>${sepUI('t')}<textarea class="code" id="tt" spellcheck="false">
+</textarea><button onclick="tutImp()">Importer</button></details>
+<div class="card"><h3>Tuteurs (${S.tl.length})</h3>${tList(S.tl)}</div>`;
+}
+async function tutAdd(){
+const
+g=k=>document.getElementById(k).value.trim(),nom=g('tn'),prenom=g('tpn'),l=g('tl'
+),p=g('tw');
+if(!nom||!prenom||!l||!p)return alert('Tous les champs sont obligatoires');
+if(l==='admin'||S.tl.some(t=>t.login_id===l))return alert('Identifiant déjà
+pris');
+const{error}=await dbReal.from('tutors').insert({nom,prenom,login_id:l,pwd:p});
+if(error)return alert(error.message);
+S.lastT={nom,prenom,l,p};tutM();
+}
+async function tutImp(){
+const sp=sepGet('t'),t=document.getElementById('tt').value.replace(/\r/g,'');
+const
+rs=sp.row==='nl'?'\n':sp.row==='semi'?';':sp.rc,ds=sp.td==='tab'?'\t':sp.td==='co
+mma'?',':sp.dc;
+if(!rs||!ds)return alert('Écris le séparateur personnalisé');
+const used=new Set(S.tl.map(x=>x.login_id)),rows=[];
+t.split(rs).map(x=>x.trim()).filter(Boolean).forEach(r=>{const
+c=r.split(ds).map(x=>x.trim());
+if(c.length<4||!c[0]||!c[1]||!c[2]||!c[3]||c[0]==='admin'||used.has(c[0]))return;
+used.add(c[0]);rows.push({login_id:c[0],pwd:c[1],nom:c[2],prenom:c[3]})});
+if(!rows.length)return alert('Aucun tuteur valide (ordre : identifiant, mot de
+passe, nom, prénom).');
+const{error}=await dbReal.from('tutors').insert(rows);if(error)return
+alert(error.message);
+toast(' '+rows.length+' tuteur(s) importé(s)');tutM();
+}
+async function tutEdit(id){
+const t=S.tl.find(x=>x.id===id),n=prompt('Nom',t.nom);if(n===null)return;
+const p=prompt('Prénom',t.prenom);if(p===null)return;
+const l=prompt('Identifiant',t.login_id);if(l===null)return;
+if(!n.trim()||!p.trim()||!l.trim()||l.trim()==='admin'||S.tl.some(x=>x.id!==id&&x
+.login_id===l.trim()))return alert('Valeurs invalides ou identifiant déjà pris');
+const{error}=await
+dbReal.from('tutors').update({nom:n.trim(),prenom:p.trim(),login_id:l.trim()}).eq
+('id',id);
+if(error)return alert(error.message);tutM();
+}
+async function tutPw(id){
+const t=S.tl.find(x=>x.id===id),r=prompt('Nouveau mot de passe pour
+'+t.prenom+' '+t.nom+' (vide = généré)');if(r===null)return;
+const p=r.trim()||gen(),{error}=await
+dbReal.from('tutors').update({pwd:p}).eq('id',id);
+if(error)return alert(error.message);S.lastT=
+{nom:t.nom,prenom:t.prenom,l:t.login_id,p};tutM();
+}
+async function tutDel(id){
+const t=S.tl.find(x=>x.id===id);if(!confirm('Supprimer '+t.prenom+' '+t.nom+'
+?'))return;
+const{error}=await dbReal.from('tutors').delete().eq('id',id);if(error)return
+alert(error.message);tutM();
+}
+/* ====== Messages d'encouragement (fin de QCM / flashcards) ====== */
+const DEF_ENC=[' Courage, tu es sur la bonne voie !',' comme ça !',' Chaque exercice te rapproche de l\'objectif.',' paie : ne lâche rien !',' Tawakkal puis travail : tu avances bien.',' Bien joué, continue
+La régularité
+Une
+question de plus, un pas de plus !'];
+const encMsg=()=>{const l=(S.enc&&S.enc.length)?S.enc:DEF_ENC;return `<p
+class="id" style="text-align:center;font-
+size:19px">${esc(l[Math.floor(Math.random()*l.length)])}</p>`};
+async function encAdm(){
+if(ROLE!=='admin')return;
+const r=await
+dbReal.from('encour').select('*').order('created_at'),back='<button class="g"
+onclick="tutHome()">← Retour</button>';
+if(r.error)return app.innerHTML=back+`<div class="card">Erreur :
+${esc(r.error.message)}<br><small>Table « encour » créée ? (SQL)</small></div>`;
+S.el=r.data;
+app.innerHTML=back+`<h2> Messages d'encouragement</h2><small>Un message au
+hasard s'affiche aux P1 à la fin d'un QCM et d'un paquet de
+flashcards.${S.el.length?'':' Aucun message enregistré : les messages par défaut
+sont utilisés.'}</small>
+<div class="card"><textarea id="en" placeholder="Nouveau message (ex :
+Courage, tu es sur la bonne voie !)"></textarea><button
+onclick="encAdd()">Ajouter</button>${S.el.length?'':'<button class="g"
+onclick="encDef()">Charger les messages par défaut pour les modifier</button>'}
+</div>`+
+S.el.map((m,i)=>`<div class="card"><textarea id="em${i}">${esc(m.txt)}
+</textarea><button onclick="encSave(${i})">Enregistrer</button><button class="r"
+onclick="encDel(${i})">Supprimer</button></div>`).join('');
+}
+async function encAdd(){const
+t=document.getElementById('en').value.trim();if(!t)return;const{error}=await
+dbReal.from('encour').insert({txt:t});if(error)return
+alert(error.message);encAdm()}
+async function encDef(){const{error}=await
+dbReal.from('encour').insert(DEF_ENC.map(txt=>({txt})));if(error)return
+alert(error.message);encAdm()}
+async function encSave(i){const
+t=document.getElementById('em'+i).value.trim();if(!t)return alert('Message
+vide');const{error}=await
+dbReal.from('encour').update({txt:t}).eq('id',S.el[i].id);if(error)return
+alert(error.message);toast(' Enregistré')}
+async function encDel(i){if(!confirm('Supprimer ce message
+?'))return;const{error}=await
+dbReal.from('encour').delete().eq('id',S.el[i].id);if(error)return
+alert(error.message);encAdm()}
 /* ====== V4 : espace QCM, brouillons, récap, flashcards ====== */
 function qcmHome(){
   E=null;setMe();
@@ -1162,7 +1438,7 @@ function renderRes(){
   const res=S.res,n20=note20(S.score,S.qs.length);
   const ko=res.filter(r=>r.s===0),mid=res.filter(r=>r.s>0&&r.s<1),ok=res.filter(r=>r.s>=1);
   const sect=(t,l,c)=>l.length?`<h3 style="color:${c};margin-top:26px">${t} <small>(${l.length})</small></h3>`+l.map(qDet).join(''):'';
-  app.innerHTML=`<div class="card"><h2>Résultat</h2><div class="note">${n20.toFixed(1)} / 20</div><p class="sub">${S.score.toFixed(1)} point${S.score>1?'s':''} sur ${S.qs.length} question${S.qs.length>1?'s':''}</p>${S.msg}
+  app.innerHTML=`<div class="card"><h2>Résultat</h2><div class="note">${n20.toFixed(1)} / 20</div><p class="sub">${S.score.toFixed(1)} point${S.score>1?'s':''} sur ${S.qs.length} question${S.qs.length>1?'s':''}</p>${S.msg}${encMsg()}
   ${S.s.show_ranking===false?'':`<button onclick="ranking('${S.s.id}')">Classement</button>`}<button class="n" onclick="errs()">Mes erreurs</button><button class="g" onclick="home()">Accueil</button></div>
   <h2>Récapitulatif des questions</h2><p class="sub">Clique sur une question pour dérouler la correction. Tu peux aussi l'enregistrer depuis là.</p>`+
   sect('✘ Non maîtrisées',ko,'var(--ko)')+sect('◐ En cours de maîtrise',mid,'#d98a14')+sect('✔ Maîtrisées',ok,'var(--ok)');
@@ -1302,7 +1578,7 @@ function fcSavId(id){
 function fcDone(){
   const D=S.fd,ok=D.cards.filter(c=>D.res[c.id]===1),ko=D.cards.filter(c=>D.res[c.id]===0);D.ko=ko;
   const lst=(t,l,col)=>l.length?`<h3 style="color:${col};margin-top:24px">${t} <small>(${l.length})</small></h3>`+l.map(c=>`<details class="card"><summary>${esc(c.front)||'🖼️ (image)'}</summary>${fcImg(c.front_img)}<p>${esc(c.back)}</p>${fcImg(c.back_img)}<small>${esc(c.matiere)} › ${esc(c.chapitre)}</small><br><button class="g" id="fv${c.id}" onclick="fcSavId('${c.id}')">${getFS().includes(c.id)?'★ Enregistrée':'☆ Enregistrer'}</button></details>`).join(''):'';
-  app.innerHTML=`<div class="card"><h2>Paquet terminé 🎉</h2><p>✔ ${ok.length} acquise${ok.length>1?'s':''} · ✘ ${ko.length} pas acquise${ko.length>1?'s':''}</p>
+  app.innerHTML=`<div class="card"><h2>Paquet terminé 🎉</h2>${encMsg()}.<p>✔ ${ok.length} acquise${ok.length>1?'s':''} · ✘ ${ko.length} pas acquise${ko.length>1?'s':''}</p>
   <button onclick="fcStart(S.fd.all)">Tout refaire (${D.all.length})</button>${ko.length?`<button class="n" onclick="fcStart(S.fd.ko,S.fd.all)">Refaire les pas acquises (${ko.length})</button>`:''}<button class="g" onclick="fcHome()">Retour aux chapitres</button></div>`+
   lst('✘ Pas acquises',ko,'var(--ko)')+lst('✔ Acquises',ok,'var(--ok)');
 }
