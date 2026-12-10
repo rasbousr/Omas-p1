@@ -98,7 +98,7 @@ textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height
 /* ====== À MODIFIER ====== */
 const SUPABASE_URL="https://oqsuhwhrsjcvufbnfqqq.supabase.co";
 const SUPABASE_KEY="sb_publishable_l1s8qJNQAGCgr62mbCbwIg_6lJ8kfFz";
-const CODE_TUTEUR="OMASPACES93!";
+const CODE_ADMIN="OMASPACES93!"; // connexion admin : identifiant « admin » + ce code
 const FILIERES=['Médecine','Pharmacie','Odontologie','Maïeutique','Kinésithérapie','Autre'];
 /* ======================== */
 /* SQL à exécuter une fois dans Supabase (SQL editor) :
@@ -155,7 +155,27 @@ create table if not exists presence(anon_id text primary key, nom text, prenom t
 alter table presence enable row level security;
 create policy "presence_all" on presence for all using (true) with check (true);
 */
-const db=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+const dbReal=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let ROLE=null,TUT=null;try{ROLE=localStorage.getItem('omas_role');TUT=JSON.parse(localStorage.getItem('omas_tutor'))}catch(e){}
+const WT=['sessions','exams','flashcards'];
+const addIds=v=>Array.isArray(v)?v.map(x=>({id:crypto.randomUUID(),...x})):{id:crypto.randomUUID(),...v};
+function rec(t,op,args){
+  const calls=[[op,args]],o={};
+  o.eq=(...a)=>{calls.push(['eq',a]);return o};
+  o.select=()=>o;
+  o.then=(ok,ko)=>{
+    const f=[].concat(args[0]||{})[0]||{};
+    const e=calls.find(c=>c[0]==='eq'&&c[1][0]==='id'),sid=e&&e[1][1];
+    const ex=(S.exams||[]).find(x=>x.id===sid),sn=id=>((S.sessions||[]).find(x=>x.id===id)||{}).title;
+    const label=String(f.title||f.front||f.matiere||(f.folders?'Dossiers / ordre':'')||sn(sid)||sn(f.session_id)||(ex&&sn(ex.session_id))||'').slice(0,120);
+    return dbReal.from('pending').insert({table_name:t,op,calls,tutor_id:TUT&&TUT.id,tutor:TUT?TUT.prenom+' '+TUT.nom:'?',label}).then(r=>{
+      if(r.error)return{data:null,error:r.error};
+      toast('⏳ Envoyé à l\'admin pour validation');
+      return{data:op==='insert'?[].concat(args[0]):[{id:sid||'pending'}],error:null}}).then(ok,ko)};
+  return o;
+}
+const db={from:t=>{const r=dbReal.from(t);if(ROLE!=='tut'||!WT.includes(t))return r;
+  return{select:(...a)=>r.select(...a),insert:v=>rec(t,'insert',[addIds(v)]),update:(...a)=>rec(t,'update',a),delete:()=>rec(t,'delete',[])}}};
 const app=document.getElementById('app');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
@@ -600,7 +620,7 @@ async function saveStu(id){
   }
   toast('✅ Profil enregistré');await refreshStu();stuProfile(id);
 }
-/* ---- Statistiques d'activité (réservées au tuteur) ---- */
+/* ---- Statistiques d'activité (réservées a l'admin moi hehehhee) ---- */
 function actHTML(rows){
   if(!rows.length)return '<p>Aucune épreuve passée pour le moment.</p>';
   const tt=id=>{const s=(S.sessions||[]).find(x=>x.id===id);return s?s.title:'(épreuve supprimée)'};
@@ -909,8 +929,7 @@ const DUAS=[
 {ar:"حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ",tr:"Hasbuna Llâhu wa ni'ma l-wakîl",fr:"« Allah nous suffit, et quel excellent garant. »",src:"Coran (3:173) et al-Bukhârî (n° 4563), d'après Ibn 'Abbâs"},
 {ar:"رَبَّنَا آتِنَا مِنْ لَدُنْكَ رَحْمَةً وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا",tr:"Rabbanâ âtinâ min ladunka rahmatan wa hayyi' lanâ min amrinâ rashadâ",fr:"« Seigneur, accorde-nous une miséricorde de Ta part et prépare-nous la droiture dans notre affaire. »",src:"Coran, sourate al-Kahf (18:10)"},
 {ar:"أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",tr:"Astaghfiru Llâha wa atûbu ilayh",fr:"« Je demande pardon à Allah et je me repens à Lui. »",src:"Coran, sourate Nûh (71:10-12) ; al-Bukhârî (n° 6307), d'après Abû Hurayra"},
-{ar:"اللَّهُمَّ إِنِّي أَسْتَخِيرُكَ بِعِلْمِكَ، وَأَسْتَقْدِرُكَ بِقُدْرَتِكَ، وَأَسْأَلُكَ مِنْ فَضْلِكَ الْعَظِيمِ، فَإِنَّكَ تَقْدِرُ وَلَا أَقْدِرُ، وَتَعْلَمُ وَلَا أَعْلَمُ، وَأَنْتَ عَلَّامُ الْغُيُوبِ، اللَّهُمَّ إِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ خَيْرٌ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي، فَاقْدُرْهُ لِي وَيَسِّرْهُ لِي ثُمَّ بَارِكْ لِي فِيهِ، وَإِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ شَرٌّ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي، فَاصْرِفْهُ عَنِّي وَاصْرِفْنِي عَنْهُ، وَاقْدُرْ لِيَ الْخَيْرَ حَيْثُ كَانَ ثُمَّ أَرْضِنِي بِهِ",tr:"L'istikhâra",fr:"« Ô Allah, je Te consulte par Ta science, je Te demande la capacité par Ta puissance et je Te demande de Ta grâce immense. Tu es capable et je ne le suis pas, Tu sais et je ne sais pas, et Tu es le Connaisseur de l'invisible. Ô Allah, si Tu sais que cette affaire est un bien pour moi dans ma religion, ma vie et son issue, décrète-la pour moi, facilite-la-moi puis bénis-la. Et si Tu sais qu'elle est un mal pour moi, écarte-la de moi et écarte-moi d'elle, décrète pour moi le bien où qu'il soit, puis rends-moi satisfait. »",src:"al-Bukhârî (n° 1162), d'après Jâbir"}
-];
+
 const duaInner=()=>{const d=DUAS[S.duaI];return `<h3>🤲 N'oublie pas ta dou'a</h3><p dir="rtl" style="font-size:24px;line-height:2.1;text-align:right">${esc(d.ar)}</p><p><i>${esc(d.tr)}</i></p><p>${esc(d.fr)}</p><small>${esc(d.src)}</small><br><button class="g" onclick="newDua()">Une autre dou'a</button>`};
 function newDua(){let k;do{k=Math.floor(Math.random()*DUAS.length)}while(k===S.duaI);S.duaI=k;document.getElementById('dua').innerHTML=duaInner()}
 
