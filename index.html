@@ -496,15 +496,37 @@ document.addEventListener('keydown',e=>{
     t.setRangeText('  ',p,t.selectionEnd,'end');t.dispatchEvent(new Event('input',{bubbles:true}));
   }
 });
-
 async function tuteur(){
-  if(!S.tut&&LS.g('omas_tut')!=='1'){
-    const c=prompt('Code tuteur');if(c!==CODE_TUTEUR)return;
-    LS.s('omas_tut','1');
-  }
-  S.tut=true;if(!S.sessions)await load();tutHome();
+if(!ROLE)return tutLogin();
+S.tut=true;if(!S.sessions)await load();tutHome();
 }
-function logout(){LS.d('omas_tut');S.tut=false;goHome()}
+function tutLogin(){
+app.innerHTML=`<div class="card login"><h2>Espace tuteur / admin</h2>
+<input type="text" id="ta" placeholder="Identifiant (« admin » ou ton
+identifiant tuteur)">
+<input type="password" id="tp" placeholder="Mot de passe"
+onkeydown="if(event.key==='Enter')doTut()">
+<button onclick="doTut()">Se connecter</button><button class="g"
+onclick="goHome()">Retour</button><p id="terr" style="color:var(--ko)"></p>
+</div>`;
+}
+async function doTut(){
+const
+a=document.getElementById('ta').value.trim(),p=document.getElementById('tp').valu
+e,er=document.getElementById('terr');
+if(a==='admin'&&p===CODE_ADMIN){ROLE='admin';TUT=null}
+else{
+const{data,error}=await db.from('tutors').select('*').eq('login_id',a);
+if(error)return er.textContent='Erreur : '+error.message;
+if(!data.length||data[0].pwd!==p)return er.textContent='Identifiant ou mot de
+passe incorrect.';
+ROLE='tut';TUT=data[0];
+}
+LS.s('omas_role',ROLE);LS.s('omas_tutor',JSON.stringify(TUT));
+S.tut=true;if(!S.sessions)await load();tutHome();
+}
+function logout()
+{LS.d('omas_role');LS.d('omas_tutor');ROLE=null;TUT=null;S.tut=false;goHome()}
 /* ---- Gérer les élèves ---- */
 const lg=s=>s.login_id||s.anon_id;
 async function refreshStu(){
@@ -513,7 +535,7 @@ async function refreshStu(){
   if(!r.error)S.stu=r.data;
   return r.error;
 }
-async function elv(){
+async function elv(){if(ROLE!=='admin')return;
   app.innerHTML='<p>Chargement…</p>';
   const error=await refreshStu();
   if(error)return app.innerHTML='<button class="g" onclick="tutHome()">← Retour</button><div class="card">Erreur : '+esc(error.message)+'<br><small>Vérifie que la table « students » a bien été créée (SQL en haut du fichier).</small></div>';
@@ -1023,18 +1045,27 @@ async function viewCorr(id){
 }
 
 /* ====== Espace tuteur en bulles ====== */
-function tutHome(){
-  if(E){clearTimeout(dt);wD()}E=null;clearInterval(S.lv);
-  app.innerHTML=`<h2>Espace tuteur</h2><div class="tiles">
-  <div class="tile" onclick="elv()"><b>👥 Gérer les élèves</b><small>Profils, import, suivi</small></div>
-  <div class="tile" onclick="qcms()"><b>📚 Gérer les QCM</b><small>Modifier, ranger, supprimer</small></div>
-  <div class="tile" onclick="edit(null)"><b>✏️ Créer un QCM</b><small>Nouvelle épreuve</small></div>
-  <div class="tile" onclick="exm()"><b>🗓 Examens à venir</b><small>Horaires, suivi en direct</small></div>
-  <div class="tile" onclick="fcAdmin()"><b>🃏 Flashcards</b><small>Importer, créer, modifier</small></div>
-  <div class="tile" onclick="fm()"><b>📁 Dossiers</b><small>QCM supp et Colle</small></div>
-  <div class="tile" onclick="stats()"><b>📊 Vue d'ensemble</b><small>Connectés, utilisation, heures</small></div></div>
-  <button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>`;
-}
+async function tutHome(){
+if(E){clearTimeout(dt);wD()}E=null;clearInterval(S.lv);
+const A=ROLE==='admin';let np=0;
+if(A){const r=await dbReal.from('pending').select('id',
+{count:'exact',head:true});np=r.count||0}
+const T=(f,t,s)=>`<div class="tile" onclick="${f}"><b>${t}</b><small>${s}
+</small></div>`;
+app.innerHTML=`<h2>${A?'Espace admin':'Espace tuteur'}</h2>${A?'':'<p
+class="sub">Tes modifications doivent être validées par un admin pour être
+effectives.</p>'}<div class="tiles">`+
+(A?T('pend()',' Validations',np+' en attente')+T('tutM()',' Gérer les
+tuteurs','Profils, import')+T('elv()',' Gérer les élèves','Profils, import,
+suivi'):'')+
+T('qcms()',' Gérer les QCM','Modifier, ranger, supprimer')+T('edit(null)','
+Créer un QCM','Nouvelle épreuve')+T('exm()',' Examens à venir','Horaires, suivi
+en direct')+T('fcAdmin()',' Flashcards','Importer, créer,
+modifier')+T('fm()',' Dossiers','QCM supp et Colle')+
+(A?T('stats()',' Vue d\'ensemble','Connectés, utilisation,
+heures')+T('encAdm()',' Messages P1','Encouragements de fin d\'exo'):'')+
+`</div><button class="g" onclick="goHome()">Retour</button><button class="r"
+onclick="logout()">Se déconnecter</button>`;
 async function delSess(id){
   const s=S.sessions.find(x=>x.id===id);
   if(!confirm('Supprimer définitivement « '+s.title+' » ?'))return;
@@ -1432,7 +1463,7 @@ async function reorder(id,v){
 function logAct(kind,ref){if(!ME)return;db.from('activity').insert({anon_id:ME.anon,nom:ME.nom,prenom:ME.prenom,kind,ref:String(ref||'')}).then(()=>{})}
 function ping(){if(!ME||document.hidden)return;db.from('presence').upsert({anon_id:ME.anon,nom:ME.nom,prenom:ME.prenom,last_seen:new Date().toISOString()}).then(()=>{})}
 setInterval(ping,60000);
-async function stats(){
+async function stats(){if(ROLE!=='admin')return;
   app.innerHTML='<p>Chargement…</p>';
   const since=new Date(Date.now()-30*864e5).toISOString();
   const[a,p]=await Promise.all([db.from('activity').select('*').gte('created_at',since).order('created_at',{ascending:false}).limit(5000),db.from('presence').select('*').order('last_seen',{ascending:false})]);
