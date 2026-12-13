@@ -584,7 +584,7 @@ async function refreshStu(){
   if(!r.error)S.stu=r.data;
   return r.error;
 }
-async function elv(){if(ROLE!=='admin')return;
+async function elv(){if(!hasB('elv'))return;
   app.innerHTML='<p>Chargement…</p>';
   const error=await refreshStu();
   if(error)return app.innerHTML='<button class="g" onclick="tutHome()">← Retour</button><div class="card">Erreur : '+esc(error.message)+'<br><small>Vérifie que la table « students » a bien été créée (SQL en haut du fichier).</small></div>';
@@ -1154,7 +1154,7 @@ async function viewCorr(id){
 
 /* ====== Espace tuteur en bulles ====== */
 async function migImg(){
-  if(ROLE!=='admin')return;
+  if(!hasB('mig'))return;
   const p=await dbReal.from('pending').select('id',{count:'exact',head:true});
   if(p.count)return alert('Valide ou refuse d\'abord les modifications en attente ('+p.count+').');
   if(!confirm('Déplacer les images vers le stockage Supabase ?\n\nLe SQL (sauvegarde + stockage) doit avoir été exécuté.\nNe ferme pas la page et ne modifie aucun QCM pendant l\'opération.'))return;
@@ -1189,19 +1189,17 @@ async function migImg(){
   }catch(e){say('❌ Arrêt après '+n+' image(s) : '+(e.message||e)+'. Tu peux relancer sans risque.')}
   app.querySelector('.card').insertAdjacentHTML('beforeend','<button onclick="tutHome()">← Retour</button>');
 }
-const BUL=[['qcms','qcms()','📚 Gérer les QCM','Modifier, ranger, supprimer'],['edit','edit(null)','✏️ Créer un QCM','Nouvelle épreuve'],['pdf','pdfList()','📄 Corrigé en PDF','Sujet + correction, images incluses'],['exm','exm()','🗓 Examens à venir','Horaires, suivi en direct'],['fc','fcAdmin()','🃏 Flashcards','Importer, créer, modifier'],['fm','fm()','📁 Dossiers','QCM supp et Colle']];
-const hasB=k=>ROLE==='admin'||!TUT||!Array.isArray(TUT.bulles)||TUT.bulles.includes(k);
+const BUL=[['pend','pend()','✅ Validations','En attente'],['tutM','tutM()','🧑‍🏫 Gérer les tuteurs','Profils, accès, suivi'],['elv','elv()','👥 Gérer les élèves','Profils, import, suivi'],['qcms','qcms()','📚 Gérer les QCM','Modifier, ranger, supprimer'],['edit','edit(null)','✏️ Créer un QCM','Nouvelle épreuve'],['pdf','pdfList()','📄 Corrigé en PDF','Sujet + correction, images incluses'],['exm','exm()','🗓 Examens à venir','Horaires, suivi en direct'],['fc','fcAdmin()','🃏 Flashcards','Importer, créer, modifier'],['fm','fm()','📁 Dossiers','QCM supp et Colle'],['stats','stats()','📊 Vue d\'ensemble','Connectés, utilisation, heures'],['enc','encAdm()','💬 Messages P1','Encouragements de fin d\'exo'],['mig','migImg()','⚡ Alléger les images','Pour accélérer le site']];
+const BASE=['qcms','edit','pdf','exm','fc','fm'];
+const hasB=k=>ROLE==='admin'||(ROLE==='tut'&&!!TUT&&(Array.isArray(TUT.bulles)?TUT.bulles:BASE).includes(k));
 async function tutHome(){
   if(E){clearTimeout(dt);wD()}E=null;clearInterval(S.lv);
   if(ROLE==='tut'&&TUT){try{const r=await dbReal.from('tutors').select('*').eq('id',TUT.id);if(r.data){if(!r.data.length)return logout();TUT=r.data[0];LS.s('omas_tutor',JSON.stringify(TUT))}}catch(e){}}
   const A=ROLE==='admin';let np=0;
-  if(A){const r=await dbReal.from('pending').select('id',{count:'exact',head:true});np=r.count||0}
+  if(hasB('pend')){const r=await dbReal.from('pending').select('id',{count:'exact',head:true});np=r.count||0}
   const T=(f,t,s)=>`<div class="tile" onclick="${f}"><b>${t}</b><small>${s}</small></div>`;
-  const mine=BUL.filter(b=>hasB(b[0])).map(b=>T(b[1],b[2],b[3])).join('');
-  app.innerHTML=`<h2>${A?'Espace admin':'Espace tuteur'}</h2>${A?'':'<p class="sub">Tes modifications doivent être validées par un admin pour être effectives.</p>'}<div class="tiles">`+
-  (A?T('pend()','✅ Validations',np+' en attente')+T('tutM()','🧑‍🏫 Gérer les tuteurs','Profils, accès, suivi')+T('elv()','👥 Gérer les élèves','Profils, import, suivi'):'')+mine+
-  (A?T('stats()','📊 Vue d\'ensemble','Connectés, utilisation, heures')+T('encAdm()','💬 Messages P1','Encouragements de fin d\'exo')+T('migImg()','⚡ Alléger les images','Pour accélérer le site'):'')+
-  `</div>${mine||A?'':'<div class="card">L\'admin ne t\'a pas encore donné accès à une bulle.</div>'}<button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>`;
+  const mine=BUL.filter(b=>hasB(b[0])).map(b=>T(b[1],b[2],b[0]==='pend'?np+' en attente':b[3])).join('');
+  app.innerHTML=`<h2>${A?'Espace admin':'Espace tuteur'}</h2>${A?'':'<p class="sub">Tes modifications doivent être validées par un admin pour être effectives.</p>'}<div class="tiles">${mine}</div>${mine||A?'':'<div class="card">L\'admin ne t\'a pas encore donné accès à une bulle.</div>'}<button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>`;
 }
 async function delSess(id){
   const s=S.sessions.find(x=>x.id===id);
@@ -1278,7 +1276,7 @@ async function live(id){
 /* ====== ADMIN : validations ====== */
 async function applyP(p){let q=dbReal.from(p.table_name);for(const [m,a] of p.calls)q=q[m](...a);const r=await q;if(r.error)throw r.error}
 async function pend(){
-  if(ROLE!=='admin')return;
+  if(!hasB('pend'))return;
   app.innerHTML='<p>Chargement…</p>';
   const r=await dbReal.from('pending').select('*').order('created_at');
   const back='<button class="g" onclick="tutHome()">← Retour</button>';
@@ -1302,11 +1300,11 @@ async function pendAll(){
 }
 
 /* ====== ADMIN : gérer les tuteurs ====== */
-const bulN=t=>Array.isArray(t.bulles)?t.bulles.length+'/'+BUL.length:'toutes';
+const bulN=t=>Array.isArray(t.bulles)?t.bulles.length+'/'+BUL.length:'défaut';
 const tList=l=>l.length?`<div style="overflow-x:auto"><table><tr><th>Identifiant</th><th>Mot de passe</th><th>Tuteur</th><th>Bulles</th><th></th></tr>${l.map(t=>`<tr><td><b>${esc(t.login_id)}</b></td><td>${esc(t.pwd)}</td><td>${esc(t.prenom)} ${esc(t.nom)}</td><td>${bulN(t)}</td><td style="white-space:nowrap"><button onclick="tutProfile('${t.id}')">Profil</button><button class="g" onclick="tutPw('${t.id}')">Nouveau mot de passe</button><button class="r" onclick="tutDel('${t.id}')">Supprimer</button></td></tr>`).join('')}</table></div>`:'<p><small>Aucun tuteur.</small></p>';
 function filtTut(v){const q=norm(v);document.getElementById('tl2').innerHTML=tList(S.tl.filter(t=>norm([t.nom,t.prenom,t.login_id].join(' ')).includes(q)))}
 async function tutM(){
-  if(ROLE!=='admin')return;
+  if(!hasB('tutM'))return;
   app.innerHTML='<p>Chargement…</p>';
   const r=await dbReal.from('tutors').select('*').order('nom');
   if(r.error)return app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><div class="card">Erreur : ${esc(r.error.message)}<br><small>Table « tutors » créée ? (SQL)</small></div>`;
@@ -1345,7 +1343,7 @@ async function tutProfile(id){
   app.innerHTML='<p>Chargement…</p>';
   const since=new Date(Date.now()-30*864e5).toISOString();
   const[a,p]=await Promise.all([dbReal.from('activity').select('created_at').eq('anon_id','tut:'+t.id).eq('kind','tlogin').gte('created_at',since).order('created_at',{ascending:false}),dbReal.from('pending').select('*').eq('tutor_id',t.id).order('created_at',{ascending:false})]);
-  const L=a.data||[],P=p.data||[],ac=Array.isArray(t.bulles)?t.bulles:BUL.map(b=>b[0]);
+  const L=a.data||[],P=p.data||[],ac=Array.isArray(t.bulles)?t.bulles:BASE;
   app.innerHTML=`<button class="g" onclick="tutM()">← Tuteurs</button><h2>${esc(t.prenom)} ${esc(t.nom)}</h2>
   <div class="card"><h3>Modifier le profil</h3><div class="row"><div><small>Nom</small><input type="text" id="tn2" value="${esc(t.nom)}"></div><div><small>Prénom</small><input type="text" id="tp2" value="${esc(t.prenom)}"></div></div>
   <div class="row"><div><small>Identifiant</small><input type="text" id="tl3" value="${esc(t.login_id)}"></div><div><small>Mot de passe</small><input type="text" id="tw2" value="${esc(t.pwd)}"></div></div>
@@ -1379,7 +1377,7 @@ async function tutDel(id){
 const DEF_ENC=['💪 Courage, tu es sur la bonne voie !','🔥 Bien joué, continue comme ça !','📚 Chaque exercice te rapproche de l\'objectif.','🌟 La régularité paie : ne lâche rien !','🤲 Tawakkal puis travail : tu avances bien.','🚀 Une question de plus, un pas de plus !'];
 const encMsg=()=>{const l=(S.enc&&S.enc.length)?S.enc:DEF_ENC;return `<p class="id" style="text-align:center;font-size:19px">${esc(l[Math.floor(Math.random()*l.length)])}</p>`};
 async function encAdm(){
-  if(ROLE!=='admin')return;
+  if(!hasB('enc'))return;
   const r=await dbReal.from('encour').select('*').order('created_at'),back='<button class="g" onclick="tutHome()">← Retour</button>';
   if(r.error)return app.innerHTML=back+`<div class="card">Erreur : ${esc(r.error.message)}<br><small>Table « encour » créée ? (SQL)</small></div>`;
   S.el=r.data;
@@ -1779,7 +1777,7 @@ async function reorder(id,v){
 function logAct(kind,ref){if(!ME)return;db.from('activity').insert({anon_id:ME.anon,nom:ME.nom,prenom:ME.prenom,kind,ref:String(ref||'')}).then(()=>{})}
 function ping(){if(!ME||document.hidden)return;db.from('presence').upsert({anon_id:ME.anon,nom:ME.nom,prenom:ME.prenom,last_seen:new Date().toISOString()}).then(()=>{})}
 setInterval(ping,60000);
-async function stats(){if(ROLE!=='admin')return;
+async function stats(){if(!hasB('stats'))return;
   app.innerHTML='<p>Chargement…</p>';
   const since=new Date(Date.now()-30*864e5).toISOString();
   const[a,p]=await Promise.all([db.from('activity').select('*').gte('created_at',since).order('created_at',{ascending:false}).limit(5000),db.from('presence').select('*').order('last_seen',{ascending:false})]);
