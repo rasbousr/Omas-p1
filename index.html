@@ -177,6 +177,11 @@ create policy "activity_all" on activity for all using (true) with check (true);
 create table if not exists presence(anon_id text primary key, nom text, prenom text, last_seen timestamptz default now());
 alter table presence enable row level security;
 create policy "presence_all" on presence for all using (true) with check (true);
+
+-- NOUVEAU (sauvegarde des réponses sur le serveur) : à exécuter une fois
+create table if not exists saves(anon_id text, k text, data jsonb, updated_at timestamptz default now(), primary key(anon_id,k));
+alter table saves enable row level security;
+create policy "saves_all" on saves for all using (true) with check (true);
 */
 const dbReal=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let ROLE=null,TUT=null;try{ROLE=localStorage.getItem('omas_role');TUT=JSON.parse(localStorage.getItem('omas_tutor'))}catch(e){}
@@ -242,21 +247,23 @@ function grade(q,a){
   return{d,s:bareme(d)};
 }
 
-async function load(){
-  const{data,error}=await db.from('sessions').select('*').order('created_at',{ascending:false});
-  if(!error){
-    S.sessions=data.filter(s=>s.type!=='_config');
-    const c=data.find(s=>s.type==='_config');
-    S.cfgId=c?c.id:null;
-    S.cfg=(c&&c.questions&&c.questions[0]&&c.questions[0].folders)||{};
+async function load(cache){
+  if(cache&&S.sessions&&Date.now()-(S.t||0)<60000)return null;
+  const[a,b,c,d]=await Promise.all([
+    db.from('sessions').select('*').order('created_at',{ascending:false}),
+    db.from('exams').select('*').order('opens_at'),
+    ME?db.from('attempts').select('id,session_id,score,total,created_at,mode:details->>mode,exam_id:details->>exam_id').eq('anon_id',ME.anon).order('created_at',{ascending:true}):Promise.resolve(null),
+    db.from('encour').select('*').order('created_at')]);
+  if(!a.error){
+    S.sessions=a.data.filter(s=>s.type!=='_config');
+    const cf=a.data.find(s=>s.type==='_config');
+    S.cfgId=cf?cf.id:null;S.cfg=(cf&&cf.questions&&cf.questions[0]&&cf.questions[0].folders)||{};
+    S.t=Date.now();
   }
-  const xr=await db.from('exams').select('*').order('opens_at');S.exams=xr.error?[]:xr.data;
-  const er=await db.from('encour').select('*').order('created_at');S.enc=er.error?[]:er.data.map(x=>x.txt);
-  if(ME){
-    const r=await db.from('attempts').select('id,session_id,score,total,created_at,mode:details->>mode,exam_id:details->>exam_id').eq('anon_id',ME.anon).order('created_at',{ascending:true});
-    S.my=r.error?[]:r.data;
-  }else S.my=[];
-  return error;
+  S.exams=b.error?[]:b.data;
+  S.my=(c&&!c.error)?c.data:[];
+  S.enc=d.error?[]:d.data.map(x=>x.txt);
+  return a.error;
 }
 const myRows=id=>(S.my||[]).filter(a=>a.session_id===id&&!(a.exam_id&&!corrOk(a.exam_id))).map(a=>({v:note20(a.score,a.total),d:a.created_at,mode:a.mode||'examen'}));
 
@@ -296,10 +303,10 @@ async function doLogin(){
 function logoutEleve(){LS.d('omas_me');ME=null;S.tut=false;login()}
 
 async function home(){
-  E=null;setMe();
+  E=null;setMe();LS.d('omas_cur_'+U());
   if(!ME&&!S.tut)return login();
   app.innerHTML='<p>Chargement…</p>';
-  const error=await load();
+  const error=await load(true);
   if(error){app.innerHTML='<div class="card">Erreur : '+esc(error.message)+'</div>';return}
   const nx=(S.exams||[]).filter(e=>!corrDone(e)).length;
   S.duaI=Math.floor(Math.random()*DUAS.length);
@@ -371,17 +378,16 @@ function startErr(f){
 
 /* ---- Passage d'une épreuve ---- */
 const sk=()=>'omas_'+U()+'_'+S.s.id+'_'+S.mode+(S.exam?'_x'+S.exam.id:'');
-function start(id,mode){
-  const _s=S.sessions.find(x=>x.id===id);if(_s)logAct('qcm',_s.title);
-  const s=S.sessions.find(x=>x.id===id);
+async function start(id,mode,auto){
+  const _s=S.sessions.find(x=>x.id===id);if(_s&&!auto)logAct('qcm',_s.title);
+  const s=_s;if(!s)return home();
   S={...S,exam:null,running:false,s,mode,qs:s.questions,sids:null,i:0,ans:[],valid:[],open:{},anon:ME?ME.anon:null,part:false};
+  LS.s('omas_cur_'+U(),JSON.stringify({t:'s',id,mode}));
   let sv=null;try{sv=JSON.parse(LS.g(sk()))}catch(e){}
-  if(sv){
-    if(confirm('Tu as une session enregistrée pour cette épreuve. La reprendre ?\n(Annuler = recommencer à zéro)')){
-      S.ans=sv.ans||[];S.valid=sv.valid||[];S.i=Math.min(sv.i||0,S.qs.length-1);
-      return show();
-    }else LS.d(sk());
-  }
+  if(!sv)sv=await srvLoad();
+  if(sv&&(auto||confirm('Tu as une session enregistrée pour cette épreuve. La reprendre ?\n(Annuler = recommencer à zéro)'))){
+    S.ans=sv.ans||[];S.valid=sv.valid||[];S.i=Math.min(sv.i||0,S.qs.length-1);
+  }else if(sv){LS.d(sk());srvDel()}
   show();
 }
 function saveQuit(){save();S.running=false;toast('💾 Épreuve enregistrée, tu pourras la reprendre');home()}
@@ -458,7 +464,16 @@ function show(){
   app.innerHTML=`<div class="lay"><aside>${nav()}</aside><section>${main}</section></div>`;
 }
 function tick(i,on){const a=S.ans[S.i]||[];if(S.qs[S.i].type==='qcs'){S.ans[S.i]=[i];save();return}S.ans[S.i]=on?[...new Set([...a,i])]:a.filter(x=>x!==i);save()}
-function save(){if(isErr()||S.part)return;LS.s(sk(),JSON.stringify({ans:S.ans,valid:S.valid,i:S.i,anon:S.anon}))}
+function save(){if(isErr()||S.part)return;LS.s(sk(),JSON.stringify({ans:S.ans,valid:S.valid,i:S.i,anon:S.anon}));srvSave()}
+let _sv;
+function srvSave(now){
+  if(!ME||isErr()||S.part||!S.s)return;
+  const k=sk(),d={ans:S.ans,valid:S.valid,i:S.i},go=()=>db.from('saves').upsert({anon_id:ME.anon,k,data:d,updated_at:new Date().toISOString()}).then(()=>{});
+  clearTimeout(_sv);now?go():_sv=setTimeout(go,4000);
+}
+async function srvLoad(){if(!ME)return null;try{const r=await db.from('saves').select('data').eq('anon_id',ME.anon).eq('k',sk());return r.data&&r.data[0]?r.data[0].data:null}catch(e){return null}}
+function srvDel(){clearTimeout(_sv);if(ME)db.from('saves').delete().eq('anon_id',ME.anon).eq('k',sk()).then(()=>{})}
+['visibilitychange','pagehide'].forEach(ev=>document.addEventListener(ev,()=>{if((ev==='pagehide'||document.hidden)&&ME&&app.querySelector('.lay')){save();srvSave(true)}}));
 function jump(i){S.i=i;save();show();window.scrollTo(0,0)}
 function validate(){
   S.valid[S.i]=true;save();
@@ -483,7 +498,7 @@ async function finish(silent){
     if(error){saved=false;S.msg='<p style="color:var(--ko)">Erreur d\'enregistrement : '+esc(error.message)+'</p>'}
     else{S.msg='<p>✅ Note enregistrée dans ton historique.</p>';(S.my=S.my||[]).push({session_id:S.s.id,score:S.score,total:S.qs.length,created_at:new Date().toISOString(),mode:S.mode,exam_id:S.exam?S.exam.id:null})}
   }
-  if(saved&&!isErr()&&!S.part)LS.d(sk());
+  if(saved&&!isErr()&&!S.part){LS.d(sk());srvDel();LS.d('omas_cur_'+U())}
   if(S.exam&&saved)await beat(true);
   if(silent)return;
   if(S.exam&&!corrDone(S.exam))return renderWait();
@@ -1076,8 +1091,8 @@ async function examsPage(){
     return `<div class="card"><b>${esc(s.title)}</b> <span class="tag">${esc(s.type)}</span><br><small>Ouverture : ${fmtDT(e.opens_at)} · Fin : ${fmtDT(en)} · Durée : ${e.duration_min+(e.extra_min||0)} min · ${s.questions.length} questions</small><br>${act}</div>`}).join('');
   app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>Examens à venir</h2>`+(cards||'<div class="card">Aucun examen programmé pour le moment.</div>');
 }
-async function startExam(id){
-  await load();
+async function startExam(id,skip){
+  if(!skip)await load();
   const ex=S.exams.find(x=>x.id===id),s=ex&&S.sessions.find(x=>x.id===ex.session_id);
   if(!ex||!s)return alert('Épreuve introuvable');
   if(Date.now()<new Date(ex.opens_at).getTime())return alert('Cet examen n\'est pas encore disponible.');
@@ -1085,7 +1100,9 @@ async function startExam(id){
   if((S.my||[]).some(a=>a.exam_id===id))return alert('Tu as déjà rendu cet examen.');
   S={...S,s,mode:'examen',exam:ex,running:true,qs:s.questions,sids:null,i:0,ans:[],valid:[],open:{},anon:ME.anon,part:false,hb:0};
   let sv=null;try{sv=JSON.parse(LS.g(sk()))}catch(e){}
+  if(!sv)sv=await srvLoad();
   if(sv){S.ans=sv.ans||[];S.valid=sv.valid||[];S.i=Math.min(sv.i||0,S.qs.length-1)}
+  LS.s('omas_cur_'+U(),JSON.stringify({t:'x',id}));
   beat();show();
 }
 async function beat(done){
@@ -1411,7 +1428,8 @@ const getFP=()=>{try{return JSON.parse(LS.g('omas_fcp_'+U())||'{}')}catch(e){ret
 const putFP=o=>LS.s('omas_fcp_'+U(),JSON.stringify(o));
 const getFS=()=>{try{return JSON.parse(LS.g('omas_fcs_'+U())||'[]')}catch(e){return[]}};
 const putFS=l=>LS.s('omas_fcs_'+U(),JSON.stringify(l));
-async function loadFC(){
+async function loadFC(cache){
+  if(cache&&S.fc&&!S.fcErr&&Date.now()-(S.tfc||0)<60000)return;
   let all=[],from=0,err=null;
   while(true){
     const{data,error}=await db.from('flashcards').select('*').order('pos').order('id').range(from,from+999);
@@ -1420,14 +1438,14 @@ async function loadFC(){
     if(data.length<1000)break;
     from+=1000;
   }
-  S.fc=err?[]:all;S.fcErr=err;
+  S.fc=err?[]:all;S.fcErr=err;S.tfc=Date.now();
 }
 const fcGroups=cards=>{const g={};cards.forEach(c=>((g[c.matiere]??={})[c.chapitre]??=[]).push(c));return g};
 const fcErrCard=back=>`<button class="g" onclick="${back}">← Retour</button><div class="card">Erreur : ${esc(S.fcErr)}<br><small>La table « flashcards » existe-t-elle ? Voir le SQL donné avec cette mise à jour.</small></div>`;
 
 /* Menu élève : flashcards rangées par dossier (matière), puis par chapitre */
 async function fcHome(){
-  app.innerHTML='<p>Chargement…</p>';await loadFC();
+  app.innerHTML='<p>Chargement…</p>';await loadFC(true);
   if(S.fcErr)return app.innerHTML=fcErrCard('home()');
   const P=getFP(),sv=getFS().filter(id=>S.fc.some(c=>c.id===id)),g=fcGroups(S.fc);
   S.fcg=[];const reg=l=>S.fcg.push(l)-1;
@@ -1738,5 +1756,17 @@ function calcInit(){
     if(!on)p.classList.remove('on');
   }).observe(app,{childList:true});
 }
-calcInit();if(ME){logAct('login');ping()}goHome();
+calcInit();if(ME){logAct('login');ping()}boot();
+async function boot(){
+  let c=null;try{c=JSON.parse(LS.g('omas_cur_'+U()))}catch(e){}
+  if(!ME||!c)return goHome();
+  app.innerHTML='<p>Reprise de ton épreuve…</p>';
+  await load();
+  if(c.t==='s'){if((S.sessions||[]).some(s=>s.id===c.id))return start(c.id,c.mode,true)}
+  else{
+    const ex=(S.exams||[]).find(e=>e.id===c.id);
+    if(ex&&!(S.my||[]).some(a=>a.exam_id===c.id))return Date.now()>=exEnd(ex)?examsPage():startExam(c.id,true);
+  }
+  LS.d('omas_cur_'+U());home();
+}
 </script></body></html>
