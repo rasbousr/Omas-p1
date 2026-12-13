@@ -90,6 +90,29 @@ textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height
 .ck button.mm{font-size:13px;background:var(--gb)}
 .ck button.op{background:var(--t);color:#fff}
 .ck button.eq{background:var(--n);color:#fff}
+/* corrigé PDF */
+.pd{background:#fff;color:#111;border-radius:14px;padding:28px;margin:16px 0;font-size:14px;line-height:1.5;box-shadow:var(--sh)}
+.pd h1{font-size:24px;margin:0 0 4px;color:#2D2A7B}
+.pd .ps{color:#555;font-size:13px;margin-bottom:18px;border-bottom:2px solid #4BA39E;padding-bottom:10px}
+.pd .pqh{margin:22px 0 8px;page-break-inside:avoid;break-inside:avoid}
+.pd .pqh b{font-size:16px;color:#2D2A7B}
+.pd .pm{display:inline-block;background:#4BA39E;color:#fff;border-radius:20px;padding:1px 10px;font-size:11px;margin-left:6px}
+.pd .pq{font-weight:600;white-space:pre-wrap;margin:6px 0}
+.pd .pi{border:1px solid #ccc;border-radius:8px;padding:8px 10px;margin:6px 0;page-break-inside:avoid;break-inside:avoid}
+.pd .pi.v{background:#e3f6ea;border-color:#2e9e5b}
+.pd .pi.f{background:#fdeeee;border-color:#d64545}
+.pd .pi.v .pt{color:#2e9e5b}.pd .pi.f .pt{color:#d64545}
+.pd img{max-width:100%;max-height:360px;display:block;margin:6px 0}
+.pd .pe{margin-top:6px;padding-top:6px;border-top:1px dashed #999;font-size:13px;white-space:pre-wrap}
+.pd .pa{background:#eef1ff;padding:6px 10px;border-radius:8px;margin:8px 0;white-space:pre-wrap;page-break-inside:avoid;break-inside:avoid}
+.pd .pl{height:70px;border-bottom:1px solid #999;margin:8px 0}
+@media print{
+header,.noprint,.calcb,#calc,.toast{display:none!important}
+body{background:#fff}
+main{max-width:none;padding:0}
+.pd{padding:0;margin:0;border-radius:0;box-shadow:none}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 </style></head><body>
 <header onclick="goHome()"><img src="logo.png" alt="" onerror="this.style.display='none'"><b>OMAS <span>USPN</span></b><span class="me" id="me"></span><button class="th" id="thm" onclick="event.stopPropagation();toggleTheme()" title="Mode sombre / clair">🌙</button></header>
 <main id="app"></main>
@@ -1098,7 +1121,7 @@ async function tutHome(){
   const T=(f,t,s)=>`<div class="tile" onclick="${f}"><b>${t}</b><small>${s}</small></div>`;
   app.innerHTML=`<h2>${A?'Espace admin':'Espace tuteur'}</h2>${A?'':'<p class="sub">Tes modifications doivent être validées par un admin pour être effectives.</p>'}<div class="tiles">`+
   (A?T('pend()','✅ Validations',np+' en attente')+T('tutM()','🧑‍🏫 Gérer les tuteurs','Profils, import')+T('elv()','👥 Gérer les élèves','Profils, import, suivi'):'')+
-  T('qcms()','📚 Gérer les QCM','Modifier, ranger, supprimer')+T('edit(null)','✏️ Créer un QCM','Nouvelle épreuve')+T('exm()','🗓 Examens à venir','Horaires, suivi en direct')+T('fcAdmin()','🃏 Flashcards','Importer, créer, modifier')+T('fm()','📁 Dossiers','QCM supp et Colle')+
+  T('qcms()','📚 Gérer les QCM','Modifier, ranger, supprimer')+T('edit(null)','✏️ Créer un QCM','Nouvelle épreuve')+T('pdfList()','📄 Corrigé en PDF','Sujet + correction, images incluses')+T('exm()','🗓 Examens à venir','Horaires, suivi en direct')+T('fcAdmin()','🃏 Flashcards','Importer, créer, modifier')+T('fm()','📁 Dossiers','QCM supp et Colle')+
   (A?T('stats()','📊 Vue d\'ensemble','Connectés, utilisation, heures')+T('encAdm()','💬 Messages P1','Encouragements de fin d\'exo'):'')+
   `</div><button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>`;
 }
@@ -1321,7 +1344,7 @@ function qcms(){
   const types=[...new Set([...TYPES,...all.map(s=>s.type)])];
   const tc=(s,i)=>`<div class="card"><b>${esc(s.title)}</b><br><small>${s.questions.length} questions · ${esc([...new Set(s.questions.map(q=>q.matiere).filter(Boolean))].join(', '))} · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>`+
     (FT.includes(s.type)?`<small>Dossier :</small><select onchange="mv('${s.id}',this.value)">${[...folders(s.type),'Autres'].map(f=>`<option ${f===fOf(s)?'selected':''}>${esc(f)}</option>`).join('')}</select>`:'')+
-    `<br><small>Position dans le dossier :</small> <input type="text" inputmode="numeric" style="width:80px" value="${i+1}" onchange="reorder('${s.id}',this.value)"><br><button class="n" onclick="edit('${s.id}')">Modifier</button><button class="r" onclick="delSess('${s.id}')">Supprimer</button></div>`;
+    `<br><small>Position dans le dossier :</small> <input type="text" inputmode="numeric" style="width:80px" value="${i+1}" onchange="reorder('${s.id}',this.value)"><br><button class="n" onclick="edit('${s.id}')">Modifier</button><button class="g" onclick="pdfView('${s.id}')">📄 PDF</button><button class="r" onclick="delSess('${s.id}')">Supprimer</button></div>`;
   const body=types.map(t=>{
     const l=all.filter(s=>s.type===t).sort(byTitle);let inner;
     if(FT.includes(t)){
@@ -1343,6 +1366,44 @@ function edit(id){
       answers:(q.answers||[]).join('\n'),explication:q.explication||''})):[newQ()]};
   if(id){let d=null;try{d=JSON.parse(LS.g(dk()))}catch(e){}if(d&&d.qs)E=d}
   ed();
+}
+
+/* ====== CORRIGÉ EN PDF (tuteur) : sujet + correction + images, mis en page puis enregistré en PDF ====== */
+function pdfList(){
+  E=null;
+  const all=[...(S.sessions||[])].sort(byTitle),types=[...new Set([...TYPES,...all.map(s=>s.type)])];
+  app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>📄 Corrigé en PDF</h2>
+  <p class="sub">Choisis un QCM : le sujet et sa correction (images comprises) sont mis en page, puis tu les enregistres en PDF.</p>`+
+  (all.length?types.map(t=>{const l=all.filter(s=>s.type===t);
+    return l.length?`<details class="card" open><summary><b>${esc(t)}</b> <small>${l.length} épreuve${l.length>1?'s':''}</small></summary>${l.map(s=>`<div class="it"><b>${esc(s.title)}</b> <small>${s.questions.length} questions${FT.includes(s.type)?' · '+esc(fOf(s)):''}</small><br><button onclick="pdfView('${s.id}')">📄 Générer le PDF</button></div>`).join('')}</details>`:''}).join(''):'<div class="card">Aucun QCM pour le moment.</div>');
+}
+function pdfView(id,o){
+  const s=(S.sessions||[]).find(x=>x.id===id);if(!s)return pdfList();
+  const O=S.pdfO=Object.assign({corr:true,expl:true,img:true},(S.pdfO&&S.pdfO.id===id)?S.pdfO:{},o||{},{id});
+  const L=i=>String.fromCharCode(65+i);
+  const im=u=>(O.img&&u)?`<img src="${esc(u)}">`:'';
+  const qh=s.questions.map((q,n)=>{
+    let b='';
+    if(q.type==='qroc'){
+      b=O.corr?`<div class="pa"><b>Réponse attendue :</b> ${esc((q.answers||[]).join(' / '))}</div>`:'<div class="pl"></div>';
+    }else{
+      const c=q.correct||[];
+      b=q.options.map((t,i)=>{
+        const ok=c.includes(i),e=(q.expls||[])[i],ei=(q.eimgs||[])[i];
+        const ex=(O.corr&&O.expl&&(e||(O.img&&ei)))?`<div class="pe">${esc(e||'')}${im(ei)}</div>`:'';
+        return `<div class="pi ${O.corr?(ok?'v':'f'):''}"><div><b>${L(i)}.</b> ${esc(t)}${O.corr?` <b class="pt">— ${ok?'VRAI':'FAUX'}</b>`:''}</div>${im((q.oimgs||[])[i])}${ex}</div>`}).join('');
+      if(O.corr)b+=`<div class="pa"><b>Bonne réponse : ${c.length?c.map(L).join(''):'aucun item vrai'}</b></div>`;
+    }
+    if(O.corr&&O.expl&&(q.explication||(O.img&&q.eimg)))b+=`<div class="pa">${esc(q.explication||'')}${im(q.eimg)}</div>`;
+    return `<div class="pqh"><b>Question ${n+1}</b>${q.matiere?`<span class="pm">${esc(q.matiere)}</span>`:''}<div class="pq">${esc(q.q)}</div>${im(q.img)}</div>${b}`}).join('');
+  const chk=(k,l)=>`<label style="margin-right:18px"><input type="checkbox" ${O[k]?'checked':''} onchange="pdfView('${id}',{${k}:this.checked})"> ${l}</label>`;
+  app.innerHTML=`<div class="noprint"><button class="g" onclick="pdfList()">← Choisir un autre QCM</button>
+  <div class="card"><h3>📄 ${esc(s.title)}</h3>
+  <div>${chk('corr','Afficher la correction (bonnes réponses)')}${chk('expl','Explications des items')}${chk('img','Images')}</div>
+  <button onclick="window.print()">🖨️ Enregistrer en PDF / Imprimer</button>
+  <p><small>Dans la fenêtre qui s'ouvre, choisis « Enregistrer au format PDF » (ordinateur) ou « Partager › Enregistrer dans Fichiers » (iPhone).</small></p></div></div>
+  <div class="pd"><h1>${esc(s.title)}</h1><div class="ps">${esc(s.type)}${FT.includes(s.type)?' · '+esc(fOf(s)):''} · ${s.questions.length} question${s.questions.length>1?'s':''} · ${O.corr?'Sujet et correction':'Sujet'}</div>${qh}</div>`;
+  window.scrollTo(0,0);
 }
 
 /* ====== FLASHCARDS ====== */
