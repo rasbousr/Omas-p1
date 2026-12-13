@@ -72,6 +72,7 @@ textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height
 .tile:hover{border-color:var(--t)}.tile b{display:block;font-size:21px;color:var(--h)}.tile small{display:block;margin-top:8px}
 .tile.err b{color:var(--ko)}
 .login{max-width:430px;margin:30px auto}
+.pw{position:relative}.pw input{padding-right:48px}.pw .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin:0;padding:6px 10px;background:transparent;color:var(--mut);font-size:18px}
 .note{font-size:40px;font-weight:700;color:var(--h);margin:4px 0}
 .sub{color:var(--mut);font-size:14px;margin-top:-6px}
 .id{background:var(--soft);border:1px dashed var(--t);border-radius:14px;padding:16px;margin:14px 0;font-size:17px}
@@ -189,6 +190,9 @@ values('images','images',true,2097152,'{image/jpeg,image/png,image/webp,image/gi
 on conflict (id) do nothing;
 drop policy if exists "images_upload" on storage.objects;
 create policy "images_upload" on storage.objects for insert to anon, authenticated with check (bucket_id='images');
+
+-- NOUVEAU (bulles accessibles par tuteur) : à exécuter une fois
+alter table tutors add column if not exists bulles jsonb;
 */
 const dbReal=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let ROLE=null,TUT=null;try{ROLE=localStorage.getItem('omas_role');TUT=JSON.parse(localStorage.getItem('omas_tutor'))}catch(e){}
@@ -227,6 +231,7 @@ function toggleTheme(){const t=document.documentElement.dataset.theme==='dark'?'
 applyTheme(document.documentElement.dataset.theme||'light');
 async function hp(a,p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('omas|'+a+'|'+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 const gen=()=>Array.from({length:6},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*31)]).join('');
+const pwF=(id,ph,ac,kd)=>`<div class="pw"><input type="password" id="${id}" placeholder="${ph}" autocomplete="${ac}" ${kd?`onkeydown="${kd}"`:''}><button type="button" class="eye" onclick="const i=document.getElementById('${id}');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'👁':'🙈'">👁</button></div>`;
 const note20=(s,t)=>t?s/t*20:0;
 const fmtD=d=>new Date(d).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
 
@@ -292,7 +297,7 @@ function login(){
   E=null;setMe();
   app.innerHTML=`<div class="card login"><h2>Connexion</h2><p class="sub">Entre ton numéro de connexion et ton mot de passe, donnés par tes tuteurs.</p>
   <input type="text" id="la" placeholder="Numéro de connexion" inputmode="numeric" autocomplete="username">
-  <input type="password" id="lp" placeholder="Mot de passe" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+  ${pwF('lp','Mot de passe','current-password',"if(event.key==='Enter')doLogin()")}
   <button onclick="doLogin()">Se connecter</button>
   <p id="lerr" style="color:var(--ko)"></p><hr style="border:0;border-top:1px solid var(--bd3)"><button class="g" onclick="tuteur()">Espace tuteur</button></div>`;
 }
@@ -550,8 +555,7 @@ function tutLogin(){
 app.innerHTML=`<div class="card login"><h2>Espace tuteur / admin</h2>
 <input type="text" id="ta" placeholder="Identifiant (« admin » ou ton
 identifiant tuteur)">
-<input type="password" id="tp" placeholder="Mot de passe"
-onkeydown="if(event.key==='Enter')doTut()">
+${pwF('tp','Mot de passe','current-password',"if(event.key==='Enter')doTut()")}
 <button onclick="doTut()">Se connecter</button><button class="g"
 onclick="goHome()">Retour</button><p id="terr" style="color:var(--ko)"></p>
 </div>`;
@@ -567,6 +571,7 @@ if(!data.length||data[0].pwd!==p)return er.textContent='Identifiant ou mot de pa
 ROLE='tut';TUT=data[0];
 }
 LS.s('omas_role',ROLE);LS.s('omas_tutor',JSON.stringify(TUT));
+if(ROLE==='tut')dbReal.from('activity').insert({anon_id:'tut:'+TUT.id,nom:TUT.nom,prenom:TUT.prenom,kind:'tlogin',ref:''}).then(()=>{});
 S.tut=true;if(!S.sessions)await load();tutHome();
 }
 function logout()
@@ -1184,16 +1189,19 @@ async function migImg(){
   }catch(e){say('❌ Arrêt après '+n+' image(s) : '+(e.message||e)+'. Tu peux relancer sans risque.')}
   app.querySelector('.card').insertAdjacentHTML('beforeend','<button onclick="tutHome()">← Retour</button>');
 }
+const BUL=[['qcms','qcms()','📚 Gérer les QCM','Modifier, ranger, supprimer'],['edit','edit(null)','✏️ Créer un QCM','Nouvelle épreuve'],['pdf','pdfList()','📄 Corrigé en PDF','Sujet + correction, images incluses'],['exm','exm()','🗓 Examens à venir','Horaires, suivi en direct'],['fc','fcAdmin()','🃏 Flashcards','Importer, créer, modifier'],['fm','fm()','📁 Dossiers','QCM supp et Colle']];
+const hasB=k=>ROLE==='admin'||!TUT||!Array.isArray(TUT.bulles)||TUT.bulles.includes(k);
 async function tutHome(){
   if(E){clearTimeout(dt);wD()}E=null;clearInterval(S.lv);
+  if(ROLE==='tut'&&TUT){try{const r=await dbReal.from('tutors').select('*').eq('id',TUT.id);if(r.data){if(!r.data.length)return logout();TUT=r.data[0];LS.s('omas_tutor',JSON.stringify(TUT))}}catch(e){}}
   const A=ROLE==='admin';let np=0;
   if(A){const r=await dbReal.from('pending').select('id',{count:'exact',head:true});np=r.count||0}
   const T=(f,t,s)=>`<div class="tile" onclick="${f}"><b>${t}</b><small>${s}</small></div>`;
+  const mine=BUL.filter(b=>hasB(b[0])).map(b=>T(b[1],b[2],b[3])).join('');
   app.innerHTML=`<h2>${A?'Espace admin':'Espace tuteur'}</h2>${A?'':'<p class="sub">Tes modifications doivent être validées par un admin pour être effectives.</p>'}<div class="tiles">`+
-  (A?T('pend()','✅ Validations',np+' en attente')+T('tutM()','🧑‍🏫 Gérer les tuteurs','Profils, import')+T('elv()','👥 Gérer les élèves','Profils, import, suivi'):'')+
-  T('qcms()','📚 Gérer les QCM','Modifier, ranger, supprimer')+T('edit(null)','✏️ Créer un QCM','Nouvelle épreuve')+T('pdfList()','📄 Corrigé en PDF','Sujet + correction, images incluses')+T('exm()','🗓 Examens à venir','Horaires, suivi en direct')+T('fcAdmin()','🃏 Flashcards','Importer, créer, modifier')+T('fm()','📁 Dossiers','QCM supp et Colle')+
+  (A?T('pend()','✅ Validations',np+' en attente')+T('tutM()','🧑‍🏫 Gérer les tuteurs','Profils, accès, suivi')+T('elv()','👥 Gérer les élèves','Profils, import, suivi'):'')+mine+
   (A?T('stats()','📊 Vue d\'ensemble','Connectés, utilisation, heures')+T('encAdm()','💬 Messages P1','Encouragements de fin d\'exo')+T('migImg()','⚡ Alléger les images','Pour accélérer le site'):'')+
-  `</div><button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>`;
+  `</div>${mine||A?'':'<div class="card">L\'admin ne t\'a pas encore donné accès à une bulle.</div>'}<button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>`;
 }
 async function delSess(id){
   const s=S.sessions.find(x=>x.id===id);
@@ -1294,7 +1302,9 @@ async function pendAll(){
 }
 
 /* ====== ADMIN : gérer les tuteurs ====== */
-const tList=l=>l.length?`<div style="overflow-x:auto"><table><tr><th>Identifiant</th><th>Mot de passe</th><th>Tuteur</th><th></th></tr>${l.map(t=>`<tr><td><b>${esc(t.login_id)}</b></td><td>${esc(t.pwd)}</td><td>${esc(t.prenom)} ${esc(t.nom)}</td><td style="white-space:nowrap"><button onclick="tutEdit('${t.id}')">Modifier</button><button class="g" onclick="tutPw('${t.id}')">Nouveau mot de passe</button><button class="r" onclick="tutDel('${t.id}')">Supprimer</button></td></tr>`).join('')}</table></div>`:'<p><small>Aucun tuteur.</small></p>';
+const bulN=t=>Array.isArray(t.bulles)?t.bulles.length+'/'+BUL.length:'toutes';
+const tList=l=>l.length?`<div style="overflow-x:auto"><table><tr><th>Identifiant</th><th>Mot de passe</th><th>Tuteur</th><th>Bulles</th><th></th></tr>${l.map(t=>`<tr><td><b>${esc(t.login_id)}</b></td><td>${esc(t.pwd)}</td><td>${esc(t.prenom)} ${esc(t.nom)}</td><td>${bulN(t)}</td><td style="white-space:nowrap"><button onclick="tutProfile('${t.id}')">Profil</button><button class="g" onclick="tutPw('${t.id}')">Nouveau mot de passe</button><button class="r" onclick="tutDel('${t.id}')">Supprimer</button></td></tr>`).join('')}</table></div>`:'<p><small>Aucun tuteur.</small></p>';
+function filtTut(v){const q=norm(v);document.getElementById('tl2').innerHTML=tList(S.tl.filter(t=>norm([t.nom,t.prenom,t.login_id].join(' ')).includes(q)))}
 async function tutM(){
   if(ROLE!=='admin')return;
   app.innerHTML='<p>Chargement…</p>';
@@ -1308,7 +1318,7 @@ async function tutM(){
   <div class="row"><div><small>Identifiant</small><input type="text" id="tl" value="${l}"></div><div><small>Mot de passe</small><input type="text" id="tw" value="${gen()}"></div></div>
   <button onclick="tutAdd()">Créer le profil</button></div>
   <details class="card"><summary><b>📥 Importer des tuteurs (tableau)</b></summary><small>Colonnes dans cet ordre : identifiant · mot de passe · nom · prénom.</small>${sepUI('t')}<textarea class="code" id="tt" spellcheck="false"></textarea><button onclick="tutImp()">Importer</button></details>
-  <div class="card"><h3>Tuteurs (${S.tl.length})</h3>${tList(S.tl)}</div>`;
+  <div class="card"><h3>Tuteurs (${S.tl.length})</h3><input type="text" placeholder="Rechercher un nom, un identifiant…" oninput="filtTut(this.value)"><div id="tl2">${tList(S.tl)}</div></div>`;
 }
 async function tutAdd(){
   const g=k=>document.getElementById(k).value.trim(),nom=g('tn'),prenom=g('tpn'),l=g('tl'),p=g('tw');
@@ -1330,13 +1340,30 @@ async function tutImp(){
   const{error}=await dbReal.from('tutors').insert(rows);if(error)return alert(error.message);
   toast('✅ '+rows.length+' tuteur(s) importé(s)');tutM();
 }
-async function tutEdit(id){
-  const t=S.tl.find(x=>x.id===id),n=prompt('Nom',t.nom);if(n===null)return;
-  const p=prompt('Prénom',t.prenom);if(p===null)return;
-  const l=prompt('Identifiant',t.login_id);if(l===null)return;
-  if(!n.trim()||!p.trim()||!l.trim()||l.trim()==='admin'||S.tl.some(x=>x.id!==id&&x.login_id===l.trim()))return alert('Valeurs invalides ou identifiant déjà pris');
-  const{error}=await dbReal.from('tutors').update({nom:n.trim(),prenom:p.trim(),login_id:l.trim()}).eq('id',id);
-  if(error)return alert(error.message);tutM();
+async function tutProfile(id){
+  const t=S.tl.find(x=>x.id===id);if(!t)return tutM();
+  app.innerHTML='<p>Chargement…</p>';
+  const since=new Date(Date.now()-30*864e5).toISOString();
+  const[a,p]=await Promise.all([dbReal.from('activity').select('created_at').eq('anon_id','tut:'+t.id).eq('kind','tlogin').gte('created_at',since).order('created_at',{ascending:false}),dbReal.from('pending').select('*').eq('tutor_id',t.id).order('created_at',{ascending:false})]);
+  const L=a.data||[],P=p.data||[],ac=Array.isArray(t.bulles)?t.bulles:BUL.map(b=>b[0]);
+  app.innerHTML=`<button class="g" onclick="tutM()">← Tuteurs</button><h2>${esc(t.prenom)} ${esc(t.nom)}</h2>
+  <div class="card"><h3>Modifier le profil</h3><div class="row"><div><small>Nom</small><input type="text" id="tn2" value="${esc(t.nom)}"></div><div><small>Prénom</small><input type="text" id="tp2" value="${esc(t.prenom)}"></div></div>
+  <div class="row"><div><small>Identifiant</small><input type="text" id="tl3" value="${esc(t.login_id)}"></div><div><small>Mot de passe</small><input type="text" id="tw2" value="${esc(t.pwd)}"></div></div>
+  <h3>Bulles accessibles</h3>${BUL.map(b=>`<label style="display:block;margin:8px 0"><input type="checkbox" class="bk" value="${b[0]}" ${ac.includes(b[0])?'checked':''}> ${b[2]} <small>${b[3]}</small></label>`).join('')}
+  <button onclick="tutSave('${t.id}')">Enregistrer</button></div>
+  <div class="card"><h3>Activité du tuteur</h3><p>${L.length} connexion${L.length>1?'s':''} sur 30 jours${L.length?' · dernière : '+fmtDT(L[0].created_at):''}<br>${P.length} modification${P.length>1?'s':''} en attente de validation</p>
+  ${P.length?`<table>${P.map(x=>`<tr><td>${esc(x.op)}</td><td>${esc(x.table_name)}</td><td>${esc(x.label)}</td><td>${fmtDT(x.created_at)}</td></tr>`).join('')}</table>`:''}
+  ${L.length?`<details><summary><b>Historique des connexions</b></summary><table>${L.slice(0,30).map(r=>`<tr><td>${fmtDT(r.created_at)}</td></tr>`).join('')}</table></details>`:''}</div>`;
+}
+async function tutSave(id){
+  const g=k=>document.getElementById(k).value.trim(),nom=g('tn2'),prenom=g('tp2'),l=g('tl3'),pwd=g('tw2');
+  if(!nom||!prenom||!l||!pwd)return alert('Tous les champs sont obligatoires');
+  if(l==='admin'||S.tl.some(x=>x.id!==id&&x.login_id===l))return alert('Identifiant déjà pris');
+  const bulles=[...document.querySelectorAll('.bk:checked')].map(c=>c.value);
+  const{error}=await dbReal.from('tutors').update({nom,prenom,login_id:l,pwd,bulles}).eq('id',id);
+  if(error)return alert(error.message+'\n(Colonne « bulles » manquante ? Exécute le SQL.)');
+  toast('✅ Profil enregistré');
+  const r=await dbReal.from('tutors').select('*').order('nom');if(!r.error)S.tl=r.data;tutProfile(id);
 }
 async function tutPw(id){
   const t=S.tl.find(x=>x.id===id),r=prompt('Nouveau mot de passe pour '+t.prenom+' '+t.nom+' (vide = généré)');if(r===null)return;
@@ -1765,7 +1792,7 @@ async function stats(){if(ROLE!=='admin')return;
   L.forEach(r=>h[new Date(r.created_at).getHours()]++);
   const mx=Math.max(1,...h);
   const hb=h.map((n,i)=>`<div style="flex:1;text-align:center;font-size:10px"><div style="height:80px;display:flex;align-items:flex-end"><div title="${n}" style="width:100%;background:var(--t);border-radius:3px 3px 0 0;height:${n/mx*100}%"></div></div>${i}h</div>`).join('');
-  const pers={};A.forEach(r=>{const k=r.prenom+' '+r.nom;pers[k]=(pers[k]||0)+1});
+  const pers={};A.filter(r=>r.kind!=='tlogin').forEach(r=>{const k=r.prenom+' '+r.nom;pers[k]=(pers[k]||0)+1});
   const days={};L.forEach(r=>{(days[fmtD(r.created_at)]??=new Set()).add(r.anon_id)});
   app.innerHTML=back+`<h2>📊 Vue d'ensemble</h2><small>30 derniers jours</small>
   <div class="card"><h3>🟢 En ligne maintenant (${on.length})</h3>${on.length?on.map(r=>esc(r.prenom+' '+r.nom)+' <small>(vu à '+new Date(r.last_seen).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+')</small>').join('<br>'):'<small>Personne.</small>'}</div>
