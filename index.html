@@ -235,7 +235,7 @@ function progOf(sid){
   const m={};getErr().filter(e=>e.sid===sid).forEach(e=>m[e.q]=e.s);
   return{...m,...(getProg()[sid]||{})};
 }
-const findQ=e=>{if(locked(e.sid))return null;const s=(S.sessions||[]).find(x=>x.id===e.sid);const q=s&&s.questions.find(x=>x.q===e.q);return q||null};
+const findQ=e=>{if(locked(e.sid)||hid(e.sid))return null;const s=(S.sessions||[]).find(x=>x.id===e.sid);const q=s&&s.questions.find(x=>x.q===e.q);return q||null};
 const sidOf=i=>S.sids?S.sids[i]:S.s.id;
 const isErr=()=>S.s&&S.s.id==='err';
 
@@ -316,7 +316,7 @@ async function home(){
 }
 
 function cat(t){
-  const l=(S.sessions||[]).filter(s=>s.type===t&&!locked(s.id)).sort(byTitle);
+  const l=(S.sessions||[]).filter(s=>s.type===t&&!locked(s.id)&&!hid(s.id)).sort(byTitle);
   const card=s=>{const sv=LS.g('omas_'+U()+'_'+s.id+'_exercice')||LS.g('omas_'+U()+'_'+s.id+'_examen');
   return `<div class="card"><b>${esc(s.title)}</b>${sv?' <span class="tag" style="background:#f0a030">💾 en cours (enregistrée)</span>':''}<br><small>${s.questions.length} questions</small><br>
   <button onclick="chooseEx('${s.id}')">Mode exercice</button>
@@ -358,7 +358,7 @@ function startF(id,f){
 
 /* ---- Mes erreurs ---- */
 function errs(){
-  const l=getErr().filter(findQ);putErr(l);
+  const all=getErr(),l=all.filter(findQ);putErr(all.filter(e=>findQ(e)||locked(e.sid)||hid(e.sid)));
   const ko=l.filter(e=>e.s===0),mid=l.filter(e=>e.s>0);
   const by={};l.forEach(e=>(by[findQ(e).matiere||'Sans matière']??=[]).push(e));
   app.innerHTML=`<button class="g" onclick="qcmHome()">← Retour</button><h2>Mes erreurs</h2>
@@ -380,7 +380,7 @@ function startErr(f){
 const sk=()=>'omas_'+U()+'_'+S.s.id+'_'+S.mode+(S.exam?'_x'+S.exam.id:'');
 async function start(id,mode,auto){
   const _s=S.sessions.find(x=>x.id===id);if(_s&&!auto)logAct('qcm',_s.title);
-  const s=_s;if(!s)return home();
+  const s=_s;if(!s||hid(id))return home();
   S={...S,exam:null,running:false,s,mode,qs:s.questions,sids:null,i:0,ans:[],valid:[],open:{},anon:ME?ME.anon:null,part:false};
   LS.s('omas_cur_'+U(),JSON.stringify({t:'s',id,mode}));
   let sv=null;try{sv=JSON.parse(LS.g(sk()))}catch(e){}
@@ -1049,7 +1049,7 @@ function toggleSav(){
   putSav(l);toast(was?'Question retirée des enregistrés':'⭐ Question enregistrée');show();
 }
 function savedPage(){
-  const l=getSav().filter(findQ);putSav(l);S.savL=l;
+  const all=getSav(),l=all.filter(findQ);putSav(all.filter(e=>findQ(e)||locked(e.sid)||hid(e.sid)));S.savL=l;
   const by={};l.forEach((e,i)=>(by[findQ(e).matiere||'Sans matière']??=[]).push({e,i}));
   app.innerHTML=`<button class="g" onclick="qcmHome()">← Retour</button><h2>⭐ QCM enregistrés</h2>
   <div class="card"><p>${l.length} question${l.length>1?'s':''} enregistrée${l.length>1?'s':''}</p>${l.length?'<button onclick="startSaved()">Tout repasser</button>':'<p class="sub">Pendant un QCM, clique sur « ☆ Enregistrer cette question » pour la retrouver ici.</p>'}</div>`+
@@ -1069,6 +1069,7 @@ const exEnd=e=>new Date(e.opens_at).getTime()+(e.duration_min+(e.extra_min||0))*
 const corrDone=e=>Date.now()>=new Date(e.correction_at).getTime();
 const corrOk=id=>{const e=(S.exams||[]).find(x=>x.id===id);return e?corrDone(e):true};
 const locked=sid=>(S.exams||[]).some(e=>e.session_id===sid&&!corrDone(e));
+const hid=id=>!!(((S.cfg||{})._hid||{})[id]);
 
 /* ---- Examens à venir (côté élève) ---- */
 async function examsPage(){
@@ -1315,7 +1316,7 @@ async function encDel(i){if(!confirm('Supprimer ce message ?'))return;const{erro
 /* ====== V4 : espace QCM, brouillons, récap, flashcards ====== */
 function qcmHome(){
   E=null;setMe();
-  const data=(S.sessions||[]).filter(s=>!locked(s.id)),types=[...new Set([...TYPES,...(S.sessions||[]).map(s=>s.type)])];
+  const data=(S.sessions||[]).filter(s=>!locked(s.id)&&!hid(s.id)),types=[...new Set([...TYPES,...(S.sessions||[]).map(s=>s.type)])];
   const ne=getErr().filter(e=>findQ(e)).length,ns=getSav().filter(findQ).length;
   app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>M'entraîner (QCM)</h2><div class="tiles">`+types.map(t=>{const n=data.filter(s=>s.type===t).length;
     return `<div class="tile" onclick="cat(this.dataset.t)" data-t="${esc(t)}"><b>${esc(t)}</b><small>${n} épreuve${n>1?'s':''}</small></div>`}).join('')+
@@ -1359,9 +1360,9 @@ function qcms(){
   if(E){clearTimeout(dt);wD()}E=null;
   const dr=drafts(),all=S.sessions||[];
   const types=[...new Set([...TYPES,...all.map(s=>s.type)])];
-  const tc=(s,i)=>`<div class="card"><b>${esc(s.title)}</b><br><small>${s.questions.length} questions · ${esc([...new Set(s.questions.map(q=>q.matiere).filter(Boolean))].join(', '))} · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>`+
+  const tc=(s,i)=>`<div class="card"><b>${esc(s.title)}</b>${hid(s.id)?' <span class="tag" style="background:var(--ko)">🙈 masqué</span>':''}<br><small>${s.questions.length} questions · ${esc([...new Set(s.questions.map(q=>q.matiere).filter(Boolean))].join(', '))} · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>`+
     (FT.includes(s.type)?`<small>Dossier :</small><select onchange="mv('${s.id}',this.value)">${[...folders(s.type),'Autres'].map(f=>`<option ${f===fOf(s)?'selected':''}>${esc(f)}</option>`).join('')}</select>`:'')+
-    `<br><small>Position dans le dossier :</small> <input type="text" inputmode="numeric" style="width:80px" value="${i+1}" onchange="reorder('${s.id}',this.value)"><br><button class="n" onclick="edit('${s.id}')">Modifier</button><button class="g" onclick="pdfView('${s.id}')">📄 PDF</button><button class="r" onclick="delSess('${s.id}')">Supprimer</button></div>`;
+    `<br><small>Position dans le dossier :</small> <input type="text" inputmode="numeric" style="width:80px" value="${i+1}" onchange="reorder('${s.id}',this.value)"><br><button class="n" onclick="edit('${s.id}')">Modifier</button><button class="g" onclick="pdfView('${s.id}')">📄 PDF</button><button class="g" onclick="toggleHid('${s.id}')">${hid(s.id)?'👁 Afficher aux étudiants':'🙈 Masquer aux étudiants'}</button><button class="g" onclick="rankTut('${s.id}')">🏆 Classement</button><button class="r" onclick="delSess('${s.id}')">Supprimer</button></div>`;
   const body=types.map(t=>{
     const l=all.filter(s=>s.type===t).sort(byTitle);let inner;
     if(FT.includes(t)){
@@ -1372,6 +1373,29 @@ function qcms(){
   app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Gérer les QCM</h2><button onclick="edit(null)">+ Créer un nouveau QCM</button>
   <details class="card" ${dr.length?'open':''}><summary><b>📝 Brouillons</b> <small>${dr.length}</small></summary>`+
   (dr.length?dr.map(({k,d})=>`<div class="it"><b>${esc(d.title||'Sans titre')}</b> <span class="tag">${esc(d.type||'')}</span><br><small>${d.qs.length} question${d.qs.length>1?'s':''}${d.id?' · modification d\'un QCM existant':' · nouveau QCM'}</small><br><button onclick="resumeDraft('${esc(k)}')">Reprendre</button><button class="r" onclick="delDraft('${esc(k)}')">Supprimer</button></div>`).join(''):'<small>Aucun brouillon. Quand tu crées ou modifies un QCM, il est enregistré ici automatiquement.</small>')+`</details>`+body;
+}
+async function toggleHid(id){
+  const old=S.cfg||{},h={...(old._hid||{})};
+  if(h[id])delete h[id];else h[id]=true;
+  S.cfg={...old,_hid:h};
+  if(!await saveCfg())S.cfg=old;
+  else if(ROLE!=='tut')toast(h[id]?'🙈 Masqué aux étudiants':'👁 Visible pour les étudiants');
+  qcms();
+}
+async function rankTut(id){
+  const s=(S.sessions||[]).find(x=>x.id===id);
+  app.innerHTML='<p>Chargement…</p>';
+  const[a,b]=await Promise.all([
+    db.from('attempts').select('anon_id,score,total,mode:details->>mode').eq('session_id',id),
+    db.from('students').select('anon_id,nom,prenom')]);
+  const back='<button class="g" onclick="qcms()">← Retour</button>';
+  if(a.error||b.error)return app.innerHTML=back+'<div class="card">'+esc((a.error||b.error).message)+'</div>';
+  const who={};b.data.forEach(x=>who[x.anon_id]=x);
+  const best={};
+  a.data.filter(r=>!r.mode||r.mode==='examen').forEach(r=>{const v=note20(r.score,r.total);if(!(r.anon_id in best)||v>best[r.anon_id])best[r.anon_id]=v});
+  const l=Object.entries(best).sort((x,y)=>y[1]-x[1]);
+  app.innerHTML=back+`<div class="card"><h2>Classement – ${esc(s?s.title:'')}</h2><p class="sub">Meilleure note en mode examen, sur 20 · ${l.length} élève${l.length>1?'s':''}</p>`+
+  (l.length?'<table><tr><th>#</th><th>Élève</th><th>N° anonyme</th><th>Note</th></tr>'+l.map(([k,v],i)=>{const w=who[k];return `<tr><td>${i+1}</td><td>${w?esc(w.prenom+' '+w.nom):'—'}</td><td>${esc(k)}</td><td>${v.toFixed(1)} / 20</td></tr>`}).join('')+'</table>':'<p>Personne n\'a encore passé cette épreuve en mode examen.</p>')+'</div>';
 }
 function edit(id){
   const s=id?S.sessions.find(x=>x.id===id):null;
