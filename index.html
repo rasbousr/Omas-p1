@@ -182,6 +182,13 @@ create policy "presence_all" on presence for all using (true) with check (true);
 create table if not exists saves(anon_id text, k text, data jsonb, updated_at timestamptz default now(), primary key(anon_id,k));
 alter table saves enable row level security;
 create policy "saves_all" on saves for all using (true) with check (true);
+
+-- NOUVEAU (images dans le stockage de fichiers, site plus rapide) : à exécuter une fois
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('images','images',true,2097152,'{image/jpeg,image/png,image/webp,image/gif}')
+on conflict (id) do nothing;
+drop policy if exists "images_upload" on storage.objects;
+create policy "images_upload" on storage.objects for insert to anon, authenticated with check (bucket_id='images');
 */
 const dbReal=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let ROLE=null,TUT=null;try{ROLE=localStorage.getItem('omas_role');TUT=JSON.parse(localStorage.getItem('omas_tutor'))}catch(e){}
@@ -778,13 +785,22 @@ async function delF(ti,i){
 
 const tgt=(n,k)=>k==null?E.qs[n]:E.qs[n].options[k];
 const imgField=(n,f,l,k)=>{const kk=k==null?'null':k,u=tgt(n,k)[f];return `<div class="it"><small>${l}</small><br>${u?`<img class="qi" style="max-width:260px" src="${esc(u)}"><button class="r" onclick="tgt(${n},${kk})['${f}']='';ed();sd()">Retirer l'image</button>`:`<input type="file" accept="image/*" onchange="pickImg(${n},'${f}',this,${kk})">`}</div>`};
+async function upImg(dataUrl){
+  const blob=await(await fetch(dataUrl)).blob(),ext=(blob.type.split('/')[1]||'jpg').replace('jpeg','jpg');
+  const path=crypto.randomUUID()+'.'+ext,st=dbReal.storage.from('images');
+  const{error}=await st.upload(path,blob,{contentType:blob.type,cacheControl:'31536000'});
+  if(error)throw error;
+  return st.getPublicUrl(path).data.publicUrl;
+}
 function readImg(file,cb){
   const r=new FileReader();
   r.onload=()=>{const im=new Image();
     im.onload=()=>{const sc=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');
       c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
       const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
-      cb(c.toDataURL('image/jpeg',.8))};
+      const d=c.toDataURL('image/jpeg',.8);
+      toast('⏳ Envoi de l\'image…');
+      upImg(d).then(cb,e=>{console.warn(e);toast('⚠️ Stockage indisponible : image gardée dans la base');cb(d)})};
     im.onerror=()=>alert('Image illisible');im.src=r.result};
   r.readAsDataURL(file);
 }
@@ -1132,6 +1148,42 @@ async function viewCorr(id){
 }
 
 /* ====== Espace tuteur en bulles ====== */
+async function migImg(){
+  if(ROLE!=='admin')return;
+  const p=await dbReal.from('pending').select('id',{count:'exact',head:true});
+  if(p.count)return alert('Valide ou refuse d\'abord les modifications en attente ('+p.count+').');
+  if(!confirm('Déplacer les images vers le stockage Supabase ?\n\nLe SQL (sauvegarde + stockage) doit avoir été exécuté.\nNe ferme pas la page et ne modifie aucun QCM pendant l\'opération.'))return;
+  app.innerHTML='<div class="card"><h2>⚡ Allègement des images</h2><p id="mig">Préparation…</p></div>';
+  const done=new Map();let n=0;
+  const say=m=>{const el=document.getElementById('mig');if(el)el.textContent=m};
+  const conv=async v=>{
+    if(typeof v==='string'&&v.startsWith('data:image/')){
+      if(!done.has(v)){done.set(v,await upImg(v));say(++n+' image(s) déplacée(s)…')}
+      return done.get(v);
+    }
+    if(Array.isArray(v)){const r=[];for(const x of v)r.push(await conv(x));return r}
+    if(v&&typeof v==='object'){const r={};for(const k in v)r[k]=await conv(v[k]);return r}
+    return v;
+  };
+  const write=async(table,id,row)=>{const r=await dbReal.from(table).update(row).eq('id',id).select('id');if(r.error)throw r.error;if(!r.data.length)throw new Error('mise à jour refusée par Supabase ('+table+')')};
+  try{
+    const l=await dbReal.from('sessions').select('id');if(l.error)throw l.error;
+    for(const{id}of l.data){
+      const r=await dbReal.from('sessions').select('questions').eq('id',id);if(r.error)throw r.error;
+      if(!r.data.length)continue;
+      const q=await conv(r.data[0].questions);
+      if(JSON.stringify(q)!==JSON.stringify(r.data[0].questions))await write('sessions',id,{questions:q});
+    }
+    for(const col of['front_img','back_img'])for(;;){
+      const r=await dbReal.from('flashcards').select('id,'+col).like(col,'data:image/%').limit(10);if(r.error)throw r.error;
+      if(!r.data.length)break;
+      for(const c of r.data)await write('flashcards',c.id,{[col]:await conv(c[col])});
+    }
+    await load();
+    say('✅ Terminé : '+n+' image(s) déplacée(s).');
+  }catch(e){say('❌ Arrêt après '+n+' image(s) : '+(e.message||e)+'. Tu peux relancer sans risque.')}
+  app.querySelector('.card').insertAdjacentHTML('beforeend','<button onclick="tutHome()">← Retour</button>');
+}
 async function tutHome(){
   if(E){clearTimeout(dt);wD()}E=null;clearInterval(S.lv);
   const A=ROLE==='admin';let np=0;
@@ -1140,7 +1192,7 @@ async function tutHome(){
   app.innerHTML=`<h2>${A?'Espace admin':'Espace tuteur'}</h2>${A?'':'<p class="sub">Tes modifications doivent être validées par un admin pour être effectives.</p>'}<div class="tiles">`+
   (A?T('pend()','✅ Validations',np+' en attente')+T('tutM()','🧑‍🏫 Gérer les tuteurs','Profils, import')+T('elv()','👥 Gérer les élèves','Profils, import, suivi'):'')+
   T('qcms()','📚 Gérer les QCM','Modifier, ranger, supprimer')+T('edit(null)','✏️ Créer un QCM','Nouvelle épreuve')+T('pdfList()','📄 Corrigé en PDF','Sujet + correction, images incluses')+T('exm()','🗓 Examens à venir','Horaires, suivi en direct')+T('fcAdmin()','🃏 Flashcards','Importer, créer, modifier')+T('fm()','📁 Dossiers','QCM supp et Colle')+
-  (A?T('stats()','📊 Vue d\'ensemble','Connectés, utilisation, heures')+T('encAdm()','💬 Messages P1','Encouragements de fin d\'exo'):'')+
+  (A?T('stats()','📊 Vue d\'ensemble','Connectés, utilisation, heures')+T('encAdm()','💬 Messages P1','Encouragements de fin d\'exo')+T('migImg()','⚡ Alléger les images','Pour accélérer le site'):'')+
   `</div><button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>`;
 }
 async function delSess(id){
