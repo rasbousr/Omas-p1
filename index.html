@@ -555,7 +555,7 @@ function reportQ(i){
   o.innerHTML=`<div class="card" style="max-width:520px;width:100%;margin:0;max-height:90vh;overflow:auto"><h3>🚩 Signaler une erreur</h3>
   <small>${esc(S.rp.title)} · Question ${n+1}</small>
   <p style="font-size:14px"><i>${esc(q.q.slice(0,160))}${q.q.length>160?'…':''}</i></p>
-  <textarea id="rpt" placeholder="Explique l'erreur… (petite insulte tolérée pour te faire pardonner 😅)"></textarea>
+  <textarea id="rpt" placeholder="Explique l'erreur…"></textarea>
   <button onclick="sendReport()">Envoyer</button><button class="g" onclick="closeRp()">Annuler</button></div>`;
   document.body.appendChild(o);
 }
