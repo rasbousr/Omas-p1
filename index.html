@@ -193,6 +193,15 @@ create policy "images_upload" on storage.objects for insert to anon, authenticat
 
 -- NOUVEAU (bulles accessibles par tuteur) : à exécuter une fois
 alter table tutors add column if not exists bulles jsonb;
+
+-- NOUVEAU (erreurs signalées par les P1) : à exécuter une fois
+create table if not exists reports(
+  id uuid primary key default gen_random_uuid(),
+  session_id text, session_title text, q_index int, q_text text, matiere text,
+  anon_id text, nom text, prenom text, msg text,
+  status text default 'new', created_at timestamptz default now());
+alter table reports enable row level security;
+create policy "reports_all" on reports for all using (true) with check (true);
 */
 const dbReal=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 let ROLE=null,TUT=null;try{ROLE=localStorage.getItem('omas_role');TUT=JSON.parse(localStorage.getItem('omas_tutor'))}catch(e){}
@@ -472,7 +481,7 @@ function show(){
   btn+=last?'<button class="n" onclick="endExam()">Terminer</button>':'<button class="n" onclick="jump(S.i+1)">Suivant →</button>';
   const st=v?(ex?` <span class="tag" style="background:${g.s>=1?'var(--ok)':g.s>0?'#f0a030':'var(--ko)'}">${g.s}/1</span>`:' <span class="tag" style="background:var(--bl)">✓ validée</span>'):'';
   const main=`<div class="card"><small>Question ${S.i+1}/${n} · <span class="tag">${esc(q.matiere)}</span>${st}</small>
-  <button class="g" style="float:right;margin:0 0 8px 8px" onclick="toggleSav()">${isSav(sidOf(S.i),q)?'★ Enregistrée':'☆ Enregistrer cette question'}</button><h3>${esc(q.q)}</h3>${imgH(q.img)}${body}${fb}<div style="margin-top:18px">${btn}</div></div>`;
+  <button class="g" style="float:right;margin:0 0 8px 8px" onclick="toggleSav()">${isSav(sidOf(S.i),q)?'★ Enregistrée':'☆ Enregistrer cette question'}</button><button class="g" style="float:right;margin:0 0 8px 8px" onclick="reportQ(${S.i})">🚩 Signaler</button><h3>${esc(q.q)}</h3>${imgH(q.img)}${body}${fb}<div style="margin-top:18px">${btn}</div></div>`;
   app.innerHTML=`<div class="lay"><aside>${nav()}</aside><section>${main}</section></div>`;
 }
 function tick(i,on){const a=S.ans[S.i]||[];if(S.qs[S.i].type==='qcs'){S.ans[S.i]=[i];save();return}S.ans[S.i]=on?[...new Set([...a,i])]:a.filter(x=>x!==i);save()}
@@ -532,6 +541,31 @@ async function ranking(id){
   data.filter(r=>(!r.mode||r.mode==='examen')&&(!r.exam_id||corrOk(r.exam_id))).forEach(r=>{const v=note20(r.score,r.total);if(!(r.anon_id in best)||v>best[r.anon_id])best[r.anon_id]=v});
   const l=Object.entries(best).sort((a,b)=>b[1]-a[1]);
   app.innerHTML=`<div class="card"><h2>Classement${s?' – '+esc(s.title):''}</h2><p class="sub">Meilleure note en mode examen, sur 20.</p>`+(l.length?'<table><tr><th>#</th><th>N° anonyme</th><th>Note</th></tr>'+l.map(([a,v],i)=>`<tr${ME&&a===ME.anon?' style="background:var(--soft);font-weight:600"':''}><td>${i+1}</td><td>${esc(a)}${ME&&a===ME.anon?' (toi)':''}</td><td>${v.toFixed(1)} / 20</td></tr>`).join('')+'</table>':'<p>Personne n\'a encore passé cette épreuve en mode examen.</p>')+`<button class="g" onclick="${s?`cat('${esc(s.type)}')`:'home()'}">Retour</button></div>`;
+}
+
+/* ---- Signalement d'erreur (P1) ---- */
+function reportQ(i){
+  if(!ME)return alert('Connecte-toi pour signaler une erreur');
+  const q=S.qs[i],sid=sidOf(i),s=(S.sessions||[]).find(x=>x.id===sid);
+  let n=s?s.questions.findIndex(x=>x.q===q.q):-1;if(n<0)n=i;
+  S.rp={sid,title:s?s.title:'',n,q:q.q,mat:q.matiere||''};
+  closeRp();
+  const o=document.createElement('div');o.id='rpm';
+  o.style.cssText='position:fixed;inset:0;background:#0009;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML=`<div class="card" style="max-width:520px;width:100%;margin:0;max-height:90vh;overflow:auto"><h3>🚩 Signaler une erreur</h3>
+  <small>${esc(S.rp.title)} · Question ${n+1}</small>
+  <p style="font-size:14px"><i>${esc(q.q.slice(0,160))}${q.q.length>160?'…':''}</i></p>
+  <textarea id="rpt" placeholder="Explique l'erreur… (petite insulte tolérée pour te faire pardonner 😅)"></textarea>
+  <button onclick="sendReport()">Envoyer</button><button class="g" onclick="closeRp()">Annuler</button></div>`;
+  document.body.appendChild(o);
+}
+function closeRp(){const o=document.getElementById('rpm');if(o)o.remove()}
+async function sendReport(){
+  const t=document.getElementById('rpt').value.trim(),R=S.rp;
+  if(!t)return alert('Écris un petit message pour expliquer l\'erreur');
+  const{error}=await db.from('reports').insert({session_id:R.sid,session_title:R.title,q_index:R.n,q_text:R.q,matiere:R.mat,anon_id:ME.anon,nom:ME.nom,prenom:ME.prenom,msg:t});
+  if(error)return alert(error.message+'\n(Table « reports » créée ? Voir le SQL en haut du fichier.)');
+  closeRp();toast('🚩 Signalement envoyé, merci !');
 }
 
 /* ====== ESPACE TUTEUR ====== */
@@ -864,7 +898,7 @@ function ed(){
   const types=[...new Set(['CBG','QCM supp','Colle',E.type])];
   const supp=E.type==='QCM supp',fT=FT.includes(E.type);
   const grp={};E.qs.forEach((q,n)=>(grp[supp?(E.dos||'Sans matière'):(q.matiere.trim()||'Sans matière')]??=[]).push(n));
-  const card=n=>{const q=E.qs[n];return `<details class="card" ${(E.qo||{})[n]?'open':''} ontoggle="(E.qo=E.qo||{})[${n}]=this.open"><summary><b>Question ${n+1}</b> <small>${esc((q.q||'(vide)').slice(0,70))}</small></summary>
+  const card=n=>{const q=E.qs[n];return `<details class="card" id="eq${n}" ${(E.qo||{})[n]?'open':''} ontoggle="(E.qo=E.qo||{})[${n}]=this.open"><summary><b>Question ${n+1}</b> <small>${esc((q.q||'(vide)').slice(0,70))}</small></summary>
   ${supp?'':`<input type="text" list="mats" placeholder="Matière (ex : Biochimie)" value="${esc(q.matiere)}" oninput="E.qs[${n}].matiere=this.value">`}
   <select onchange="E.qs[${n}].type=this.value;ed()"><option value="qcm" ${q.type==='qcm'?'selected':''}>QCM (plusieurs items)</option><option value="qcs" ${q.type==='qcs'?'selected':''}>QCS (une seule bonne réponse)</option><option value="qroc" ${q.type==='qroc'?'selected':''}>QROC (réponse courte)</option></select>
   <textarea placeholder="Énoncé de la question" oninput="E.qs[${n}].q=this.value">${esc(q.q)}</textarea>
@@ -892,7 +926,7 @@ function ed(){
   <textarea class="code" spellcheck="false" placeholder='[{"n":1,"correct":"AC","expls":["","Pourquoi B est faux","","",""],"explication":"Commentaire"},{"n":2,"answers":["humérus","humerus"]}]' oninput="E.impC=this.value">${esc(E.impC)}</textarea>
   <button onclick="importCorr()">Importer la correction</button><button class="g" onclick="copyT('impC')">Copier</button></details>
   <hr style="border:0;border-top:1px solid var(--bd3)"><button class="g" onclick="exportCode()">Générer le code de cette épreuve</button></details>`;
-  app.innerHTML=`<div class="card"><h2>${E.id?'Modifier l\'épreuve':'Nouvelle épreuve'}</h2>${E.px?`<p class="tag" style="background:var(--n)">🗓 Examen programmé le ${fmtDT(E.px.opens_at)} · ${E.px.duration_min} min</p><br><small>Choisis le type et le dossier : le sujet y sera rangé une fois l'examen fini et la correction ouverte.</small>`:''}
+  app.innerHTML=`<div class="card"><h2>${E.id?'Modifier l\'épreuve':'Nouvelle épreuve'}</h2>${repBanner()}${E.px?`<p class="tag" style="background:var(--n)">🗓 Examen programmé le ${fmtDT(E.px.opens_at)} · ${E.px.duration_min} min</p><br><small>Choisis le type et le dossier : le sujet y sera rangé une fois l'examen fini et la correction ouverte.</small>`:''}
   <small>💾 Brouillon enregistré automatiquement sur cet appareil.</small>
   <input type="text" placeholder="Titre (ex : CBG n°1)" value="${esc(E.title)}" oninput="E.title=this.value">
   <select onchange="E.type=this.value;E.dos='';ed()">${types.map(t=>`<option ${t===E.type?'selected':''}>${esc(t)}</option>`).join('')}</select>
@@ -1035,8 +1069,11 @@ async function saveE(){
   clearTimeout(dt);LS.d(dk());
   const px=E.px;
   if(px&&r.data&&r.data[0]){const x=await db.from('exams').insert({...px,session_id:r.data[0].id});if(x.error)alert('Sujet enregistré mais examen non programmé : '+x.error.message)}
-  E=null;
-  await load();px?exm():qcms();
+  const fr=S.fromRep,rc=S.repCur;E=null;
+  await load();
+  if(fr&&rc&&confirm('Marquer ce signalement comme traité ?'))await dbReal.from('reports').update({status:'done'}).eq('id',rc.id);
+  S.fromRep=false;
+  px?exm():fr?reps():qcms();
 }
 /* ====== V3 : dou'as, questions enregistrées, examens programmés ====== */
 const DUAS=[
@@ -1189,16 +1226,17 @@ async function migImg(){
   }catch(e){say('❌ Arrêt après '+n+' image(s) : '+(e.message||e)+'. Tu peux relancer sans risque.')}
   app.querySelector('.card').insertAdjacentHTML('beforeend','<button onclick="tutHome()">← Retour</button>');
 }
-const BUL=[['pend','pend()','✅ Validations','En attente'],['tutM','tutM()','🧑‍🏫 Gérer les tuteurs','Profils, accès, suivi'],['elv','elv()','👥 Gérer les élèves','Profils, import, suivi'],['qcms','qcms()','📚 Gérer les QCM','Modifier, ranger, supprimer'],['edit','edit(null)','✏️ Créer un QCM','Nouvelle épreuve'],['pdf','pdfList()','📄 Corrigé en PDF','Sujet + correction, images incluses'],['exm','exm()','🗓 Examens à venir','Horaires, suivi en direct'],['fc','fcAdmin()','🃏 Flashcards','Importer, créer, modifier'],['fm','fm()','📁 Dossiers','QCM supp et Colle'],['stats','stats()','📊 Vue d\'ensemble','Connectés, utilisation, heures'],['enc','encAdm()','💬 Messages P1','Encouragements de fin d\'exo'],['mig','migImg()','⚡ Alléger les images','Pour accélérer le site']];
-const BASE=['qcms','edit','pdf','exm','fc','fm'];
+const BUL=[['pend','pend()','✅ Validations','En attente'],['rep','reps()','🚩 Erreurs signalées','Messages des P1, corriger'],['tutM','tutM()','🧑‍🏫 Gérer les tuteurs','Profils, accès, suivi'],['elv','elv()','👥 Gérer les élèves','Profils, import, suivi'],['qcms','qcms()','📚 Gérer les QCM','Modifier, ranger, supprimer'],['edit','edit(null)','✏️ Créer un QCM','Nouvelle épreuve'],['pdf','pdfList()','📄 Corrigé en PDF','Sujet + correction, images incluses'],['exm','exm()','🗓 Examens à venir','Horaires, suivi en direct'],['fc','fcAdmin()','🃏 Flashcards','Importer, créer, modifier'],['fm','fm()','📁 Dossiers','QCM supp et Colle'],['stats','stats()','📊 Vue d\'ensemble','Connectés, utilisation, heures'],['enc','encAdm()','💬 Messages P1','Encouragements de fin d\'exo'],['mig','migImg()','⚡ Alléger les images','Pour accélérer le site']];
+const BASE=['qcms','edit','pdf','exm','fc','fm','rep'];
 const hasB=k=>ROLE==='admin'||(ROLE==='tut'&&!!TUT&&(Array.isArray(TUT.bulles)?TUT.bulles:BASE).includes(k));
 async function tutHome(){
-  if(E){clearTimeout(dt);wD()}E=null;clearInterval(S.lv);
+  if(E){clearTimeout(dt);wD()}E=null;clearInterval(S.lv);S.fromRep=false;
   if(ROLE==='tut'&&TUT){try{const r=await dbReal.from('tutors').select('*').eq('id',TUT.id);if(r.data){if(!r.data.length)return logout();TUT=r.data[0];LS.s('omas_tutor',JSON.stringify(TUT))}}catch(e){}}
-  const A=ROLE==='admin';let np=0;
+  const A=ROLE==='admin';let np=0,nr=0;
   if(hasB('pend')){const r=await dbReal.from('pending').select('id',{count:'exact',head:true});np=r.count||0}
+  if(hasB('rep')){const r=await dbReal.from('reports').select('id',{count:'exact',head:true}).neq('status','done');nr=r.count||0}
   const T=(f,t,s)=>`<div class="tile" onclick="${f}"><b>${t}</b><small>${s}</small></div>`;
-  const mine=BUL.filter(b=>hasB(b[0])).map(b=>T(b[1],b[2],b[0]==='pend'?np+' en attente':b[3])).join('');
+  const mine=BUL.filter(b=>hasB(b[0])).map(b=>T(b[1],b[2],b[0]==='pend'?np+' en attente':b[0]==='rep'?nr+' à traiter':b[3])).join('');
   app.innerHTML=`<h2>${A?'Espace admin':'Espace tuteur'}</h2>${A?'':'<p class="sub">Tes modifications doivent être validées par un admin pour être effectives.</p>'}<div class="tiles">${mine}</div>${mine||A?'':'<div class="card">L\'admin ne t\'a pas encore donné accès à une bulle.</div>'}<button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>`;
 }
 async function delSess(id){
@@ -1208,6 +1246,44 @@ async function delSess(id){
   if(r.error)return alert(r.error.message);
   if(!(r.data||[]).length)return alert('Suppression refusée par Supabase : il manque l\'autorisation « delete » (voir le SQL en haut du fichier).');
   S.sessions=S.sessions.filter(x=>x.id!==id);qcms();
+}
+
+/* ====== Erreurs signalées (tuteur) ====== */
+async function reps(){
+  if(!hasB('rep'))return;
+  app.innerHTML='<p>Chargement…</p>';
+  if(!S.sessions)await load();
+  const r=await dbReal.from('reports').select('*').order('created_at',{ascending:false});
+  const back='<button class="g" onclick="tutHome()">← Retour</button>';
+  if(r.error)return app.innerHTML=back+`<div class="card">Erreur : ${esc(r.error.message)}<br><small>Table « reports » créée ? (SQL en haut du fichier)</small></div>`;
+  S.rl=r.data;const f=S.rf||'new',nn=S.rl.filter(x=>x.status!=='done').length;
+  const l=S.rl.filter(x=>f==='all'||(f==='done')===(x.status==='done'));
+  const fb=(k,t)=>`<button class="${f===k?'n':'g'}" onclick="S.rf='${k}';reps()">${t}</button>`;
+  app.innerHTML=back+`<h2>🚩 Erreurs signalées</h2><div>${fb('new','À traiter ('+nn+')')}${fb('done','Traités')}${fb('all','Tous')}</div>`+
+  (l.map(x=>{const s=(S.sessions||[]).find(y=>y.id===x.session_id),done=x.status==='done';
+    return `<div class="card"><span class="tag" style="background:${done?'var(--ok)':'var(--ko)'}">${done?'✅ Traité':'🚩 À traiter'}</span> <b>${esc(x.session_title||(s&&s.title)||'(QCM supprimé)')}</b> <small>· Question ${(x.q_index||0)+1}${x.matiere?' · '+esc(x.matiere):''}</small><br>
+    <small>Signalé par <b>${esc(x.prenom)} ${esc(x.nom)}</b> (n° ${esc(x.anon_id)}) · ${fmtDT(x.created_at)}</small>
+    <p style="white-space:pre-wrap"><i>${esc(x.q_text)}</i></p><div class="fb">${esc(x.msg)}</div>
+    <button onclick="repEdit('${x.id}')" ${s?'':'disabled'}>✏️ Modifier la question</button><button class="g" onclick="repDone('${x.id}',${!done})">${done?'↩ Rouvrir':'✅ Marquer comme traité'}</button><button class="r" onclick="repDel('${x.id}')">Supprimer</button></div>`}).join('')||'<div class="card">Aucun signalement ici 🎉</div>');
+}
+function repEdit(id){
+  const x=S.rl.find(r=>r.id===id),s=(S.sessions||[]).find(y=>y.id===x.session_id);
+  if(!s)return alert('Ce QCM n\'existe plus');
+  let n=s.questions.findIndex(q=>q.q===x.q_text);
+  if(n<0)n=Math.min(Math.max(x.q_index||0,0),s.questions.length-1);
+  edit(s.id);S.fromRep=true;S.repCur=x;E.qo={...(E.qo||{}),[n]:true};ed();
+  window.scrollTo(0,0);
+  setTimeout(()=>{const el=document.getElementById('eq'+n);if(el)el.scrollIntoView()},60);
+}
+const repBanner=()=>(S.fromRep&&S.repCur&&E&&E.id===S.repCur.session_id)?`<div class="fb">🚩 Signalé par <b>${esc(S.repCur.prenom)} ${esc(S.repCur.nom)}</b> (question ${(S.repCur.q_index||0)+1}) :<br>${esc(S.repCur.msg)}</div>`:'';
+async function repDone(id,d){
+  const{error}=await dbReal.from('reports').update({status:d?'done':'new'}).eq('id',id);
+  if(error)return alert(error.message);reps();
+}
+async function repDel(id){
+  if(!confirm('Supprimer ce signalement ?'))return;
+  const{error}=await dbReal.from('reports').delete().eq('id',id);
+  if(error)return alert(error.message);reps();
 }
 
 async function exm(){
@@ -1402,7 +1478,7 @@ function qcmHome(){
 function qDet(r){
   const i=r.i,q=S.qs[i],a=S.ans[i];
   const body=q.type==='qroc'?`<p>Ta réponse : <b>${esc(a||'—')}</b></p>`:items(q,a,true,i);
-  return `<details class="card"><summary><span class="tag">${esc(r.matiere)}</span> <b>${i+1}.</b> ${esc(q.q)} <small>· ${r.s}/1</small></summary>${imgH(q.img)}${body}${q.type==='qroc'?`<div class="cb"><div class="cbh">✅ Réponse attendue : <b style="letter-spacing:0">${esc((q.answers||[]).join(' / '))}</b></div></div>`:corrBox(q)}${(q.explication||q.eimg)?`<div class="fb">${esc(q.explication||'')}${imgH(q.eimg)}</div>`:''}<button class="g" id="sv${i}" onclick="toggleSavR(${i})">${isSav(sidOf(i),q)?'★ Enregistrée':'☆ Enregistrer cette question'}</button></details>`;
+  return `<details class="card"><summary><span class="tag">${esc(r.matiere)}</span> <b>${i+1}.</b> ${esc(q.q)} <small>· ${r.s}/1</small></summary>${imgH(q.img)}${body}${q.type==='qroc'?`<div class="cb"><div class="cbh">✅ Réponse attendue : <b style="letter-spacing:0">${esc((q.answers||[]).join(' / '))}</b></div></div>`:corrBox(q)}${(q.explication||q.eimg)?`<div class="fb">${esc(q.explication||'')}${imgH(q.eimg)}</div>`:''}<button class="g" id="sv${i}" onclick="toggleSavR(${i})">${isSav(sidOf(i),q)?'★ Enregistrée':'☆ Enregistrer cette question'}</button><button class="g" onclick="reportQ(${i})">🚩 Signaler une erreur</button></details>`;
 }
 function toggleSavR(i){
   const sid=sidOf(i),q=S.qs[i];let l=getSav();const was=isSav(sid,q);
@@ -1434,7 +1510,7 @@ function resumeDraft(k){
 }
 function delDraft(k){if(confirm('Supprimer ce brouillon ?')){LS.d(k);qcms()}}
 function qcms(){
-  if(E){clearTimeout(dt);wD()}E=null;
+  if(E){clearTimeout(dt);wD()}E=null;S.fromRep=false;
   const dr=drafts(),all=S.sessions||[];
   const types=[...new Set([...TYPES,...all.map(s=>s.type)])];
   const tc=(s,i)=>`<div class="card"><b>${esc(s.title)}</b>${hid(s.id)?' <span class="tag" style="background:var(--ko)">🙈 masqué</span>':''}<br><small>${s.questions.length} questions · ${esc([...new Set(s.questions.map(q=>q.matiere).filter(Boolean))].join(', '))} · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>`+
