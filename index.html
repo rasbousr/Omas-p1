@@ -942,9 +942,9 @@ Colle le <b>bloc 1</b> dans « 1. Sujet » puis « Importer le sujet », et le
 <b>bloc 2</b> dans « 2. Correction » puis « Importer la correction ». 5) Relis,
 ajoute les images à la main, puis enregistre. Vérifie toujours les bonnes
 réponses : l'IA peut se tromper.</small>
-<textarea class="code" readonly style="min-height:200px">${esc(IA_PROMPT)}
+<textarea class="code" readonly style="min-height:200px">${esc(iaText())}
 </textarea>
-<button onclick="navigator.clipboard?navigator.clipboard.writeText(IA_PROMPT).then(()=>toast('Consignes copiées')):alert('Copie manuelle')">Copier les consignes</button></details>`;
+<button onclick="navigator.clipboard?navigator.clipboard.writeText(iaText()).then(()=>toast('Consignes copiées')):alert('Copie manuelle')">Copier les consignes</button></details>`;
 function ed(){
   const mats=[...new Set((S.sessions||[]).flatMap(s=>s.questions.map(q=>q.matiere)).filter(Boolean))];
   const types=[...new Set(['CBG','QCM supp','Colle',E.type])];
@@ -970,9 +970,9 @@ function ed(){
   ${E.qs.length>1?`<button class="r" onclick="delQ(${n})">Supprimer la question</button>`:''}</details>`};
   const imp=`<details class="card" ${E.impOpen?'open':''} ontoggle="E.impOpen=this.open"><summary><b>📥 Importer / exporter par code</b></summary>
   <small>Colle du code JSON (liste de questions, ou objet avec <code>title</code>, <code>type</code>, <code>questions</code>). Dans la correction, les items vrais s'écrivent en lettres : <code>"AC"</code>.<br>Astuce : « Générer le code » met <b>une question par ligne</b>, donc facile à modifier ligne par ligne. Les images ne passent pas par le code : ajoute-les dans les questions ci-dessous.</small>
-  ${iaBox()}<details ${E.impSO?'open':''} ontoggle="E.impSO=this.open"><summary><b>1. Sujet (énoncés)</b></summary>
+  ${partBox()}${iaBox()}<details ${E.impSO?'open':''} ontoggle="E.impSO=this.open"><summary><b>1. Sujet (énoncés)</b></summary>
   <textarea class="code" spellcheck="false" placeholder='[{"matiere":"Biochimie","type":"qcm","q":"Énoncé…","options":["Item A","Item B","Item C","Item D","Item E"]},{"matiere":"Anatomie","type":"qroc","q":"Quel os… ?"}]' oninput="E.impS=this.value">${esc(E.impS)}</textarea>
-  <label><input type="checkbox" ${E.impAdd?'checked':''} onchange="E.impAdd=this.checked"> Ajouter à la suite (décoché : remplace toutes les questions)</label><br>
+  <label><input type="checkbox" ${E.impAdd?'checked':''} onchange="E.impAdd=this.checked"> Ajouter à la suite (décoché : remplace ${partM()?'seulement '+esc(partM()):'toutes les questions'})</label><br>
   <button onclick="importSujet()">Importer le sujet</button><button class="g" onclick="copyT('impS')">Copier</button></details>
   <details ${E.impCO?'open':''} ontoggle="E.impCO=this.open"><summary><b>2. Correction</b></summary><small>(à importer après le sujet ; <code>n</code> = numéro de question, facultatif)</small>
   <textarea class="code" spellcheck="false" placeholder='[{"n":1,"correct":"AC","expls":["","Pourquoi B est faux","","",""],"explication":"Commentaire"},{"n":2,"answers":["humérus","humerus"]}]' oninput="E.impC=this.value">${esc(E.impC)}</textarea>
@@ -1024,8 +1024,46 @@ function nq(x,n){
   }
   return o;
 }
+/* ---- Import par matière (une partie à la fois) ---- */
+const MATS_CBG=['Biologie cellulaire','Biochimie','SHS','Chimie','ANAT'];
+const mKey=m=>{const n=norm(m);return n.startsWith('anat')?'anat':n.startsWith('biochim')?'biochim':(n.startsWith('biocell')||n.startsWith('biologie cel'))?'biocell':n};
+const partM=()=>E.type==='QCM supp'?'':(E.impM||'').trim();
+const partIdx=m=>E.qs.map((q,i)=>mKey(q.matiere)===mKey(m)?i:-1).filter(i=>i>=0);
+const iaText=()=>{const m=E&&partM();return m?IA_PROMPT+'\n\nIMPORTANT : traite UNIQUEMENT la partie « '+m+' ». Ignore toutes les autres matières. Mets "matiere":"'+m+'" sur chaque question et numérote la correction à partir de 1.':IA_PROMPT};
+function partBox(){
+  if(E.type==='QCM supp')return '';
+  const have=E.qs.map(q=>q.matiere.trim()).filter(Boolean),seen=new Set(),all=[];
+  [...have,...MATS_CBG].forEach(m=>{if(!seen.has(mKey(m))){seen.add(mKey(m));all.push(m)}});
+  const cur=partM(),other=cur&&!all.some(m=>mKey(m)===mKey(cur));
+  if(other)all.push(cur);
+  return `<div class="it"><b>📚 Quelle partie importer ?</b>
+  <select onchange="if(this.value==='__new'){E.impM=(prompt('Nom de la matière')||'').trim()}else E.impM=this.value;ed();sd()"><option value="">Toute l'épreuve</option>${all.map(m=>`<option value="${esc(m)}" ${cur&&mKey(m)===mKey(cur)?'selected':''}>${esc(m)} (${partIdx(m).length} question${partIdx(m).length>1?'s':''})</option>`).join('')}<option value="__new">➕ Autre matière…</option></select>
+  <small>${cur?'Sujet, correction, copie et code généré ne concernent que <b>'+esc(cur)+'</b>. Les autres matières ne sont pas modifiées.':'Choisis une matière pour importer une seule partie.'}</small></div>`;
+}
+function importPart(m){
+  const d=jparse(E.impS),arr=Array.isArray(d)?d:d.questions;
+  if(!Array.isArray(arr)||!arr.length)throw new Error('Aucune question trouvée (attendu : une liste, ou un objet avec "questions")');
+  const mine=arr.filter(x=>!String(x.matiere||'').trim()||mKey(x.matiere)===mKey(m));
+  if(!mine.length)throw new Error('Aucune question de « '+m+' » dans ce code. Vérifie la matière choisie.');
+  const old=partIdx(m),name=old.length?E.qs[old[0]].matiere:m;
+  const qs=mine.map(nq);qs.forEach(q=>q.matiere=name);
+  if(old.length&&!E.impAdd&&!confirm('Remplacer les '+old.length+' question(s) de « '+name+' » déjà présentes ?'))return;
+  const blank=q=>!q.q.trim()&&!q.img&&q.options.every(o=>!o.t.trim())&&!q.answers.trim();
+  const list=E.qs.filter(q=>!blank(q));
+  const same=q=>mKey(q.matiere)===mKey(m);
+  let at=list.length;
+  const first=list.findIndex(same);
+  if(first>=0)at=E.impAdd?list.map(same).lastIndexOf(true)+1:first;
+  const rest=E.impAdd?list:list.filter(q=>!same(q));
+  rest.splice(at,0,...qs);
+  E.qs=rest;
+  if(!Array.isArray(d)&&d.title&&!E.title.trim())E.title=String(d.title);
+  E.open={};E.qo={};ed();sd();
+  alert('✅ '+qs.length+' question(s) de « '+name+' » importée(s)'+(arr.length>mine.length?'\n'+(arr.length-mine.length)+' question(s) d\'autres matières ignorée(s).':''));
+}
 function importSujet(){
   try{
+    if(partM())return importPart(partM());
     const d=jparse(E.impS),arr=Array.isArray(d)?d:d.questions;
     if(!Array.isArray(arr)||!arr.length)throw new Error('Aucune question trouvée (attendu : une liste, ou un objet avec "questions")');
     const qs=arr.map(nq);
@@ -1045,9 +1083,13 @@ function importCorr(){
     let d=jparse(E.impC);
     if(!Array.isArray(d))d=d.corrections||d.correction;
     if(!Array.isArray(d))throw new Error('Attendu : une liste de corrections');
+    const m=partM(),ids=m?partIdx(m):null;
+    if(m&&!ids.length)throw new Error('Importe d\'abord le sujet de « '+m+' »');
+    /* partie complète : on suit l'ordre, même si le corrigé garde la numérotation d'origine (ex : 21 à 30) */
+    if(m&&d.length===ids.length)d=[...d].sort((a,b)=>(Number(a.n)||0)-(Number(b.n)||0)).map((c,k)=>({...c,n:k+1}));
     const ops=d.map((c,k)=>{
-      const n=c.n!=null?Number(c.n)-1:k,q=E.qs[n],p='Correction '+(k+1)+' : ';
-      if(!q)throw new Error(p+'la question '+(n+1)+' n\'existe pas (importe d\'abord le sujet)');
+      const n=c.n!=null?Number(c.n)-1:k,q=E.qs[ids?ids[n]:n],p='Correction '+(k+1)+' : ';
+      if(!q)throw new Error(p+'la question '+(n+1)+(m?' de « '+m+' »':'')+' n\'existe pas (importe d\'abord le sujet)');
       let idx=null;
       if(c.correct!==undefined&&q.type!=='qroc'){
         idx=toIdx(c.correct,q.options.length);
@@ -1066,10 +1108,11 @@ function importCorr(){
 }
 const lines=a=>'[\n'+a.map(x=>JSON.stringify(x)).join(',\n')+'\n]';
 function exportCode(){
-  const qs=E.qs.map(q=>q.type==='qroc'
+  const list=partM()?partIdx(partM()).map(i=>E.qs[i]):E.qs;
+  const qs=list.map(q=>q.type==='qroc'
     ?{matiere:q.matiere,type:'qroc',q:q.q}
     :{matiere:q.matiere,type:q.type,q:q.q,options:q.options.map(o=>o.t)});
-  const corr=E.qs.map((q,i)=>q.type==='qroc'
+  const corr=list.map((q,i)=>q.type==='qroc'
     ?{n:i+1,answers:q.answers.split('\n').map(x=>x.trim()).filter(Boolean),explication:q.explication}
     :{n:i+1,correct:q.options.map((o,k)=>o.v?String.fromCharCode(65+k):'').join(''),expls:q.options.map(o=>o.e),explication:q.explication});
   E.impS='{"title":'+JSON.stringify(E.title)+',"type":'+JSON.stringify(E.type)+',"show_ranking":'+E.rank+',\n"questions":'+lines(qs)+'}';
@@ -1609,7 +1652,7 @@ function edit(id){
   E={id,did:id?null:'n'+Date.now(),title:s?s.title:'',type:s?s.type:'CBG',rank:s?s.show_ranking!==false:true,
     dos:(s&&FT.includes(s.type))?fOf(s):'',
     sous:(s&&FT.includes(s.type))?sOf(s):'',
-    open:{},qo:s?{}:{0:true},impS:'',impC:'',impAdd:true,impOpen:false,impSO:false,impCO:false,
+    open:{},qo:s?{}:{0:true},impS:'',impC:'',impM:'',impAdd:false,impOpen:false,impSO:false,impCO:false,
     qs:s?s.questions.map(q=>({matiere:q.matiere||'',type:q.type||'qcm',q:q.q||'',img:q.img||'',eimg:q.eimg||'',
       options:(q.options||['','','','','']).map((o,i)=>({t:o,v:(q.correct||[]).includes(i),e:(q.expls||[])[i]||'',img:(q.oimgs||[])[i]||'',eimg:(q.eimgs||[])[i]||''})),
       answers:(q.answers||[]).join('\n'),explication:q.explication||''})):[newQ()]};
