@@ -1,138 +1,2047 @@
+<!DOCTYPE html>
+<meta property="og:site_name" content="OMAS USPN">
+
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>OMAS USPN – Entraînement P1</title>
+<link rel="icon" href="/favicon.ico?v=2" sizes="any">
+
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OMAS USPN – Entraînement P1">
+<meta property="og:description" content="Entraîne-toi aux QCM, Colles et CBG.">
+<meta property="og:url" content="https://omas-p1-uspn.vercel.app/">
+<meta property="og:image" content="https://omas-p1-uspn.vercel.app/og-image-v4.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script>try{var _t=localStorage.getItem('omas_theme')||(matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light');document.documentElement.dataset.theme=_t}catch(e){}</script>
+<style>
+:root{--t:#4BA39E;--n:#2D2A7B;--bg:#F5FBFA;--ok:#2e9e5b;--ko:#d64545;--bl:#2f6fd6;--sh:0 2px 14px #2d2a7b14;
+--h:#2D2A7B;--cd:#fff;--tx:#1c1c2e;--bd:#d5e3e2;--bd2:#c5d6d5;--bd3:#e8f0ef;--soft:#eef9f8;--mut:#667;--gb:#e3eceb;--rb:#fde8e8;--okb:#e3f6ea;--blb:#e6eefc;--bar:#e3e8ee;--fbb:#eef1ff;--qb:#e8eeee;--cb2:#fafbff;--warn:#fff8e6;color-scheme:light}
+html[data-theme=dark]{--bg:#0f1218;--n:#3a37a0;--h:#aab0ff;--cd:#1a1e29;--tx:#e8eaf2;--bd:#2f3647;--bd2:#3a4256;--bd3:#2a3040;--soft:#18302f;--mut:#9aa1b5;--gb:#2a3142;--rb:#4a2226;--okb:#17382a;--blb:#1c2a4a;--bar:#2a3142;--fbb:#232850;--qb:#2a3142;--cb2:#1d2130;--warn:#3a3118;--sh:0 2px 14px #0007;--ok:#3cc079;--ko:#ef6a6a;--bl:#6b9cf0;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--tx);line-height:1.6;font-size:16px}
+header{background:var(--n);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:14px;cursor:pointer}
+header img{height:40px;background:#fff;border-radius:8px;padding:2px}
+header b{font-size:19px;letter-spacing:.5px}header b span{color:var(--t)}
+header .me{margin-left:auto;font-size:14px;opacity:.85}
+header .th{background:#ffffff26;margin:0;padding:6px 10px;font-size:16px}
+main{max-width:1040px;margin:0 auto;padding:32px 22px 60px}
+.card{background:var(--cd);border-radius:18px;padding:24px;margin:20px 0;box-shadow:var(--sh)}
+h2{color:var(--h);margin:10px 0 14px;font-size:26px}
+h3{margin:6px 0 14px;line-height:1.45}
+p{margin:10px 0}
+button{background:var(--t);color:#fff;border:0;border-radius:12px;padding:11px 20px;font-size:15px;cursor:pointer;margin:6px 8px 6px 0;font-weight:500}
+button:hover{filter:brightness(.95)}
+button.n{background:var(--n)}button.g{background:var(--gb);color:var(--h)}button.r{background:var(--rb);color:var(--ko)}
+input[type=text],input[type=password],input[type=datetime-local],textarea,select{width:100%;padding:12px 14px;border:1px solid var(--bd2);border-radius:12px;font-size:15px;margin:8px 0;font-family:inherit;background:var(--cd);color:var(--tx)}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--t);border-color:var(--t)}
+textarea{min-height:80px}
+label.o{display:block;padding:14px 16px;border:1px solid var(--bd);border-radius:14px;margin:10px 0}
+label.o.ok{background:var(--okb);border-color:var(--ok)}
+label.o.ko{background:var(--rb);border-color:var(--ko)}
+label.o.bl{background:var(--blb);border-color:var(--bl)}
+.tg{font-size:13px}.o.ok .tg{color:var(--ok)}.o.ko .tg{color:var(--ko)}.o.bl .tg{color:var(--bl)}
+.ex{margin-top:10px;padding-top:10px;border-top:1px dashed #8886;font-size:14px;white-space:pre-wrap}
+.it{border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}
+.tag{display:inline-block;background:var(--t);color:#fff;border-radius:20px;padding:2px 12px;font-size:12px}
+.bar{height:10px;background:var(--bar);border-radius:6px;overflow:hidden;margin:8px 0}.bar i{display:block;height:100%;background:var(--t)}
+.fb{padding:14px 16px;border-radius:14px;margin-top:14px;background:var(--fbb);font-size:14px;white-space:pre-wrap}
+table{width:100%;border-collapse:collapse}td,th{padding:11px 8px;border-bottom:1px solid var(--bd3);text-align:left}
+small{color:var(--mut)}
+.qi{max-width:100%;border-radius:10px;margin:10px 0;display:block}
+.qn{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 14px}
+.qb{min-width:44px;padding:8px 0;margin:0;border-radius:10px;background:var(--qb);color:var(--h);border:2px solid transparent;text-align:center;font-weight:600}
+.qb.c-g{background:var(--ok);color:#fff}.qb.c-o{background:#f0a030;color:#fff}.qb.c-r{background:var(--ko);color:#fff}.qb.c-v{background:var(--bl);color:#fff}
+.qb.cur{border-color:var(--h);box-shadow:0 0 0 2px var(--cd) inset}
+details{border-top:1px solid var(--bd3);padding:4px 0}details>summary{cursor:pointer;padding:10px 0}
+details.card{border-top:0}
+.card .card{box-shadow:none;border:1px solid var(--bd)}
+.lg{font-size:12px;color:var(--mut);margin:8px 0}
+.dot{display:inline-block;width:11px;height:11px;border-radius:3px;vertical-align:-1px;margin-right:3px}
+textarea.code{font-family:ui-monospace,Menlo,monospace;font-size:13px;min-height:300px;white-space:pre-wrap;word-break:break-word;resize:vertical;tab-size:2}
+.lay{display:flex;gap:28px;align-items:flex-start}
+.lay aside{flex:0 0 290px;position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}
+.lay aside .card{margin-top:0}
+.lay section{flex:1;min-width:0}
+.lay section .card{margin-top:0}
+@media(max-width:760px){.lay{flex-direction:column}.lay aside{position:static;width:100%;flex:none;max-height:none;order:2}.lay section{width:100%;order:1}}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:20px;margin:22px 0}
+.tile{background:var(--cd);border-radius:18px;padding:32px 20px;box-shadow:var(--sh);cursor:pointer;text-align:center;border:2px solid transparent}
+.tile:hover{border-color:var(--t)}.tile b{display:block;font-size:21px;color:var(--h)}.tile small{display:block;margin-top:8px}
+.tile.err b{color:var(--ko)}
+.login{max-width:430px;margin:30px auto}
+.pw{position:relative}.pw input{padding-right:48px}.pw .eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);margin:0;padding:6px 10px;background:transparent;color:var(--mut);font-size:18px}
+.note{font-size:40px;font-weight:700;color:var(--h);margin:4px 0}
+.sub{color:var(--mut);font-size:14px;margin-top:-6px}
+.id{background:var(--soft);border:1px dashed var(--t);border-radius:14px;padding:16px;margin:14px 0;font-size:17px}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--n);color:#fff;padding:12px 22px;border-radius:30px;box-shadow:var(--sh);z-index:9}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>*{flex:1;min-width:160px}
+.cb{border:2px solid var(--h);border-radius:16px;padding:18px;margin-top:18px;background:var(--cb2)}.cbh{font-size:21px;margin-bottom:10px;color:var(--h)}.cbh b{letter-spacing:4px;font-size:26px}.ci{padding:10px 14px;border-radius:10px;margin:8px 0}.ci.ok{background:var(--okb);border-left:5px solid var(--ok)}.ci.ko{background:var(--rb);border-left:5px solid var(--ko)}
+.fcw{max-width:820px;margin:18px auto;overflow:hidden;padding:10px}.fcc{background:var(--cd);border-radius:24px;box-shadow:var(--sh);min-height:460px;padding:40px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:30px;cursor:grab;user-select:none;touch-action:pan-y;white-space:pre-wrap;transition:transform .2s}.fcc.back{background:var(--soft)}.fcc small{display:block;margin:12px 0;font-size:12px;letter-spacing:1px}.fcb{max-width:820px;margin:0 auto;text-align:center}
+/* calculatrice */
+.calcb{position:fixed;right:16px;bottom:16px;z-index:8;width:52px;height:52px;border-radius:50%;padding:0;margin:0;font-size:24px;background:var(--n);box-shadow:var(--sh)}
+#calc{position:fixed;right:16px;bottom:78px;z-index:9;width:260px;max-width:calc(100vw - 32px);background:var(--cd);border:1px solid var(--bd);border-radius:16px;box-shadow:var(--sh);padding:12px;display:none}
+#calc.on{display:block}
+#calcs{text-align:right;min-height:18px;font-size:12px;color:var(--mut)}
+#calcr{text-align:right;min-height:46px;font-size:30px;font-weight:700;color:var(--h);word-break:break-all;background:var(--qb);border-radius:10px;padding:4px 10px;margin:2px 0 8px;font-family:ui-monospace,Menlo,monospace}
+.ck{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.ck button{margin:0;padding:12px 0;font-size:17px;background:var(--qb);color:var(--h)}
+.ck button.mm{font-size:13px;background:var(--gb)}
+.ck button.op{background:var(--t);color:#fff}
+.ck button.eq{background:var(--n);color:#fff}
+/* corrigé PDF */
+.pd{background:#fff;color:#111;border-radius:14px;padding:28px;margin:16px 0;font-size:14px;line-height:1.5;box-shadow:var(--sh)}
+.pd h1{font-size:24px;margin:0 0 4px;color:#2D2A7B}
+.pd .ps{color:#555;font-size:13px;margin-bottom:18px;border-bottom:2px solid #4BA39E;padding-bottom:10px}
+.pd .pqh{margin:22px 0 8px;page-break-inside:avoid;break-inside:avoid}
+.pd .pqh b{font-size:16px;color:#2D2A7B}
+.pd .pm{display:inline-block;background:#4BA39E;color:#fff;border-radius:20px;padding:1px 10px;font-size:11px;margin-left:6px}
+.pd .pq{font-weight:600;white-space:pre-wrap;margin:6px 0}
+.pd .pi{border:1px solid #ccc;border-radius:8px;padding:8px 10px;margin:6px 0;page-break-inside:avoid;break-inside:avoid}
+.pd .pi.v{background:#e3f6ea;border-color:#2e9e5b}
+.pd .pi.f{background:#fdeeee;border-color:#d64545}
+.pd .pi.v .pt{color:#2e9e5b}.pd .pi.f .pt{color:#d64545}
+.pd img{max-width:100%;max-height:360px;display:block;margin:6px 0}
+.pd .pe{margin-top:6px;padding-top:6px;border-top:1px dashed #999;font-size:13px;white-space:pre-wrap}
+.pd .pa{background:#eef1ff;padding:6px 10px;border-radius:8px;margin:8px 0;white-space:pre-wrap;page-break-inside:avoid;break-inside:avoid}
+.pd .pl{height:70px;border-bottom:1px solid #999;margin:8px 0}
+@media print{
+header,.noprint,.calcb,#calc,.toast{display:none!important}
+body{background:#fff}
+main{max-width:none;padding:0}
+.pd{padding:0;margin:0;border-radius:0;box-shadow:none}
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style></head><body>
+<header onclick="goHome()"><img src="logo.png" alt="" onerror="this.style.display='none'"><b>OMAS <span>USPN</span></b><span class="me" id="me"></span><button class="th" id="thm" onclick="event.stopPropagation();toggleTheme()" title="Mode sombre / clair">🌙</button></header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.58.0/dist/umd/supabase.js"></script>
 <script>
-/* ===== AJOUT CBG : envoi sûr, correction recalculée, classements, QROC ===== */
+/* ====== À MODIFIER ====== */
+const SUPABASE_URL="https://oqsuhwhrsjcvufbnfqqq.supabase.co";
+const SUPABASE_KEY="sb_publishable_l1s8qJNQAGCgr62mbCbwIg_6lJ8kfFz";
+const CODE_ADMIN="OMASPACES93!"; // connexion admin : identifiant « admin » + ce code
+const FILIERES=['Médecine','Pharmacie','Odontologie','Maïeutique','Kinésithérapie','Autre'];
+/* ======================== */
+/* SQL à exécuter une fois dans Supabase (SQL editor) :
+create table if not exists students(
+  id uuid primary key default gen_random_uuid(),
+  nom text not null, prenom text not null, filiere text,
+  anon_id text unique not null, pwd text not null,
+  created_at timestamptz default now());
+alter table students enable row level security;
+create policy "students_all" on students for all using (true) with check (true);
+-- (si la table students existe déjà, rien à changer : la colonne pwd contient maintenant le mot de passe en clair)
+
+create table if not exists exams(
+  id uuid primary key default gen_random_uuid(),
+  session_id text not null, opens_at timestamptz not null,
+  duration_min int not null default 60, extra_min int not null default 0,
+  correction_at timestamptz not null, created_at timestamptz default now());
+alter table exams enable row level security;
+create policy "exams_all" on exams for all using (true) with check (true);
+
+create table if not exists exam_live(
+  exam_id uuid, anon_id text, nom text, prenom text,
+  progress int default 0, total int default 0, done boolean default false,
+  last_seen timestamptz default now(), primary key(exam_id,anon_id));
+alter table exam_live enable row level security;
+create policy "exam_live_all" on exam_live for all using (true) with check (true);
+
+-- flashcards :
+create table if not exists flashcards(
+  id uuid primary key default gen_random_uuid(),
+  matiere text not null, chapitre text not null,
+  front text not null, back text not null,
+  pos bigint default 0, created_at timestamptz default now());
+alter table flashcards enable row level security;
+drop policy if exists "flashcards_all" on flashcards;
+create policy "flashcards_all" on flashcards for all using (true) with check (true);
+
+-- NOUVEAU (images sur les flashcards) : à exécuter une fois
+alter table flashcards add column if not exists front_img text;
+alter table flashcards add column if not exists back_img text;
+
+-- NOUVEAU (numéro de connexion séparé du numéro anonyme) : à exécuter une fois
+alter table students add column if not exists login_id text;
+create unique index if not exists students_login_uq on students(login_id);
+
+-- pour pouvoir supprimer un QCM depuis l'espace tuteur :
+create policy "sessions_delete" on sessions for delete using (true);
+
+-- NOUVEAU (suivi des connexions / vue d'ensemble) : à exécuter une fois
+create table if not exists activity(id uuid primary key default gen_random_uuid(), anon_id text, nom text, prenom text, kind text, ref text, created_at timestamptz default now());
+alter table activity enable row level security;
+create policy "activity_all" on activity for all using (true) with check (true);
+create table if not exists presence(anon_id text primary key, nom text, prenom text, last_seen timestamptz default now());
+alter table presence enable row level security;
+create policy "presence_all" on presence for all using (true) with check (true);
+
+-- NOUVEAU (sauvegarde des réponses sur le serveur) : à exécuter une fois
+create table if not exists saves(anon_id text, k text, data jsonb, updated_at timestamptz default now(), primary key(anon_id,k));
+alter table saves enable row level security;
+create policy "saves_all" on saves for all using (true) with check (true);
+
+-- NOUVEAU (images dans le stockage de fichiers, site plus rapide) : à exécuter une fois
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('images','images',true,2097152,'{image/jpeg,image/png,image/webp,image/gif}')
+on conflict (id) do nothing;
+drop policy if exists "images_upload" on storage.objects;
+create policy "images_upload" on storage.objects for insert to anon, authenticated with check (bucket_id='images');
+
+-- NOUVEAU (bulles accessibles par tuteur) : à exécuter une fois
+alter table tutors add column if not exists bulles jsonb;
+
+-- NOUVEAU (erreurs signalées par les P1) : à exécuter une fois
+create table if not exists reports(
+  id uuid primary key default gen_random_uuid(),
+  session_id text, session_title text, q_index int, q_text text, matiere text,
+  anon_id text, nom text, prenom text, msg text,
+  status text default 'new', created_at timestamptz default now());
+alter table reports enable row level security;
+create policy "reports_all" on reports for all using (true) with check (true);
+*/
+const dbReal=supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let ROLE=null,TUT=null;try{ROLE=localStorage.getItem('omas_role');TUT=JSON.parse(localStorage.getItem('omas_tutor'))}catch(e){}
+const WT=['sessions','exams','flashcards'];
+const addIds=v=>Array.isArray(v)?v.map(x=>({id:crypto.randomUUID(),...x})):{id:crypto.randomUUID(),...v};
+function rec(t,op,args){
+  const calls=[[op,args]],o={};
+  o.eq=(...a)=>{calls.push(['eq',a]);return o};
+  o.select=()=>o;
+  o.then=(ok,ko)=>{
+    const f=[].concat(args[0]||{})[0]||{};
+    const e=calls.find(c=>c[0]==='eq'&&c[1][0]==='id'),sid=e&&e[1][1];
+    const ex=(S.exams||[]).find(x=>x.id===sid),sn=id=>((S.sessions||[]).find(x=>x.id===id)||{}).title;
+    const label=String(f.title||f.front||f.matiere||(f.folders?'Dossiers / ordre':'')||sn(sid)||sn(f.session_id)||(ex&&sn(ex.session_id))||'').slice(0,120);
+    return dbReal.from('pending').insert({table_name:t,op,calls,tutor_id:TUT&&TUT.id,tutor:TUT?TUT.prenom+' '+TUT.nom:'?',label}).then(r=>{
+      if(r.error)return{data:null,error:r.error};
+      toast('⏳ Envoyé à l\'admin pour validation');
+      return{data:op==='insert'?[].concat(args[0]):[{id:sid||'pending'}],error:null}}).then(ok,ko)};
+  return o;
+}
+const db={from:t=>{const r=dbReal.from(t);if(ROLE!=='tut'||!WT.includes(t))return r;
+  return{select:(...a)=>r.select(...a),insert:v=>rec(t,'insert',[addIds(v)]),update:(...a)=>rec(t,'update',a),delete:()=>rec(t,'delete',[])}}};
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim();
+const corrIdx=q=>{const c=q.correct||[];return c.length?c:[Math.min(4,(q.options||[]).length-1)]};
+const bareme=d=>d==0?1:d==1?.5:d==2?.2:0;
+let S={},E=null,dt,ME=null;
+const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},d:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+try{ME=JSON.parse(LS.g('omas_me'))}catch(e){}
+const U=()=>ME?ME.anon:'tuteur';
+function toast(m){const t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(()=>t.remove(),2200)}
+function setMe(){document.getElementById('me').innerHTML=ME?esc(ME.prenom)+' <u onclick="event.stopPropagation();logoutEleve()" style="cursor:pointer;margin-left:10px">Déconnexion</u>':''}
+function applyTheme(t){document.documentElement.dataset.theme=t;const b=document.getElementById('thm');if(b)b.textContent=t==='dark'?'☀️':'🌙'}
+function toggleTheme(){const t=document.documentElement.dataset.theme==='dark'?'light':'dark';LS.s('omas_theme',t);applyTheme(t)}
+applyTheme(document.documentElement.dataset.theme||'light');
+async function hp(a,p){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('omas|'+a+'|'+p));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+const gen=()=>Array.from({length:6},()=>'abcdefghjkmnpqrstuvwxyz23456789'[Math.floor(Math.random()*31)]).join('');
+const pwF=(id,ph,ac,kd)=>`<div class="pw"><input type="password" id="${id}" placeholder="${ph}" autocomplete="${ac}" ${kd?`onkeydown="${kd}"`:''}><button type="button" class="eye" onclick="const i=document.getElementById('${id}');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'👁':'🙈'">👁</button></div>`;
+const note20=(s,t)=>t?s/t*20:0;
+const fmtD=d=>new Date(d).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+
+/* ---- Mes erreurs + progression (stockées sur cet appareil, par élève) ---- */
+const getErr=()=>{try{return JSON.parse(LS.g('omas_err_'+U())||'[]')}catch(e){return[]}};
+const putErr=l=>LS.s('omas_err_'+U(),JSON.stringify(l));
+const getProg=()=>{try{return JSON.parse(LS.g('omas_prog_'+U())||'{}')}catch(e){return{}}};
+function recErr(sid,q,s){
+  const l=getErr().filter(e=>!(e.sid===sid&&e.q===q.q));if(s<1)l.push({sid,q:q.q,s});putErr(l);
+  const p=getProg();(p[sid]??={})[q.q]=s;LS.s('omas_prog_'+U(),JSON.stringify(p));
+}
+function progOf(sid){
+  const m={};getErr().filter(e=>e.sid===sid).forEach(e=>m[e.q]=e.s);
+  return{...m,...(getProg()[sid]||{})};
+}
+const findQ=e=>{if(locked(e.sid)||hid(e.sid))return null;const s=(S.sessions||[]).find(x=>x.id===e.sid);const q=s&&s.questions.find(x=>x.q===e.q);return q||null};
+const sidOf=i=>S.sids?S.sids[i]:S.s.id;
+const isErr=()=>S.s&&S.s.id==='err';
+
 function grade(q,a){
-  if(q.type==='qroc'){const n=norm(a),m=(((S.cfg||{})._qv||{})[q.q]||{})[n];
-    const ok=m!==undefined?m:(q.answers||[]).some(x=>norm(x)===n);return{d:ok?0:1,s:ok?1:0}}
+  if(q.type==='qroc'){const ok=(q.answers||[]).some(x=>norm(x)===norm(a));return{d:ok?0:1,s:ok?1:0}}
   const c=corrIdx(q),g=a||[];let d=0;
   q.options.forEach((_,i)=>{if(c.includes(i)!==g.includes(i))d++});
-  return{d,s:q.type==='qcs'?(d?0:1):bareme(d)};
+  if(q.type==='qcs')return{d,s:d==0?1:0};
+  return{d,s:bareme(d)};
 }
 
-/* --- Envoi des copies --- */
-const sending={};
-const limit=p=>Promise.race([p,new Promise(r=>setTimeout(()=>r({error:{message:'délai'}}),12000))]);
-const pends=()=>{try{return Object.keys(localStorage).filter(k=>k.startsWith('omas_pend_'))}catch(e){return[]}};
-function sendCopy(p){
-  return sending[p.uid]??=(async()=>{
-    for(let t=0;t<3;t++){
-      try{
-        let r=await limit(dbReal.from('attempts').select('id').eq('anon_id',p.row.anon_id).eq('details->>uid',p.uid).limit(1));
-        if(!r.error&&!r.data.length)r=await limit(dbReal.from('attempts').insert(p.row));
-        if(!r.error){LS.d('omas_pend_'+p.uid);LS.d(p.k);dbReal.from('saves').delete().eq('anon_id',p.row.anon_id).eq('k',p.k).then(()=>{});return true}
-      }catch(e){}
-      await new Promise(r=>setTimeout(r,1500*(t+1)+Math.random()*2000));
-    }
-    return false;
-  })().finally(()=>delete sending[p.uid]);
-}
-async function flush(){for(const k of pends()){let p=null;try{p=JSON.parse(LS.g(k))}catch(e){}if(p&&await sendCopy(p))toast('✅ Copie envoyée')}}
-async function retryCopy(){await flush();if(pends().length)return toast('Toujours pas de connexion');LS.d('omas_cur_'+U());home()}
-setInterval(flush,30000);window.addEventListener('online',flush);setTimeout(flush,3000);
-
-async function finish(silent){
-  if(S.busy)return;S.busy=true;const C=S;
-  try{
-    const res=S.qs.map((q,i)=>({i,matiere:q.matiere||'Sans matière',q:q.q,...grade(q,S.ans[i])}));
-    S.res=res;S.score=res.reduce((t,r)=>t+r.s,0);S.msg='';
-    if(S.exam)S.running=false;
-    S.qs.forEach((q,i)=>{if(S.valid[i]&&!S.exam)recErr(sidOf(i),q,res[i].s)});
-    let saved=true;
-    if(ME&&!isErr()&&!S.part){
-      const uid=S.exam?'x'+S.exam.id+'_'+ME.anon:crypto.randomUUID(),ex=S.exam?S.exam.id:null;
-      const p={uid,k:sk(),row:{session_id:S.s.id,anon_id:ME.anon,score:S.score,total:S.qs.length,details:{uid,mode:S.mode,res,ans:S.ans,...(ex?{exam_id:ex}:{})}}};
-      LS.s(p.k,JSON.stringify({ans:S.ans,valid:S.valid,i:S.i}));
-      LS.s('omas_pend_'+uid,JSON.stringify(p));
-      if(!silent)app.innerHTML='<div class="card"><h2>Envoi de ta copie…</h2><p>Ne ferme pas la page.</p></div>';
-      saved=await sendCopy(p);
-      if(saved){LS.d('omas_cur_'+U());S.msg='<p>✅ Note enregistrée.</p>';(S.my=S.my||[]).push({session_id:S.s.id,score:S.score,total:S.qs.length,created_at:new Date().toISOString(),mode:S.mode,exam_id:ex})}
-    }
-    if(S.exam&&saved)await beat(true);
-    if(silent)return;
-    if(!saved){app.innerHTML='<div class="card"><h2>⚠️ Copie pas encore envoyée</h2><p>Tes réponses sont gardées sur cet appareil. Vérifie ta connexion et préviens un tuteur. <b>Ne vide pas ton navigateur.</b></p><button onclick="retryCopy()">Réessayer</button></div>';return}
-    if(S.exam&&!corrDone(S.exam))return renderWait();
-    renderRes();
-  }finally{C.busy=false;S.busy=false}
-}
-const _startExam=startExam;
-startExam=async function(id,skip){
-  if(ME&&LS.g('omas_pend_x'+id+'_'+ME.anon)){flush();return alert('Ta copie est en cours d\'envoi.')}
-  return _startExam(id,skip);
-};
-/* copie rendue après la fin, même si seule la sauvegarde en ligne existe */
-const _examsPage=examsPage;
-examsPage=async function(){
-  if(ME){await load();
-    for(const e of S.exams){
-      if(Date.now()<exEnd(e)||(S.my||[]).some(a=>a.exam_id===e.id))continue;
-      const k='omas_'+U()+'_'+e.session_id+'_examen_x'+e.id;if(LS.g(k))continue;
-      const r=await db.from('saves').select('data').eq('anon_id',ME.anon).eq('k',k);
-      if(r.data&&r.data[0])LS.s(k,JSON.stringify(r.data[0].data));
-    }
+async function load(cache){
+  if(cache&&S.sessions&&Date.now()-(S.t||0)<60000)return null;
+  const[a,b,c,d]=await Promise.all([
+    db.from('sessions').select('*').order('created_at',{ascending:false}),
+    db.from('exams').select('*').order('opens_at'),
+    ME?db.from('attempts').select('id,session_id,score,total,created_at,mode:details->>mode,exam_id:details->>exam_id').eq('anon_id',ME.anon).order('created_at',{ascending:true}):Promise.resolve(null),
+    db.from('encour').select('*').order('created_at')]);
+  if(!a.error){
+    S.sessions=a.data.filter(s=>s.type!=='_config');
+    const cf=a.data.find(s=>s.type==='_config');
+    S.cfgId=cf?cf.id:null;S.cfg=(cf&&cf.questions&&cf.questions[0]&&cf.questions[0].folders)||{};
+    S.t=Date.now();
   }
-  return _examsPage();
+  S.exams=b.error?[]:b.data;
+  S.my=(c&&!c.error)?c.data:[];
+  S.enc=d.error?[]:d.data.map(x=>x.txt);
+  return a.error;
+}
+const myRows=id=>(S.my||[]).filter(a=>a.session_id===id&&!(a.exam_id&&!corrOk(a.exam_id))).map(a=>({v:note20(a.score,a.total),d:a.created_at,mode:a.mode||'examen'}));
+
+const TYPES=['CBG','QCM supp','Colle'];
+const FT=['QCM supp','Colle'];
+const MATS_SUPP=['Biologie cellulaire','Biochimie','SHS','Chimie','ANAT'];
+const byTitle=(a,b)=>{const o=((S.cfg||{})._ord)||{},x=o[a.id],y=o[b.id];if(x!==undefined&&y!==undefined)return x-y;if(x!==undefined)return -1;if(y!==undefined)return 1;return String(a.title).localeCompare(String(b.title),'fr',{numeric:true})};
+
+const fOf=s=>{const q=(s.questions&&s.questions[0])||{};return q.dossier||(s.type==='QCM supp'?q.matiere:'')||'Autres'};
+function folders(t){
+  const base=(S.cfg||{})[t]||(t==='QCM supp'?MATS_SUPP:[]);
+  const extra=[...new Set((S.sessions||[]).filter(s=>s.type===t).map(fOf))].filter(f=>f!=='Autres'&&!base.includes(f));
+  return[...base,...extra];
+}
+const sOf=s=>((s.questions&&s.questions[0])||{}).sous||'';
+const subKey=(t,f)=>t+'|'+f;
+function subs(t,f){
+  const base=(((S.cfg||{})._sub||{})[subKey(t,f)])||[];
+  const extra=[...new Set((S.sessions||[]).filter(s=>s.type===t&&fOf(s)===f).map(sOf))].filter(x=>x&&!base.includes(x));
+  return[...base,...extra];
+}
+function folderBody(t,f,x,card){
+  const sl=subs(t,f),root=x.filter(s=>!sOf(s));
+  return sl.map(n=>{const y=x.filter(s=>sOf(s)===n);
+    return `<details class="card"><summary><b>📂 ${esc(n)}</b> <small>${y.length} épreuve${y.length>1?'s':''}</small></summary>${y.length?y.map(card).join(''):'<small>Aucune épreuve.</small>'}</details>`}).join('')
+    +root.map(card).join('')+((!sl.length&&!root.length)?'<small>Aucune épreuve pour le moment.</small>':'');
+}
+
+/* ---- Connexion élève ---- */
+function goHome(){ME?home():login()}
+function login(){
+  E=null;setMe();
+  app.innerHTML=`<div class="card login"><h2>Connexion</h2><p class="sub">Entre ton numéro de connexion et ton mot de passe, donnés par tes tuteurs.</p>
+  <input type="text" id="la" placeholder="Numéro de connexion" inputmode="numeric" autocomplete="username">
+  ${pwF('lp','Mot de passe','current-password',"if(event.key==='Enter')doLogin()")}
+  <button onclick="doLogin()">Se connecter</button>
+  <p id="lerr" style="color:var(--ko)"></p><hr style="border:0;border-top:1px solid var(--bd3)"><button class="g" onclick="tuteur()">Espace tuteur</button></div>`;
+}
+async function doLogin(){
+  const a=document.getElementById('la').value.trim(),p=document.getElementById('lp').value,er=document.getElementById('lerr');
+  if(!a||!p){er.textContent='Remplis les deux champs.';return}
+    let{data,error}=await db.from('students').select('id,nom,prenom,filiere,anon_id,login_id,pwd').eq('login_id',a);
+  if(!error&&!data.length)({data,error}=await db.from('students').select('id,nom,prenom,filiere,anon_id,login_id,pwd').eq('anon_id',a).is('login_id',null));
+  if(error)({data,error}=await db.from('students').select('id,nom,prenom,filiere,anon_id,pwd').eq('anon_id',a));
+  if(error){er.textContent='Erreur : '+error.message;return}
+  if(!data.length||data[0].pwd!==p){er.textContent='Numéro ou mot de passe incorrect.';return}
+  const s=data[0];ME={id:s.id,anon:s.anon_id,login:s.login_id||s.anon_id,nom:s.nom,prenom:s.prenom,filiere:s.filiere};
+  LS.s('omas_me',JSON.stringify(ME));logAct('login');ping();home();
+}
+function logoutEleve(){LS.d('omas_me');ME=null;S.tut=false;login()}
+
+async function home(){
+  E=null;setMe();LS.d('omas_cur_'+U());
+  if(!ME&&!S.tut)return login();
+  app.innerHTML='<p>Chargement…</p>';
+  const error=await load(true);
+  if(error){app.innerHTML='<div class="card">Erreur : '+esc(error.message)+'</div>';return}
+  const nx=(S.exams||[]).filter(e=>!corrDone(e)).length;
+  S.duaI=Math.floor(Math.random()*DUAS.length);
+  app.innerHTML=`<div class="card"><h2>Salam alaykoum${ME?' '+esc(ME.prenom):''} 👋🏿</h2><p class="sub">Que veux-tu faire ?</p></div>
+  <div class="card" id="dua">${duaInner()}</div>
+  <div class="tiles"><div class="tile" onclick="fcHome()"><b>🃏 Flashcards</b><small>Retenir termes et définitions</small></div><div class="tile" onclick="qcmHome()"><b>📝 M'entraîner (QCM)</b><small>Épreuves, erreurs, enregistrés</small></div><div class="tile" onclick="examsPage()"><b>🗓 Examens à venir</b><small>${nx} examen${nx>1?'s':''}</small></div>${ME?'<div class="tile" onclick="mySpace()"><b>👤 Mon espace</b><small>Mes infos, mot de passe</small></div>':''}</div><button class="g" onclick="tuteur()">Espace tuteur</button>`;
+}
+
+function cat(t){
+  const l=(S.sessions||[]).filter(s=>s.type===t&&!locked(s.id)&&!hid(s.id)).sort(byTitle);
+  const card=s=>{const sv=LS.g('omas_'+U()+'_'+s.id+'_exercice')||LS.g('omas_'+U()+'_'+s.id+'_examen');
+  return `<div class="card"><b>${esc(s.title)}</b>${sv?' <span class="tag" style="background:#f0a030">💾 en cours (enregistrée)</span>':''}<br><small>${s.questions.length} questions</small><br>
+  <button onclick="chooseEx('${s.id}')">Mode exercice</button>
+  <button class="n" onclick="start('${s.id}','examen')">Mode examen</button>
+  ${s.show_ranking===false?'':`<button class="g" onclick="ranking('${s.id}')">Classement</button>`}</div>`};
+  let body;
+  if(FT.includes(t)){
+    const all=[...folders(t),...(l.some(s=>fOf(s)==='Autres')?['Autres']:[])];
+    body=all.length?all.map(m=>{const x=l.filter(s=>fOf(s)===m);
+      return `<details class="card"><summary><b>${emo(m)} ${esc(m)}</b> <small>${x.length} épreuve${x.length>1?'s':''}</small></summary>${folderBody(t,m,x,card)}</details>`}).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>';
+  }else body=l.length?l.map(card).join(''):'<div class="card">Aucune épreuve de ce type pour le moment.</div>';
+  app.innerHTML=`<button class="g" onclick="qcmHome()">← Retour</button><h2>${esc(t)}</h2>`+body;
+}
+
+/* ---- Choix en revenant sur une épreuve déjà travaillée ---- */
+function chooseEx(id){
+  const s=S.sessions.find(x=>x.id===id),m=progOf(id);
+  const c={ko:0,mid:0,nw:0,ok:0};
+  s.questions.forEach(q=>{const v=m[q.q];if(v===undefined)c.nw++;else if(v>=1)c.ok++;else if(v>0)c.mid++;else c.ko++});
+  if(c.ok+c.mid+c.ko===0)return start(id,'exercice');
+  app.innerHTML=`<button class="g" onclick="cat('${esc(s.type)}')">← Retour</button>
+  <div class="card"><h2>${esc(s.title)}</h2>
+  <p>✔ ${c.ok} maîtrisée${c.ok>1?'s':''} · ◐ ${c.mid} en cours · ✘ ${c.ko} non maîtrisée${c.ko>1?'s':''} · ○ ${c.nw} pas encore faite${c.nw>1?'s':''}</p>
+  <p>Que veux-tu faire ?</p>
+  <button onclick="start('${id}','exercice')">Tout refaire (${s.questions.length})</button>
+  ${c.ko?`<button class="n" onclick="startF('${id}','ko')">Refaire les non maîtrisées (${c.ko})</button>`:''}
+  ${c.mid?`<button class="n" onclick="startF('${id}','mid')">Refaire celles en cours (${c.mid})</button>`:''}
+  ${c.nw?`<button class="g" onclick="startF('${id}','new')">Seulement celles pas encore faites (${c.nw})</button>`:''}
+  </div>`;
+}
+function startF(id,f){
+  const _s=S.sessions.find(x=>x.id===id);if(_s)logAct('qcm',_s.title);
+  const s=S.sessions.find(x=>x.id===id),m=progOf(id);
+  const qs=s.questions.filter(q=>{const v=m[q.q];return f==='ko'?v===0:f==='mid'?(v>0&&v<1):v===undefined});
+  if(!qs.length)return alert('Aucune question dans cette catégorie');
+  S={...S,exam:null,running:false,s,mode:'exercice',qs,sids:null,i:0,ans:[],valid:[],open:{},anon:null,part:true};
+  show();
+}
+
+/* ---- Mes erreurs ---- */
+function errs(){
+  const all=getErr(),l=all.filter(findQ);putErr(all.filter(e=>findQ(e)||locked(e.sid)||hid(e.sid)));
+  const ko=l.filter(e=>e.s===0),mid=l.filter(e=>e.s>0);
+  const by={};l.forEach(e=>(by[findQ(e).matiere||'Sans matière']??=[]).push(e));
+  app.innerHTML=`<button class="g" onclick="qcmHome()">← Retour</button><h2>Mes erreurs</h2>
+  <div class="card"><p>✘ ${ko.length} non maîtrisée${ko.length>1?'s':''} · ◐ ${mid.length} en cours de maîtrise</p>
+  <small>Une question disparaît de cette liste dès que tu la réussis entièrement (1/1).</small><br>`+
+  (l.length?`<button onclick="startErr('all')">Tout repasser (${l.length})</button><button class="n" onclick="startErr('ko')">Non maîtrisées (${ko.length})</button><button class="g" onclick="startErr('mid')">En cours (${mid.length})</button>`:'<p>Rien à retravailler 🎉</p>')+'</div>'+
+  Object.entries(by).map(([m,ix])=>`<details class="card"><summary><b>${esc(m)}</b> <small>${ix.length} question${ix.length>1?'s':''}</small></summary>
+  <table>${ix.map(e=>`<tr><td>${esc(e.q)}</td><td style="white-space:nowrap">${e.s===0?'<span style="color:var(--ko)">✘ non maîtrisée</span>':'<span style="color:#d98a14">◐ en cours</span>'}</td></tr>`).join('')}</table></details>`).join('');
+}
+function startErr(f){
+  const it=getErr().filter(e=>findQ(e)&&(f==='all'||(f==='ko'?e.s===0:e.s>0)));
+  if(!it.length)return alert('Aucune question dans cette catégorie');
+  it.sort((a,b)=>String(findQ(a).matiere).localeCompare(String(findQ(b).matiere),'fr'));
+  S={...S,exam:null,running:false,s:{id:'err',title:'Mes erreurs',type:'Erreurs',show_ranking:false},mode:'exercice',qs:it.map(findQ),sids:it.map(e=>e.sid),i:0,ans:[],valid:[],open:{},anon:null,part:false};
+  show();
+}
+
+/* ---- Passage d'une épreuve ---- */
+const sk=()=>'omas_'+U()+'_'+S.s.id+'_'+S.mode+(S.exam?'_x'+S.exam.id:'');
+async function start(id,mode,auto){
+  const _s=S.sessions.find(x=>x.id===id);if(_s&&!auto)logAct('qcm',_s.title);
+  const s=_s;if(!s||hid(id))return home();
+  S={...S,exam:null,running:false,s,mode,qs:s.questions,sids:null,i:0,ans:[],valid:[],open:{},anon:ME?ME.anon:null,part:false};
+  LS.s('omas_cur_'+U(),JSON.stringify({t:'s',id,mode}));
+  let sv=null;try{sv=JSON.parse(LS.g(sk()))}catch(e){}
+  if(!sv)sv=await srvLoad();
+  if(sv&&(auto||confirm('Tu as une session enregistrée pour cette épreuve. La reprendre ?\n(Annuler = recommencer à zéro)'))){
+    S.ans=sv.ans||[];S.valid=sv.valid||[];S.i=Math.min(sv.i||0,S.qs.length-1);
+  }else if(sv){LS.d(sk());srvDel()}
+  show();
+}
+function saveQuit(){save();S.running=false;toast('💾 Épreuve enregistrée, tu pourras la reprendre');home()}
+
+const imgH=u=>u?`<img class="qi" src="${esc(u)}">`:'';
+
+function items(q,a,rev,k){
+  return q.options.map((o,i)=>{
+    const on=(a||[]).includes(i),cor=corrIdx(q).includes(i);
+    let cls='',tag='',ex='';
+    if(rev){
+      if(on&&cor){cls='ok';tag='✔ Bon'}
+      else if(on){cls='ko';tag='✘ Coché à tort'}
+      else if(cor){cls='bl';tag='◐ Item oublié'}
+      const e=(q.expls||[])[i],ei=(q.eimgs||[])[i];
+      if(e||ei)ex=`<div class="ex">${esc(e||'')}${imgH(ei)}</div>`;
+    }
+    return `<label class="o ${cls}"><input type="${q.type==='qcs'?'radio':'checkbox'}" name="qr${k??S.i}" ${on?'checked':''} ${rev?'disabled':`onchange="tick(${i},this.checked)"`}> ${String.fromCharCode(65+i)}. ${esc(o)}${tag?` <b class="tg">— ${tag}</b>`:''}${imgH((q.oimgs||[])[i])}${ex}</label>`}).join('');
+}
+
+const corrBox=q=>{
+  if(q.type==='qroc')return '';
+  const c=q.correct||[];
+  return `<div class="cb"><div class="cbh">✅ Bonne réponse : <b>${c.length?c.map(i=>String.fromCharCode(65+i)).join(''):'aucun item vrai'}</b></div>`+
+  q.options.map((o,i)=>{const t=c.includes(i),e=(q.expls||[])[i],ei=(q.eimgs||[])[i];
+    return `<div class="ci ${t?'ok':'ko'}"><b>${String.fromCharCode(65+i)}. ${t?'VRAI':'FAUX'}</b> — ${esc(o)}${(e||ei)?`<div class="ex">${esc(e||'')}${imgH(ei)}</div>`:''}</div>`}).join('')+'</div>';
 };
+const cl=i=>{
+  if(!S.valid[i])return '';
+  if(S.mode==='examen')return 'c-v';
+  const s=grade(S.qs[i],S.ans[i]).s;
+  return s>=1?'c-g':s>0?'c-o':'c-r';
+};
+
+function nav(){
+  const n=S.qs.length,by={},ex=S.mode==='exercice';
+  S.qs.forEach((q,i)=>(by[q.matiere||'Sans matière']??=[]).push(i));
+  const nv=S.valid.filter(Boolean).length,cur=S.qs[S.i].matiere||'Sans matière';
+  const legend=ex
+    ?'<span class="dot" style="background:var(--ok)"></span>1 pt &nbsp;<span class="dot" style="background:#f0a030"></span>0,5 ou 0,2 &nbsp;<span class="dot" style="background:var(--ko)"></span>0 &nbsp;<span class="dot" style="background:var(--qb);border:1px solid #bcd"></span>pas encore validée'
+    :'<span class="dot" style="background:var(--bl)"></span>validée (✓) &nbsp;<span class="dot" style="background:var(--qb);border:1px solid #bcd"></span>non validée';
+  return (S.exam?`<div class="card" style="background:var(--warn)"><b>⏱ Temps restant</b><div class="note" id="cd">…</div><small>Fin de l'épreuve : ${fmtDT(exEnd(S.exam))}</small></div>`:'')+`<div class="card"><b>Progression</b> — ${nv}/${n} question${n>1?'s':''} validée${nv>1?'s':''}
+  <div class="bar"><i style="width:${nv/n*100}%"></i></div><div class="lg">${legend}</div>`+
+  Object.entries(by).map(([m,ix])=>{
+    const v=ix.filter(i=>S.valid[i]).length;
+    const open=S.open[m]!==undefined?S.open[m]:m===cur;
+    return `<details ${open?'open':''} data-m="${esc(m)}" ontoggle="S.open[this.dataset.m]=this.open">
+    <summary><b>${esc(m)}</b> <small>${v}/${ix.length} validée${v>1?'s':''}</small><div class="bar"><i style="width:${v/ix.length*100}%"></i></div></summary>
+    <div class="qn">${ix.map(i=>`<button class="qb ${cl(i)} ${i===S.i?'cur':''}" onclick="jump(${i})">${i+1}${S.valid[i]&&!ex?' ✓':''}</button>`).join('')}</div></details>`}).join('')+
+  `<button class="n" style="margin-top:12px" onclick="endExam()">Terminer l'épreuve</button>
+  ${isErr()||S.part?'':'<button class="g" onclick="saveQuit()">💾 Enregistrer et quitter</button>'}</div>`;
+}
+
+function show(){
+  const q=S.qs[S.i],n=S.qs.length,a=S.ans[S.i],v=!!S.valid[S.i],ex=S.mode==='exercice',done=ex&&v;
+  const g=done?grade(q,a):null;
+  let body;
+  if(q.type==='qroc'){
+    body=`<input type="text" id="qr" value="${esc(a||'')}" ${done?'disabled':''} placeholder="Ta réponse" oninput="S.ans[S.i]=this.value;save()">`;
+  }else body=items(q,a,done);
+  let fb='';
+  if(done){
+    fb=`<div class="fb"><b>${g.s}/1</b> (${g.d} discordance${g.d>1?'s':''})`+(q.type==='qroc'?`<br>Réponse attendue : ${esc((q.answers||[]).join(' / '))}`:'')+(q.explication?`<br>${esc(q.explication)}`:'')+(isErr()&&g.s>=1?'<br>✔ Retirée de tes erreurs':'')+imgH(q.eimg)+'</div>';
+  }
+  const last=S.i===n-1;
+  let btn='';
+  if(S.i>0)btn+='<button class="g" onclick="jump(S.i-1)">← Précédent</button>';
+  if(!v)btn+=`<button onclick="validate()">${ex?'Valider':'Valider ma réponse'}</button>`;
+  else if(!ex)btn+='<button class="g" onclick="unvalidate()">Retirer la validation</button>';
+  btn+=last?'<button class="n" onclick="endExam()">Terminer</button>':'<button class="n" onclick="jump(S.i+1)">Suivant →</button>';
+  const st=v?(ex?` <span class="tag" style="background:${g.s>=1?'var(--ok)':g.s>0?'#f0a030':'var(--ko)'}">${g.s}/1</span>`:' <span class="tag" style="background:var(--bl)">✓ validée</span>'):'';
+  const main=`<div class="card"><small>Question ${S.i+1}/${n} · <span class="tag">${esc(q.matiere)}</span>${st}</small>
+  <button class="g" style="float:right;margin:0 0 8px 8px" onclick="toggleSav()">${isSav(sidOf(S.i),q)?'★ Enregistrée':'☆ Enregistrer cette question'}</button><button class="g" style="float:right;margin:0 0 8px 8px" onclick="reportQ(${S.i})">🚩 Signaler</button><h3>${esc(q.q)}</h3>${imgH(q.img)}${body}${fb}<div style="margin-top:18px">${btn}</div></div>`;
+  app.innerHTML=`<div class="lay"><aside>${nav()}</aside><section>${main}</section></div>`;
+}
+function tick(i,on){const a=S.ans[S.i]||[];if(S.qs[S.i].type==='qcs'){S.ans[S.i]=[i];save();return}S.ans[S.i]=on?[...new Set([...a,i])]:a.filter(x=>x!==i);save()}
+function save(){if(isErr()||S.part)return;LS.s(sk(),JSON.stringify({ans:S.ans,valid:S.valid,i:S.i,anon:S.anon}));srvSave()}
+let _sv;
 function srvSave(now){
   if(!ME||isErr()||S.part||!S.s)return;
-  const k=sk(),d={ans:S.ans,valid:S.valid,i:S.i};
-  const go=()=>db.from('saves').upsert({anon_id:ME.anon,k,data:d,updated_at:new Date().toISOString()}).then(r=>{if(r.error)toast('⚠️ Sauvegarde en ligne impossible')});
+  const k=sk(),d={ans:S.ans,valid:S.valid,i:S.i},go=()=>db.from('saves').upsert({anon_id:ME.anon,k,data:d,updated_at:new Date().toISOString()}).then(()=>{});
   clearTimeout(_sv);now?go():_sv=setTimeout(go,4000);
 }
+async function srvLoad(){if(!ME)return null;try{const r=await db.from('saves').select('data').eq('anon_id',ME.anon).eq('k',sk());return r.data&&r.data[0]?r.data[0].data:null}catch(e){return null}}
+function srvDel(){clearTimeout(_sv);if(ME)db.from('saves').delete().eq('anon_id',ME.anon).eq('k',sk()).then(()=>{})}
+['visibilitychange','pagehide'].forEach(ev=>document.addEventListener(ev,()=>{if((ev==='pagehide'||document.hidden)&&ME&&app.querySelector('.lay')){save();srvSave(true)}}));
+function jump(i){S.i=i;save();show();window.scrollTo(0,0)}
+function validate(){
+  S.valid[S.i]=true;save();
+  if(S.mode==='exercice'){const q=S.qs[S.i];recErr(sidOf(S.i),q,grade(q,S.ans[S.i]).s)}
+  show();
+}
+function unvalidate(){S.valid[S.i]=false;save();show()}
+function endExam(){
+  const k=S.valid.filter(Boolean).length,n=S.qs.length;
+  if(k<n&&!confirm((n-k)+' question'+(n-k>1?'s':'')+' non validée'+(n-k>1?'s':'')+'. Terminer quand même ?'))return;
+  finish();
+}
 
-/* --- Correction toujours recalculée --- */
-async function viewCorr(id){
-  S.t=0;await load();
-  const ex=S.exams.find(x=>x.id===id),s=S.sessions.find(x=>x.id===ex.session_id);
-  const{data,error}=await db.from('attempts').select('details').eq('session_id',s.id).eq('anon_id',ME.anon).eq('details->>exam_id',id);
-  if(error||!data.length)return alert('Copie introuvable');
-  const ans=data[0].details.ans||[];
-  const res=s.questions.map((q,i)=>({i,matiere:q.matiere||'Sans matière',q:q.q,...grade(q,ans[i])}));
-  S={...S,s,exam:ex,running:false,mode:'examen',qs:s.questions,sids:null,ans,valid:res.map(()=>true),res,score:res.reduce((t,r)=>t+r.s,0),msg:'',part:false};
-  res.forEach((r,i)=>recErr(s.id,s.questions[i],r.s));
+async function finish(silent){
+  const res=S.qs.map((q,i)=>({i,matiere:q.matiere||'Sans matière',q:q.q,...grade(q,S.ans[i])}));
+  S.res=res;S.score=res.reduce((t,r)=>t+r.s,0);S.msg='';
+  if(S.exam)S.running=false;
+  S.qs.forEach((q,i)=>{if(S.valid[i]&&!S.exam)recErr(sidOf(i),q,res[i].s)});
+  let saved=true;
+  if(ME&&!isErr()&&!S.part){
+    const{error}=await db.from('attempts').insert({session_id:S.s.id,anon_id:ME.anon,score:S.score,total:S.qs.length,details:{mode:S.mode,res,ans:S.ans,...(S.exam?{exam_id:S.exam.id}:{})}});
+    if(error){saved=false;S.msg='<p style="color:var(--ko)">Erreur d\'enregistrement : '+esc(error.message)+'</p>'}
+    else{S.msg='<p>✅ Note enregistrée dans ton historique.</p>';(S.my=S.my||[]).push({session_id:S.s.id,score:S.score,total:S.qs.length,created_at:new Date().toISOString(),mode:S.mode,exam_id:S.exam?S.exam.id:null})}
+  }
+  if(saved&&!isErr()&&!S.part){LS.d(sk());srvDel();LS.d('omas_cur_'+U())}
+  if(S.exam&&saved)await beat(true);
+  if(silent)return;
+  if(S.exam&&!corrDone(S.exam))return renderWait();
   renderRes();
 }
 
-/* --- Classements : général + par matière --- */
-async function allAtt(id){let a=[],f=0;for(;;){const r=await dbReal.from('attempts').select('anon_id,score,total,mode:details->>mode,exam_id:details->>exam_id,ans:details->ans').eq('session_id',id).order('id').range(f,f+999);if(r.error)throw r.error;a=a.concat(r.data);if(r.data.length<1000)return a;f+=1000}}
-async function ranking(id,m,tut){
-  m=m||'';app.innerHTML='<p>Chargement…</p>';S.t=0;await load();
-  const s=S.sessions.find(x=>x.id===id),back=`<button class="g" onclick="${tut?'qcms()':'home()'}">← Retour</button>`;
-  if(!s||(!tut&&(locked(id)||hid(id))))return app.innerHTML=back+'<div class="card">Classement pas encore disponible.</div>';
-  let rows;const who={};
-  try{rows=await allAtt(id);if(tut){const b=await db.from('students').select('anon_id,nom,prenom');(b.data||[]).forEach(x=>who[x.anon_id]=x.prenom+' '+x.nom)}}
-  catch(e){return app.innerHTML=back+'<div class="card">'+esc(e.message)+'</div>'}
-  const isEx=S.exams.some(e=>e.session_id===id),best={};
-  rows.forEach(r=>{
-    if(isEx?!r.exam_id:(r.mode&&r.mode!=='examen'))return;
-    let t=0,n=0;s.questions.forEach((q,i)=>{if(m&&(q.matiere||'Sans matière')!==m)return;n++;t+=grade(q,(r.ans||[])[i]).s});
-    const v=note20(t,n);if(!(r.anon_id in best)||v>best[r.anon_id])best[r.anon_id]=v});
-  const l=Object.entries(best).sort((a,b)=>b[1]-a[1]),mats=[...new Set(s.questions.map(q=>q.matiere||'Sans matière'))];
-  const tab=(v,t)=>`<button class="${m===v?'n':'g'}" data-m="${esc(v)}" onclick="ranking('${id}',this.dataset.m,${!!tut})">${esc(t)}</button>`;
-  app.innerHTML=back+`<div class="card"><h2>Classement – ${esc(s.title)}</h2><div>${tab('','Général')}${mats.map(x=>tab(x,x)).join('')}</div><p class="sub">Note sur 20 · ${l.length} élève(s)</p><table><tr><th>#</th>${tut?'<th>Élève</th>':''}<th>N° anonyme</th><th>Note</th></tr>${l.map(([k,v],i)=>`<tr${ME&&k===ME.anon?' style="background:var(--soft);font-weight:600"':''}><td>${i+1}</td>${tut?`<td>${esc(who[k]||'—')}</td>`:''}<td>${esc(k)}</td><td>${v.toFixed(2)}</td></tr>`).join('')}</table></div>`;
+function review(i){
+  const q=S.qs[i],a=S.ans[i],g=grade(q,a);
+  const body=q.type==='qroc'?`<p>Ta réponse : <b>${esc(a||'—')}</b></p><p>Attendu : <b>${esc((q.answers||[]).join(' / '))}</b></p>`:items(q,a,true);
+  app.innerHTML=`<div class="card"><span class="tag">${esc(q.matiere)}</span><h3>${esc(q.q)}</h3>${imgH(q.img)}${body}
+  <div class="fb"><b>${g.s}/1</b>${q.explication?'<br>'+esc(q.explication):''}${imgH(q.eimg)}</div><button onclick="renderRes()">Retour</button></div>`;
 }
-function rankTut(id){ranking(id,'',true)}
 
-/* --- QROC validées à la main --- */
-const _qcms=qcms;
-qcms=function(){
-  _qcms();
-  const l=(S.sessions||[]).filter(s=>s.questions.some(q=>q.type==='qroc'));
-  if(l.length)app.querySelector('h2').insertAdjacentHTML('afterend',`<details class="card"><summary><b>✍️ Valider les QROC</b></summary>${l.map(s=>`<button class="g" onclick="qrocV('${s.id}')">${esc(s.title)}</button>`).join('')}</details>`);
-};
-async function qrocV(id){
-  app.innerHTML='<p>Chargement…</p>';S.t=0;await load();
-  const s=S.sessions.find(x=>x.id===id);let rows;
-  try{rows=await allAtt(id)}catch(e){return alert(e.message)}
-  app.innerHTML=`<button class="g" onclick="qcms()">← Retour</button><h2>QROC – ${esc(s.title)}</h2><p class="sub">Coché = compté juste. ${rows.length} copie(s).</p>`+
-  s.questions.map((q,i)=>{if(q.type!=='qroc')return '';const g={};rows.forEach(r=>{const t=(r.ans||[])[i],n=norm(t);if(n)(g[n]??={t,c:0}).c++});
-    return `<div class="card"><b>${i+1}. ${esc(q.q)}</b><br><small>Attendu : ${esc((q.answers||[]).join(' / '))}</small>${Object.entries(g).sort((a,b)=>b[1].c-a[1].c).map(([n,v])=>`<label class="o"><input type="checkbox" class="qv" data-i="${i}" data-k="${esc(n)}" ${grade(q,v.t).s?'checked':''}> ${esc(v.t)} <small>×${v.c}</small></label>`).join('')||'<p><small>Aucune réponse.</small></p>'}</div>`}).join('')+
-  `<button onclick="qrocSave('${id}')">Enregistrer les validations</button>`;
+async function ranking(id){
+  const s=(S.sessions||[]).find(x=>x.id===id);
+  const{data,error}=await db.from('attempts').select('anon_id,score,total,created_at,mode:details->>mode,exam_id:details->>exam_id').eq('session_id',id);
+  if(error)return app.innerHTML='<div class="card">'+esc(error.message)+'</div>';
+  const best={};
+  data.filter(r=>(!r.mode||r.mode==='examen')&&(!r.exam_id||corrOk(r.exam_id))).forEach(r=>{const v=note20(r.score,r.total);if(!(r.anon_id in best)||v>best[r.anon_id])best[r.anon_id]=v});
+  const l=Object.entries(best).sort((a,b)=>b[1]-a[1]);
+  app.innerHTML=`<div class="card"><h2>Classement${s?' – '+esc(s.title):''}</h2><p class="sub">Meilleure note en mode examen, sur 20.</p>`+(l.length?'<table><tr><th>#</th><th>N° anonyme</th><th>Note</th></tr>'+l.map(([a,v],i)=>`<tr${ME&&a===ME.anon?' style="background:var(--soft);font-weight:600"':''}><td>${i+1}</td><td>${esc(a)}${ME&&a===ME.anon?' (toi)':''}</td><td>${v.toFixed(1)} / 20</td></tr>`).join('')+'</table>':'<p>Personne n\'a encore passé cette épreuve en mode examen.</p>')+`<button class="g" onclick="${s?`cat('${esc(s.type)}')`:'home()'}">Retour</button></div>`;
 }
-async function qrocSave(id){
-  const boxes=[...document.querySelectorAll('.qv')].map(c=>[+c.dataset.i,c.dataset.k,c.checked]);
-  S.t=0;if(await load())return alert('Connexion impossible, réessaie');
-  const s=S.sessions.find(x=>x.id===id),qv={...((S.cfg||{})._qv||{})};
-  boxes.forEach(([i,k,v])=>{const key=s.questions[i].q;qv[key]={...qv[key],[k]:v}});
-  S.cfg={...(S.cfg||{}),_qv:qv};
-  if(await saveCfg())toast('✅ Validations enregistrées');
+
+/* ---- Signalement d'erreur (P1) ---- */
+function reportQ(i){
+  if(!ME)return alert('Connecte-toi pour signaler une erreur');
+  const q=S.qs[i],sid=sidOf(i),s=(S.sessions||[]).find(x=>x.id===sid);
+  let n=s?s.questions.findIndex(x=>x.q===q.q):-1;if(n<0)n=i;
+  S.rp={sid,title:s?s.title:'',n,q:q.q,mat:q.matiere||''};
+  closeRp();
+  const o=document.createElement('div');o.id='rpm';
+  o.style.cssText='position:fixed;inset:0;background:#0009;z-index:20;display:flex;align-items:center;justify-content:center;padding:16px';
+  o.innerHTML=`<div class="card" style="max-width:520px;width:100%;margin:0;max-height:90vh;overflow:auto"><h3>🚩 Signaler une erreur</h3>
+  <small>${esc(S.rp.title)} · Question ${n+1}</small>
+  <p style="font-size:14px"><i>${esc(q.q.slice(0,160))}${q.q.length>160?'…':''}</i></p>
+  <textarea id="rpt" placeholder="Explique l'erreur…"></textarea>
+  <button onclick="sendReport()">Envoyer</button><button class="g" onclick="closeRp()">Annuler</button></div>`;
+  document.body.appendChild(o);
 }
-</script>
+function closeRp(){const o=document.getElementById('rpm');if(o)o.remove()}
+async function sendReport(){
+  const t=document.getElementById('rpt').value.trim(),R=S.rp;
+  if(!t)return alert('Écris un petit message pour expliquer l\'erreur');
+  const{error}=await db.from('reports').insert({session_id:R.sid,session_title:R.title,q_index:R.n,q_text:R.q,matiere:R.mat,anon_id:ME.anon,nom:ME.nom,prenom:ME.prenom,msg:t});
+  if(error)return alert(error.message+'\n(Table « reports » créée ? Voir le SQL en haut du fichier.)');
+  closeRp();toast('🚩 Signalement envoyé, merci !');
+}
+
+/* ====== ESPACE TUTEUR ====== */
+const newQ=()=>({matiere:'',type:'qcm',q:'',img:'',eimg:'',options:[0,1,2,3,4].map(()=>({t:'',v:false,e:'',img:'',eimg:''})),answers:'',explication:''});
+
+const dk=()=>'omas_draft_'+(E&&(E.id||E.did)||'new');
+function wD(){if(!E)return;if(!E.id&&!E.title.trim()&&E.qs.every(q=>!q.q.trim()&&!q.matiere.trim()&&q.options.every(o=>!o.t.trim())))return;LS.s(dk(),JSON.stringify(E))}
+function sd(){if(!E)return;clearTimeout(dt);dt=setTimeout(wD,300)}
+document.addEventListener('input',sd);document.addEventListener('change',sd);
+document.addEventListener('keydown',e=>{
+  if(e.key==='Tab'&&e.target.classList&&e.target.classList.contains('code')){
+    e.preventDefault();const t=e.target,p=t.selectionStart;
+    t.setRangeText('  ',p,t.selectionEnd,'end');t.dispatchEvent(new Event('input',{bubbles:true}));
+  }
+});
+async function tuteur(){
+if(!ROLE)return tutLogin();
+S.tut=true;if(!S.sessions)await load();tutHome();
+}
+function tutLogin(){
+app.innerHTML=`<div class="card login"><h2>Espace tuteur / admin</h2>
+<input type="text" id="ta" placeholder="Identifiant (« admin » ou ton
+identifiant tuteur)">
+${pwF('tp','Mot de passe','current-password',"if(event.key==='Enter')doTut()")}
+<button onclick="doTut()">Se connecter</button><button class="g"
+onclick="goHome()">Retour</button><p id="terr" style="color:var(--ko)"></p>
+</div>`;
+}
+async function doTut(){
+const
+a=document.getElementById('ta').value.trim(),p=document.getElementById('tp').value,er=document.getElementById('terr');
+if(a==='admin'&&p===CODE_ADMIN){ROLE='admin';TUT=null}
+else{
+const{data,error}=await db.from('tutors').select('*').eq('login_id',a);
+if(error)return er.textContent='Erreur : '+error.message;
+if(!data.length||data[0].pwd!==p)return er.textContent='Identifiant ou mot de passe incorrect.';
+ROLE='tut';TUT=data[0];
+}
+LS.s('omas_role',ROLE);LS.s('omas_tutor',JSON.stringify(TUT));
+if(ROLE==='tut')dbReal.from('activity').insert({anon_id:'tut:'+TUT.id,nom:TUT.nom,prenom:TUT.prenom,kind:'tlogin',ref:''}).then(()=>{});
+S.tut=true;if(!S.sessions)await load();tutHome();
+}
+function logout()
+{LS.d('omas_role');LS.d('omas_tutor');ROLE=null;TUT=null;S.tut=false;goHome()}
+/* ---- Gérer les élèves ---- */
+const lg=s=>s.login_id||s.anon_id;
+async function refreshStu(){
+  let r=await db.from('students').select('id,nom,prenom,filiere,anon_id,login_id,pwd,created_at').order('nom');
+  if(r.error)r=await db.from('students').select('id,nom,prenom,filiere,anon_id,pwd,created_at').order('nom');
+  if(!r.error)S.stu=r.data;
+  return r.error;
+}
+async function elv(){if(!hasB('elv'))return;
+  app.innerHTML='<p>Chargement…</p>';
+  const error=await refreshStu();
+  if(error)return app.innerHTML='<button class="g" onclick="tutHome()">← Retour</button><div class="card">Erreur : '+esc(error.message)+'<br><small>Vérifie que la table « students » a bien été créée (SQL en haut du fichier).</small></div>';
+  const data=S.stu;
+  const usedL=new Set(data.map(lg)),usedA=new Set(data.map(s=>s.anon_id));let l,a;
+  do{l=String(1000+Math.floor(Math.random()*9000))}while(usedL.has(l)||usedA.has(l));
+  do{a=String(1000+Math.floor(Math.random()*9000))}while(usedA.has(a)||usedL.has(a)||a===l);
+  const L=S.last;
+  app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Gérer les élèves</h2>
+  ${L?`<div class="card"><b>Identifiants à transmettre à ${esc(L.prenom)} ${esc(L.nom)}</b>
+  <div class="id">N° de connexion : <b>${esc(L.login)}</b><br>Mot de passe : <b>${esc(L.p)}</b><br><small>N° anonyme (CBG, classements) : ${esc(L.anon)}</small></div>
+    <button class="g" onclick="navigator.clipboard&&navigator.clipboard.writeText('N° de connexion : ${esc(L.login)} / Mot de passe : ${esc(L.p)}').then(()=>toast('Copié'))">Copier</button><button class="g" onclick="S.last=null;elv()">Fermer</button></div>`:''}
+  <div class="card"><h3>Ajouter un élève</h3>
+  <div class="row"><input type="text" id="sn" placeholder="Nom"><input type="text" id="sp" placeholder="Prénom"></div>
+  <input type="text" id="sf" list="fil" placeholder="Filière (facultatif)"><datalist id="fil">${FILIERES.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
+  <div class="row"><div><small>N° de connexion</small><input type="text" id="sl" value="${l}"></div><div><small>N° anonyme (CBG, classements)</small><input type="text" id="sa" value="${a}"></div><div><small>Mot de passe</small><input type="text" id="sw" value="${gen()}"></div></div>
+  <button onclick="addStu()">Créer le profil</button></div>
+  <details class="card"><summary><b>📥 Importer des élèves (tableau)</b></summary>
+  <small>Colonnes dans cet ordre : n° de connexion · n° anonyme (celui des CBG et classements) · mot de passe · nom · prénom · filière (facultative). Copie-colle depuis Excel / Google Sheets (tabulation par défaut). Une ligne d'en-tête est ignorée automatiquement. Tu pourras tout modifier ensuite depuis le profil de chaque élève.</small>
+  ${sepUI('s')}
+  <textarea class="code" id="stt" spellcheck="false" placeholder="1234 ⇥ 5678 ⇥ motdepasse ⇥ Dupont ⇥ Amine ⇥ Médecine"></textarea>
+  <button onclick="importStu()">Importer les élèves</button></details>
+  <div class="card"><h3>Élèves (${data.length})</h3><input type="text" id="sq" placeholder="Rechercher un nom, une filière, un numéro…" oninput="filtStu(this.value)"><div id="sl2">${stuList(data)}</div></div>`;
+}
+const stuList=l=>l.length?`<div style="overflow-x:auto"><table><tr><th>Connexion</th><th>N° anonyme</th><th>Mot de passe</th><th>Élève</th><th>Filière</th><th></th></tr>`+l.map(s=>`<tr><td><b>${esc(lg(s))}</b></td><td>${esc(s.anon_id)}</td><td>${esc(s.pwd)}</td><td>${esc(s.prenom)} ${esc(s.nom)}</td><td>${esc(s.filiere||'')}</td><td style="white-space:nowrap"><button onclick="stuProfile('${s.id}')">Profil</button><button class="g" onclick="resetPw('${s.id}')">Nouveau mot de passe</button><button class="r" onclick="delStu('${s.id}')">Supprimer</button></td></tr>`).join('')+'</table></div>':'<p><small>Aucun élève.</small></p>';
+function filtStu(v){const q=norm(v);document.getElementById('sl2').innerHTML=stuList(S.stu.filter(s=>norm([s.nom,s.prenom,s.filiere,s.anon_id,s.login_id].join(' ')).includes(q)))}
+async function addStu(){
+  const g=id=>document.getElementById(id).value.trim();
+  const nom=g('sn'),prenom=g('sp'),filiere=g('sf'),login=g('sl'),anon=g('sa'),p=g('sw');
+  if(!nom||!prenom)return alert('Nom et prénom obligatoires');
+  if(!login||!anon||!p)return alert('N° de connexion, n° anonyme et mot de passe obligatoires');
+  if(S.stu.some(s=>lg(s)===login))return alert('Ce numéro de connexion est déjà attribué');
+  if(S.stu.some(s=>s.anon_id===anon))return alert('Ce numéro anonyme est déjà attribué');
+  const{error}=await db.from('students').insert({nom,prenom,filiere,login_id:login,anon_id:anon,pwd:p});
+  if(error)return alert(error.message+'\n(Colonne login_id manquante ? Voir le SQL en haut du fichier.)');
+  S.last={nom,prenom,login,anon,p};elv();
+}
+async function importStu(){
+  const sp=sepGet('s'),t=document.getElementById('stt').value.replace(/\r/g,'');
+  const rs=sp.row==='nl'?'\n':sp.row==='semi'?';':sp.rc,ds=sp.td==='tab'?'\t':sp.td==='comma'?',':sp.dc;
+  if(!rs||!ds)return alert('Écris le séparateur personnalisé');
+  const usedL=new Set(S.stu.map(lg)),usedA=new Set(S.stu.map(s=>s.anon_id)),rows=[],bad=[],dup=[];
+  t.split(rs).map(x=>x.trim()).filter(Boolean).forEach((r,i)=>{
+    const c=r.split(ds).map(x=>x.trim());
+    if(i===0&&/^(n |num|login|connexion|identifiant)/.test(norm(c[0])))return;
+    if(c.length<5||!c[0]||!c[1]||!c[2]||!c[3]||!c[4])return bad.push(r);
+    if(usedL.has(c[0])||usedA.has(c[1]))return dup.push(c[0]+' / '+c[1]);
+    usedL.add(c[0]);usedA.add(c[1]);
+    rows.push({login_id:c[0],anon_id:c[1],pwd:c[2],nom:c[3],prenom:c[4],filiere:c[5]||''});
+  });
+  if(!rows.length)return alert('Aucun élève valide trouvé. Vérifie l\'ordre des colonnes (n° de connexion, n° anonyme, mot de passe, nom, prénom) et les séparateurs.');
+  const msg=rows.length+' élève(s) à importer.'+(dup.length?'\n'+dup.length+' ligne(s) ignorée(s) car numéro déjà attribué : '+dup.slice(0,5).join(', '):'')+(bad.length?'\n'+bad.length+' ligne(s) incomplète(s) ignorée(s).':'');
+  if((dup.length||bad.length)&&!confirm(msg+'\nContinuer ?'))return;
+  for(let i=0;i<rows.length;i+=200){
+    const{error}=await db.from('students').insert(rows.slice(i,i+200));
+    if(error)return alert(error.message+'\n(Colonne login_id manquante ? Voir le SQL en haut du fichier.)');
+  }
+  toast('✅ '+rows.length+' élève'+(rows.length>1?'s':'')+' importé'+(rows.length>1?'s':''));elv();
+}
+async function resetPw(id){
+  const s=S.stu.find(x=>x.id===id),r=prompt('Nouveau mot de passe pour '+s.prenom+' '+s.nom+' (vide = généré automatiquement)');
+  if(r===null)return;const p=r.trim()||gen();
+  const{error}=await db.from('students').update({pwd:p}).eq('id',id);
+  if(error)return alert(error.message);
+  S.last={nom:s.nom,prenom:s.prenom,login:lg(s),anon:s.anon_id,p};elv();
+}
+async function delStu(id){
+  const s=S.stu.find(x=>x.id===id);
+  if(!confirm('Supprimer '+s.prenom+' '+s.nom+' (connexion '+lg(s)+') ? Son accès sera supprimé.'))return;
+  const{error}=await db.from('students').delete().eq('id',id);
+  if(error)return alert(error.message);
+  elv();
+}
+/* ---- Profil d'un élève (tuteur) : modifier + suivre ---- */
+async function stuProfile(id){
+  const s=S.stu.find(x=>x.id===id);if(!s)return elv();
+  app.innerHTML='<p>Chargement…</p>';await load();
+  const{data,error}=await db.from('attempts').select('session_id,score,total,created_at,details').eq('anon_id',s.anon_id).order('created_at',{ascending:false});
+  const rows=error?[]:data.map(a=>({...a,mode:(a.details&&a.details.mode)||'examen'}));
+  app.innerHTML=`<button class="g" onclick="elv()">← Élèves</button><h2>${esc(s.prenom)} ${esc(s.nom)}</h2>
+  <div class="card"><h3>Modifier le profil</h3>
+  <div class="row"><div><small>Nom</small><input type="text" id="pn" value="${esc(s.nom)}"></div><div><small>Prénom</small><input type="text" id="pp" value="${esc(s.prenom)}"></div></div>
+  <small>Filière</small><input type="text" id="pf" list="fil" value="${esc(s.filiere||'')}"><datalist id="fil">${FILIERES.map(f=>`<option value="${esc(f)}">`).join('')}</datalist>
+  <div class="row"><div><small>N° de connexion</small><input type="text" id="pl" value="${esc(lg(s))}"></div><div><small>N° anonyme (CBG, classements)</small><input type="text" id="pa" value="${esc(s.anon_id)}"></div></div>
+  <small>Mot de passe</small><input type="text" id="pw" value="${esc(s.pwd)}">
+  <button onclick="saveStu('${s.id}')">Enregistrer</button></div>
+  <div class="card"><h3>Activité de l'élève</h3>${error?'<p>Erreur : '+esc(error.message)+'</p>':actHTML(rows)}<small>Les flashcards et « Mes erreurs » sont stockées sur l'appareil de l'élève : elles ne sont pas visibles ici.</small></div>`;
+}
+async function saveStu(id){
+  const s=S.stu.find(x=>x.id===id),g=k=>document.getElementById(k).value.trim();
+  const nom=g('pn'),prenom=g('pp'),filiere=g('pf'),login=g('pl'),anon=g('pa'),pwd=g('pw');
+  if(!nom||!prenom||!login||!anon||!pwd)return alert('Tous les champs sont obligatoires (sauf la filière)');
+  const o=S.stu.filter(x=>x.id!==id);
+  if(o.some(x=>lg(x)===login))return alert('Ce numéro de connexion est déjà utilisé');
+  if(o.some(x=>x.anon_id===anon))return alert('Ce numéro anonyme est déjà utilisé');
+  const ch=anon!==s.anon_id;
+  if(ch&&!confirm('Changer le numéro anonyme transfère ses notes sur le nouveau numéro, mais sa progression locale (erreurs, flashcards) sur son appareil sera perdue. Continuer ?'))return;
+  const{error}=await db.from('students').update({nom,prenom,filiere,login_id:login,anon_id:anon,pwd}).eq('id',id);
+  if(error)return alert(error.message+'\n(Colonne login_id manquante ? Voir le SQL en haut du fichier.)');
+  if(ch){
+    const a=await db.from('attempts').update({anon_id:anon}).eq('anon_id',s.anon_id);
+    if(a.error)alert('Profil modifié, mais ses notes n\'ont pas pu être transférées : '+a.error.message);
+    await db.from('exam_live').update({anon_id:anon}).eq('anon_id',s.anon_id);
+  }
+  toast('✅ Profil enregistré');await refreshStu();stuProfile(id);
+}
+/* ---- Statistiques d'activité (réservées a l'admin moi hehehhee) ---- */
+function actHTML(rows){
+  if(!rows.length)return '<p>Aucune épreuve passée pour le moment.</p>';
+  const tt=id=>{const s=(S.sessions||[]).find(x=>x.id===id);return s?s.title:'(épreuve supprimée)'};
+  const avg=a=>a.reduce((t,r)=>t+note20(r.score,r.total),0)/a.length;
+  const ex=rows.filter(r=>r.mode==='examen'),best=Math.max(...rows.map(r=>note20(r.score,r.total)));
+  const mat={};
+  rows.forEach(r=>((r.details&&r.details.res)||[]).forEach(x=>{const m=mat[x.matiere||'Sans matière']??={s:0,n:0};m.s+=x.s;m.n++}));
+  const mk=Object.entries(mat).sort((a,b)=>a[0].localeCompare(b[0],'fr'));
+  return `<p>${rows.length} passage${rows.length>1?'s':''} · ${ex.length} en mode examen${ex.length?' (moyenne '+avg(ex).toFixed(1)+' / 20)':''}<br>Moyenne générale : <b>${avg(rows).toFixed(1)} / 20</b> · meilleure note : <b>${best.toFixed(1)} / 20</b></p>`+
+  (mk.length?`<h3>Réussite par matière</h3><table>${mk.map(([m,v])=>`<tr><td>${esc(m)}</td><td style="white-space:nowrap">${(v.s/v.n*100).toFixed(0)} %</td><td style="width:35%"><div class="bar"><i style="width:${v.s/v.n*100}%"></i></div></td></tr>`).join('')}</table>`:'')+
+  `<details><summary><b>Historique des passages</b> <small>${rows.length}</small></summary><div style="overflow-x:auto"><table><tr><th>Date</th><th>Épreuve</th><th>Mode</th><th>Note</th></tr>${rows.map(r=>`<tr><td style="white-space:nowrap">${fmtDT(r.created_at)}</td><td>${esc(tt(r.session_id))}</td><td>${r.mode==='examen'?'Examen':'Exercice'}</td><td style="white-space:nowrap">${note20(r.score,r.total).toFixed(1)} / 20</td></tr>`).join('')}</table></div></details>`;
+}
+/* ---- Espace personnel de l'élève (sans progression) ---- */
+async function mySpace(){
+  if(!ME)return login();
+  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>👤 Mon espace</h2>
+  <div class="card"><h3>Mes informations</h3><table>
+  <tr><td>Prénom</td><td><b>${esc(ME.prenom)}</b></td></tr><tr><td>Nom</td><td><b>${esc(ME.nom)}</b></td></tr>${ME.filiere?`<tr><td>Filière</td><td><b>${esc(ME.filiere)}</b></td></tr>`:''}
+  <tr><td>N° de connexion</td><td><b>${esc(ME.login||ME.anon)}</b></td></tr><tr><td>N° anonyme</td><td><b>${esc(ME.anon)}</b> <small>(affiché dans les classements)</small></td></tr></table></div>
+  <div class="card"><h3>Changer mon mot de passe</h3>
+  <input type="password" id="po" placeholder="Mot de passe actuel" autocomplete="current-password">
+  <input type="password" id="pn1" placeholder="Nouveau mot de passe" autocomplete="new-password">
+  <input type="password" id="pn2" placeholder="Confirmer le nouveau mot de passe" autocomplete="new-password">
+  <button onclick="changePw()">Modifier mon mot de passe</button></div>`;
+}
+async function changePw(){
+  const g=k=>document.getElementById(k).value,o=g('po'),n=g('pn1'),c=g('pn2');
+  if(!o||!n||!c)return alert('Remplis les trois champs');
+  if(n!==c)return alert('Les deux nouveaux mots de passe sont différents');
+  if(n.length<4)return alert('Mot de passe trop court (4 caractères minimum)');
+  const{data,error}=await db.from('students').select('pwd').eq('id',ME.id);
+  if(error)return alert(error.message);
+  if(!data.length||data[0].pwd!==o)return alert('Mot de passe actuel incorrect');
+  const r=await db.from('students').update({pwd:n}).eq('id',ME.id);
+  if(r.error)return alert(r.error.message);
+  toast('✅ Mot de passe modifié');mySpace();
+}
+
+/* ---- Déplacer une épreuve / gérer les dossiers ---- */
+async function setFolder(s,name,sous){
+  const qs=s.questions.map(q=>{const o={...q,dossier:name,...(s.type==='QCM supp'?{matiere:name}:{})};if(sous)o.sous=sous;else delete o.sous;return o});
+  const r=await db.from('sessions').update({questions:qs}).eq('id',s.id).select();
+  if(r.error){alert(r.error.message);return false}
+  if(!(r.data||[]).length){alert('Modification refusée par Supabase : il manque l\'autorisation « update » (étape SQL).');return false}
+  s.questions=qs;
+  try{const d=JSON.parse(LS.g('omas_draft_'+s.id));if(d){d.dos=name;d.sous=sous||'';LS.s('omas_draft_'+s.id,JSON.stringify(d))}}catch(e){}
+  return true;
+}
+async function mv(id,name){
+  const s=S.sessions.find(x=>x.id===id);
+  if(s&&fOf(s)!==name)await setFolder(s,name,'');
+  qcms();
+}
+async function mvSub(id,sub){
+  const s=S.sessions.find(x=>x.id===id);
+  if(s&&sOf(s)!==sub)await setFolder(s,fOf(s),sub);
+  qcms();
+}
+async function saveCfg(){
+  const row={title:'_config',type:'_config',questions:[{folders:S.cfg}],show_ranking:false};
+  let r;
+  if(S.cfgId)r=await db.from('sessions').update(row).eq('id',S.cfgId).select();
+  else r=await db.from('sessions').insert(row).select();
+  if(r.error){alert(r.error.message);return false}
+  if(r.data&&r.data[0])S.cfgId=r.data[0].id;
+  return true;
+}
+function fm(){
+  app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Dossiers</h2><small>Les épreuves sans dossier sont rangées dans « Autres ». Chaque dossier peut avoir des sous-dossiers.</small>`+
+  FT.map((t,ti)=>{const fl=folders(t);
+    return `<div class="card"><h3>${esc(t)}</h3>`+(fl.length?fl.map((f,i)=>{
+      const n=S.sessions.filter(s=>s.type===t&&fOf(s)===f).length,sl=subs(t,f);
+      return `<div class="it"><b>${emo(f)} ${esc(f)}</b> <small>${n} épreuve${n>1?'s':''}</small><br><button class="g" onclick="renF(${ti},${i})">Renommer</button><button class="r" onclick="delF(${ti},${i})">Supprimer</button>
+      <div style="margin:12px 0 0 14px">${sl.map((u,j)=>{const k=S.sessions.filter(s=>s.type===t&&fOf(s)===f&&sOf(s)===u).length;
+        return `<div style="margin:6px 0">📂 <b>${esc(u)}</b> <small>${k} épreuve${k>1?'s':''}</small><br><button class="g" onclick="renS(${ti},${i},${j})">Renommer</button><button class="r" onclick="delS(${ti},${i},${j})">Supprimer</button></div>`}).join('')}
+      <input type="text" id="ns${ti}_${i}" placeholder="Nouveau sous-dossier dans ${esc(f)}"><button onclick="addS(${ti},${i})">+ Sous-dossier</button></div></div>`}).join(''):'<small>Aucun dossier.</small>')+
+    `<input type="text" id="nf${ti}" placeholder="Nouveau dossier"><button onclick="addF(${ti})">+ Ajouter</button></div>`}).join('');
+}
+async function addF(ti){
+  const t=FT[ti],nm=document.getElementById('nf'+ti).value.trim();
+  if(!nm)return alert('Écris un nom de dossier');
+  const fl=folders(t);
+  if(nm==='Autres'||fl.includes(nm))return alert('Ce dossier existe déjà');
+  S.cfg={...(S.cfg||{}),[t]:[...fl,nm]};
+  await saveCfg();fm();
+}
+async function renF(ti,i){
+  const t=FT[ti],fl=folders(t),old=fl[i];
+  const nn=(prompt('Nouveau nom du dossier',old)||'').trim();
+  if(!nn||nn===old)return;
+  if(nn==='Autres'||fl.includes(nn))return alert('Ce nom existe déjà');
+  const oldSubs=subs(t,old),sb={...((S.cfg||{})._sub||{})};
+  delete sb[subKey(t,old)];if(oldSubs.length)sb[subKey(t,nn)]=oldSubs;
+  fl[i]=nn;S.cfg={...(S.cfg||{}),[t]:fl,_sub:sb};
+  if(!await saveCfg())return;
+  for(const s of S.sessions.filter(s=>s.type===t&&fOf(s)===old))await setFolder(s,nn,sOf(s));
+  fm();
+}
+async function delF(ti,i){
+  const t=FT[ti],fl=folders(t),old=fl[i];
+  const ss=S.sessions.filter(s=>s.type===t&&fOf(s)===old);
+  if(!confirm('Supprimer le dossier « '+old+' » ?'+(ss.length?'\n'+ss.length+' épreuve(s) seront déplacées dans « Autres ».':'')))return;
+  for(const s of ss)await setFolder(s,'Autres','');
+  const sb={...((S.cfg||{})._sub||{})};delete sb[subKey(t,old)];
+  S.cfg={...(S.cfg||{}),[t]:fl.filter((_,j)=>j!==i),_sub:sb};
+  await saveCfg();fm();
+}
+async function setSubs(t,f,arr){
+  const c=S.cfg||{},sb={...(c._sub||{})};
+  if(arr.length)sb[subKey(t,f)]=arr;else delete sb[subKey(t,f)];
+  S.cfg={...c,_sub:sb};return saveCfg();
+}
+async function addS(ti,i){
+  const t=FT[ti],f=folders(t)[i],nm=document.getElementById('ns'+ti+'_'+i).value.trim();
+  if(!nm)return alert('Écris un nom de sous-dossier');
+  const sl=subs(t,f);if(sl.includes(nm))return alert('Ce sous-dossier existe déjà');
+  await setSubs(t,f,[...sl,nm]);fm();
+}
+async function renS(ti,i,j){
+  const t=FT[ti],f=folders(t)[i],sl=subs(t,f),old=sl[j];
+  const nn=(prompt('Nouveau nom du sous-dossier',old)||'').trim();
+  if(!nn||nn===old)return;
+  if(sl.includes(nn))return alert('Ce nom existe déjà');
+  sl[j]=nn;if(!await setSubs(t,f,sl))return;
+  for(const s of S.sessions.filter(s=>s.type===t&&fOf(s)===f&&sOf(s)===old))await setFolder(s,f,nn);
+  fm();
+}
+async function delS(ti,i,j){
+  const t=FT[ti],f=folders(t)[i],sl=subs(t,f),old=sl[j];
+  const ss=S.sessions.filter(s=>s.type===t&&fOf(s)===f&&sOf(s)===old);
+  if(!confirm('Supprimer le sous-dossier « '+old+' » ?'+(ss.length?'\n'+ss.length+' épreuve(s) resteront dans « '+f+' » sans sous-dossier.':'')))return;
+  for(const s of ss)await setFolder(s,f,'');
+  await setSubs(t,f,sl.filter((_,k)=>k!==j));fm();
+}
+
+const tgt=(n,k)=>k==null?E.qs[n]:E.qs[n].options[k];
+const imgField=(n,f,l,k)=>{const kk=k==null?'null':k,u=tgt(n,k)[f];return `<div class="it"><small>${l}</small><br>${u?`<img class="qi" style="max-width:260px" src="${esc(u)}"><button class="r" onclick="tgt(${n},${kk})['${f}']='';ed();sd()">Retirer l'image</button>`:`<input type="file" accept="image/*" onchange="pickImg(${n},'${f}',this,${kk})">`}</div>`};
+async function upImg(dataUrl){
+  const blob=await(await fetch(dataUrl)).blob(),ext=(blob.type.split('/')[1]||'jpg').replace('jpeg','jpg');
+  const path=crypto.randomUUID()+'.'+ext,st=dbReal.storage.from('images');
+  const{error}=await st.upload(path,blob,{contentType:blob.type,cacheControl:'31536000'});
+  if(error)throw error;
+  return st.getPublicUrl(path).data.publicUrl;
+}
+function readImg(file,cb){
+  const r=new FileReader();
+  r.onload=()=>{const im=new Image();
+    im.onload=()=>{const sc=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');
+      c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
+      const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+      const d=c.toDataURL('image/jpeg',.8);
+      toast('⏳ Envoi de l\'image…');
+      upImg(d).then(cb,e=>{console.warn(e);toast('⚠️ Stockage indisponible : image gardée dans la base');cb(d)})};
+    im.onerror=()=>alert('Image illisible');im.src=r.result};
+  r.readAsDataURL(file);
+}
+function pickImg(n,f,inp,k){
+  const file=inp.files[0];if(!file)return;
+  readImg(file,u=>{tgt(n,k)[f]=u;ed();sd()});
+}
+const IA_PROMPT=`Tu convertis un sujet de QCM et son corrigé (PDF joints) en code
+JSON pour une application. Réponds UNIQUEMENT avec deux blocs de code JSON
+séparés (BLOC 1 = SUJET, BLOC 2 = CORRECTION), sans texte autour. Seule exception
+: après les deux blocs, tu peux lister en une phrase les points douteux.
+RÈGLES GÉNÉRALES
+- Recopie fidèlement les énoncés et les items (ponctuation, unités, symboles). Ne
+reformule rien, ne corrige rien.
+- JSON strictement valide : guillemets doubles droits, guillemets internes
+échappés avec \\", retours à la ligne écrits \\n, aucune virgule finale.
+- UNE QUESTION PAR LIGNE.
+- Aucune image : ignore les figures (écris seulement ce qui est en texte).
+- Ne devine jamais une bonne réponse. Si une information manque, laisse "" ou [].
+BLOC 1 – SUJET : un objet
+{"title":"titre du sujet","type":"CBG" ou "QCM supp" ou
+"Colle","show_ranking":true,
+"questions":[
+{"matiere":"matière de la question","type":"qcm","q":"énoncé","options":["item
+A","item B","item C","item D","item E"]},
+{"matiere":"…","type":"qroc","q":"énoncé d'une question à réponse courte"}
+]}
+- "qcm" = plusieurs items peuvent être vrais ; "qcs" = une seule bonne réponse ;
+"qroc" = réponse courte (pas de "options").
+- N'écris pas les lettres A., B., C. au début des items.
+- "matiere" = la matière indiquée dans le sujet (ex : Biochimie, Anatomie).
+BLOC 2 – CORRECTION : une liste, un objet par question, dans le même ordre
+[
+{"n":1,"correct":"AC","expls":["explication de A","explication de
+B","","",""],"explication":"commentaire général"},
+{"n":2,"answers":["réponse acceptée","variante sans accent"],"explication":""}
+]
+- "correct" = lettres des items VRAIS, sans espace (ex : "ACD"). Chaîne vide ""
+si aucun item n'est vrai.
+- "expls" = une explication par item, dans l'ordre des items ; "" si le corrigé
+n'en donne pas.
+- Pour une qroc : "answers" (toutes les formulations acceptées, avec et sans
+accent) au lieu de "correct" et "expls".`;
+const iaBox=()=>`<details class="card"><summary><b>🤖 Consignes à donner à une IA (sujet + corrigé en PDF)</b></summary>
+<small>1) Ouvre une IA qui lit les PDF (Claude, ChatGPT…). 2) Joins le
+<b>sujet</b> et le <b>corrigé</b> en PDF. 3) Colle les consignes ci-dessous. 4)
+Colle le <b>bloc 1</b> dans « 1. Sujet » puis « Importer le sujet », et le
+<b>bloc 2</b> dans « 2. Correction » puis « Importer la correction ». 5) Relis,
+ajoute les images à la main, puis enregistre. Vérifie toujours les bonnes
+réponses : l'IA peut se tromper.</small>
+<textarea class="code" readonly style="min-height:200px">${esc(iaText())}
+</textarea>
+<button onclick="navigator.clipboard?navigator.clipboard.writeText(iaText()).then(()=>toast('Consignes copiées')):alert('Copie manuelle')">Copier les consignes</button></details>`;
+function ed(){
+  const mats=[...new Set((S.sessions||[]).flatMap(s=>s.questions.map(q=>q.matiere)).filter(Boolean))];
+  const types=[...new Set(['CBG','QCM supp','Colle',E.type])];
+  const supp=E.type==='QCM supp',fT=FT.includes(E.type);
+  const grp={};E.qs.forEach((q,n)=>(grp[supp?(E.dos||'Sans matière'):(q.matiere.trim()||'Sans matière')]??=[]).push(n));
+  const card=n=>{const q=E.qs[n];return `<details class="card" id="eq${n}" ${(E.qo||{})[n]?'open':''} ontoggle="(E.qo=E.qo||{})[${n}]=this.open"><summary><b>Question ${n+1}</b> <small>${esc((q.q||'(vide)').slice(0,70))}</small></summary>
+  ${supp?'':`<input type="text" list="mats" placeholder="Matière (ex : Biochimie)" value="${esc(q.matiere)}" oninput="E.qs[${n}].matiere=this.value">`}
+  <select onchange="E.qs[${n}].type=this.value;ed()"><option value="qcm" ${q.type==='qcm'?'selected':''}>QCM (plusieurs items)</option><option value="qcs" ${q.type==='qcs'?'selected':''}>QCS (une seule bonne réponse)</option><option value="qroc" ${q.type==='qroc'?'selected':''}>QROC (réponse courte)</option></select>
+  <textarea placeholder="Énoncé de la question" oninput="E.qs[${n}].q=this.value">${esc(q.q)}</textarea>
+  ${imgField(n,'img','🖼️ Image de l\'énoncé (facultatif)')}`+
+  (q.type==='qroc'?`<small>Une réponse acceptée par ligne (ex : humérus, puis humerus sur la ligne suivante)</small>
+  <textarea placeholder="Réponses acceptées" oninput="E.qs[${n}].answers=this.value">${esc(q.answers)}</textarea>`:
+  q.options.map((o,k)=>`<div class="it"><b>${String.fromCharCode(65+k)}.</b>
+  <input type="text" placeholder="Texte de l'item" value="${esc(o.t)}" oninput="E.qs[${n}].options[${k}].t=this.value">
+  <label><input type="checkbox" ${o.v?'checked':''} onchange="E.qs[${n}].options[${k}].v=this.checked"> Item vrai</label>
+  ${imgField(n,'img','🖼️ Image de l\'item (facultatif)',k)}
+  <textarea placeholder="Correction détaillée de cet item (affichée à la correction)" oninput="E.qs[${n}].options[${k}].e=this.value">${esc(o.e)}</textarea>
+  ${imgField(n,'eimg','🖼️ Image de la correction de cet item (facultatif)',k)}
+  ${q.options.length>2?`<button class="g" onclick="delOpt(${n},${k})">Retirer l'item</button>`:''}</div>`).join('')+
+  `<small>Si aucun item n'est coché « vrai », la bonne réponse est l'item E.</small><br><button class="g" onclick="addOpt(${n})">+ Ajouter un item</button>`)+
+  `<textarea placeholder="Commentaire général sur la question (facultatif)" oninput="E.qs[${n}].explication=this.value">${esc(q.explication)}</textarea>
+  ${imgField(n,'eimg','🖼️ Image de la correction (facultatif)')}
+  ${E.qs.length>1?`<button class="r" onclick="delQ(${n})">Supprimer la question</button>`:''}</details>`};
+  const imp=`<details class="card" ${E.impOpen?'open':''} ontoggle="E.impOpen=this.open"><summary><b>📥 Importer / exporter par code</b></summary>
+  <small>Colle du code JSON (liste de questions, ou objet avec <code>title</code>, <code>type</code>, <code>questions</code>). Dans la correction, les items vrais s'écrivent en lettres : <code>"AC"</code>.<br>Astuce : « Générer le code » met <b>une question par ligne</b>, donc facile à modifier ligne par ligne. Les images ne passent pas par le code : ajoute-les dans les questions ci-dessous.</small>
+  ${partBox()}${iaBox()}<details ${E.impSO?'open':''} ontoggle="E.impSO=this.open"><summary><b>1. Sujet (énoncés)</b></summary>
+  <textarea class="code" spellcheck="false" placeholder='[{"matiere":"Biochimie","type":"qcm","q":"Énoncé…","options":["Item A","Item B","Item C","Item D","Item E"]},{"matiere":"Anatomie","type":"qroc","q":"Quel os… ?"}]' oninput="E.impS=this.value">${esc(E.impS)}</textarea>
+  <label><input type="checkbox" ${E.impAdd?'checked':''} onchange="E.impAdd=this.checked"> Ajouter à la suite (décoché : remplace ${partM()?'seulement '+esc(partM()):'toutes les questions'})</label><br>
+  <button onclick="importSujet()">Importer le sujet</button><button class="g" onclick="copyT('impS')">Copier</button></details>
+  <details ${E.impCO?'open':''} ontoggle="E.impCO=this.open"><summary><b>2. Correction</b></summary><small>(à importer après le sujet ; <code>n</code> = numéro de question, facultatif)</small>
+  <textarea class="code" spellcheck="false" placeholder='[{"n":1,"correct":"AC","expls":["","Pourquoi B est faux","","",""],"explication":"Commentaire"},{"n":2,"answers":["humérus","humerus"]}]' oninput="E.impC=this.value">${esc(E.impC)}</textarea>
+  <button onclick="importCorr()">Importer la correction</button><button class="g" onclick="copyT('impC')">Copier</button></details>
+  <hr style="border:0;border-top:1px solid var(--bd3)"><button class="g" onclick="exportCode()">Générer le code de cette épreuve</button></details>`;
+  app.innerHTML=`<div class="card"><h2>${E.id?'Modifier l\'épreuve':'Nouvelle épreuve'}</h2>${repBanner()}${E.px?`<p class="tag" style="background:var(--n)">🗓 Examen programmé le ${fmtDT(E.px.opens_at)} · ${E.px.duration_min} min</p><br><small>Choisis le type et le dossier : le sujet y sera rangé une fois l'examen fini et la correction ouverte.</small>`:''}
+  <small>💾 Brouillon enregistré automatiquement sur cet appareil.</small>
+  <input type="text" placeholder="Titre (ex : CBG n°1)" value="${esc(E.title)}" oninput="E.title=this.value">
+  <select onchange="E.type=this.value;E.dos='';E.sous='';ed()">${types.map(t=>`<option ${t===E.type?'selected':''}>${esc(t)}</option>`).join('')}</select>
+  ${fT?`<select onchange="E.dos=this.value;E.sous='';ed()"><option value="">— Choisir le dossier —</option>${[...folders(E.type),'Autres'].map(m=>`<option ${m===E.dos?'selected':''}>${esc(m)}</option>`).join('')}</select>`:''}
+  ${fT&&E.dos&&subs(E.type,E.dos).length?`<select onchange="E.sous=this.value;ed()"><option value="">— Pas de sous-dossier —</option>${subs(E.type,E.dos).map(m=>`<option ${m===E.sous?'selected':''}>${esc(m)}</option>`).join('')}</select>`:''}
+  <label><input type="checkbox" ${E.rank?'checked':''} onchange="E.rank=this.checked"> Afficher le classement aux étudiants</label></div>
+  <datalist id="mats">${mats.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>`+imp+
+  `<div><button class="g" onclick="E.qo={};ed()">▸ Tout replier</button><button class="g" onclick="E.qo=Object.fromEntries(E.qs.map((_,i)=>[i,true]));ed()">▾ Tout déplier</button></div>`+
+  Object.entries(grp).map(([m,ix])=>`<details class="card" ${E.open[m]===false?'':'open'} data-k="${esc(m)}" ontoggle="E.open[this.dataset.k]=this.open">
+  <summary><b>${esc(m)}</b> <small>${ix.length} question${ix.length>1?'s':''}</small></summary>${ix.map(card).join('')}</details>`).join('')+
+  `<button class="g" onclick="addQ()">+ Ajouter une question</button><br>
+  <button onclick="saveE()">Enregistrer l'épreuve</button><button class="g" onclick="qcms()">Retour (brouillon conservé)</button>`;
+}
+
+/* ---- Import / export par code ---- */
+function jparse(t){
+  t=(t||'').trim().replace(/^```(?:json)?\s*/i,'').replace(/```\s*$/,'').trim();
+  if(!t)throw new Error('Le champ est vide');
+  try{return JSON.parse(t)}catch(e){throw new Error('Code invalide (JSON) : '+e.message)}
+}
+function toIdx(c,len){
+  if(c==null)return null;
+  if(typeof c==='string')c=c.toUpperCase().replace(/[^A-Z]/g,'').split('');
+  if(!Array.isArray(c))return null;
+  return [...new Set(c.map(x=>typeof x==='string'?x.toUpperCase().charCodeAt(0)-65:Number(x)))].filter(i=>Number.isInteger(i)&&i>=0&&i<len);
+}
+function nq(x,n){
+  const p='Question '+(n+1)+' : ';
+  const q=String(x.q??x.enonce??x.question??'');
+  if(!q.trim())throw new Error(p+'énoncé manquant');
+  const type=(x.type==='qroc'||(!x.options&&!x.items&&x.answers))?'qroc':(x.type==='qcs'?'qcs':'qcm');
+  const o={matiere:String(x.matiere||''),type,q,img:String(x.img||''),eimg:String(x.eimg||''),answers:'',explication:String(x.explication||''),options:[]};
+  if(type==='qroc'){
+    o.options=[0,1,2,3,4].map(()=>({t:'',v:false,e:''}));
+    o.answers=[].concat(x.answers??[]).join('\n');
+  }else{
+    const ops=x.options||x.items;
+    if(!Array.isArray(ops)||ops.length<2)throw new Error(p+'il faut au moins 2 items');
+    const c=toIdx(x.correct,ops.length)||[],ex=x.expls||[];
+    o.options=ops.map((t,k)=>typeof t==='object'&&t
+      ?{t:String(t.t??t.texte??''),v:!!t.v||c.includes(k),e:String(t.e??ex[k]??'')}
+      :{t:String(t),v:c.includes(k),e:String(ex[k]??'')});
+  }
+  return o;
+}
+/* ---- Import par matière (une partie à la fois) ---- */
+const MATS_CBG=['Biologie cellulaire','Biochimie','SHS','Chimie','ANAT'];
+const mKey=m=>{const n=norm(m);return n.startsWith('anat')?'anat':n.startsWith('biochim')?'biochim':(n.startsWith('biocell')||n.startsWith('biologie cel'))?'biocell':n};
+const partM=()=>E.type==='QCM supp'?'':(E.impM||'').trim();
+const partIdx=m=>E.qs.map((q,i)=>mKey(q.matiere)===mKey(m)?i:-1).filter(i=>i>=0);
+const iaText=()=>{const m=E&&partM();return m?IA_PROMPT+'\n\nIMPORTANT : traite UNIQUEMENT la partie « '+m+' ». Ignore toutes les autres matières. Mets "matiere":"'+m+'" sur chaque question et numérote la correction à partir de 1.':IA_PROMPT};
+function partBox(){
+  if(E.type==='QCM supp')return '';
+  const have=E.qs.map(q=>q.matiere.trim()).filter(Boolean),seen=new Set(),all=[];
+  [...have,...MATS_CBG].forEach(m=>{if(!seen.has(mKey(m))){seen.add(mKey(m));all.push(m)}});
+  const cur=partM(),other=cur&&!all.some(m=>mKey(m)===mKey(cur));
+  if(other)all.push(cur);
+  return `<div class="it"><b>📚 Quelle partie importer ?</b>
+  <select onchange="if(this.value==='__new'){E.impM=(prompt('Nom de la matière')||'').trim()}else E.impM=this.value;ed();sd()"><option value="">Toute l'épreuve</option>${all.map(m=>`<option value="${esc(m)}" ${cur&&mKey(m)===mKey(cur)?'selected':''}>${esc(m)} (${partIdx(m).length} question${partIdx(m).length>1?'s':''})</option>`).join('')}<option value="__new">➕ Autre matière…</option></select>
+  <small>${cur?'Sujet, correction, copie et code généré ne concernent que <b>'+esc(cur)+'</b>. Les autres matières ne sont pas modifiées.':'Choisis une matière pour importer une seule partie.'}</small></div>`;
+}
+function importPart(m){
+  const d=jparse(E.impS),arr=Array.isArray(d)?d:d.questions;
+  if(!Array.isArray(arr)||!arr.length)throw new Error('Aucune question trouvée (attendu : une liste, ou un objet avec "questions")');
+  const mine=arr.filter(x=>!String(x.matiere||'').trim()||mKey(x.matiere)===mKey(m));
+  if(!mine.length)throw new Error('Aucune question de « '+m+' » dans ce code. Vérifie la matière choisie.');
+  const old=partIdx(m),name=old.length?E.qs[old[0]].matiere:m;
+  const qs=mine.map(nq);qs.forEach(q=>q.matiere=name);
+  if(old.length&&!E.impAdd&&!confirm('Remplacer les '+old.length+' question(s) de « '+name+' » déjà présentes ?'))return;
+  const blank=q=>!q.q.trim()&&!q.img&&q.options.every(o=>!o.t.trim())&&!q.answers.trim();
+  const list=E.qs.filter(q=>!blank(q));
+  const same=q=>mKey(q.matiere)===mKey(m);
+  let at=list.length;
+  const first=list.findIndex(same);
+  if(first>=0)at=E.impAdd?list.map(same).lastIndexOf(true)+1:first;
+  const rest=E.impAdd?list:list.filter(q=>!same(q));
+  rest.splice(at,0,...qs);
+  E.qs=rest;
+  if(!Array.isArray(d)&&d.title&&!E.title.trim())E.title=String(d.title);
+  E.open={};E.qo={};ed();sd();
+  alert('✅ '+qs.length+' question(s) de « '+name+' » importée(s)'+(arr.length>mine.length?'\n'+(arr.length-mine.length)+' question(s) d\'autres matières ignorée(s).':''));
+}
+function importSujet(){
+  try{
+    if(partM())return importPart(partM());
+    const d=jparse(E.impS),arr=Array.isArray(d)?d:d.questions;
+    if(!Array.isArray(arr)||!arr.length)throw new Error('Aucune question trouvée (attendu : une liste, ou un objet avec "questions")');
+    const qs=arr.map(nq);
+    if(!Array.isArray(d)){
+      if(d.title)E.title=String(d.title);
+      if(d.type)E.type=String(d.type);
+      if(d.show_ranking!==undefined)E.rank=d.show_ranking!==false;
+    }
+    const blank=E.qs.length===1&&!E.qs[0].q.trim()&&!E.qs[0].matiere.trim();
+    E.qs=(E.impAdd&&!blank)?[...E.qs,...qs]:qs;
+    E.open={};E.qo={};ed();sd();
+    alert('✅ '+qs.length+' question'+(qs.length>1?'s':'')+' importée'+(qs.length>1?'s':''));
+  }catch(e){alert(e.message)}
+}
+function importCorr(){
+  try{
+    let d=jparse(E.impC);
+    if(!Array.isArray(d))d=d.corrections||d.correction;
+    if(!Array.isArray(d))throw new Error('Attendu : une liste de corrections');
+    const m=partM(),ids=m?partIdx(m):null;
+    if(m&&!ids.length)throw new Error('Importe d\'abord le sujet de « '+m+' »');
+    /* partie complète : on suit l'ordre, même si le corrigé garde la numérotation d'origine (ex : 21 à 30) */
+    if(m&&d.length===ids.length)d=[...d].sort((a,b)=>(Number(a.n)||0)-(Number(b.n)||0)).map((c,k)=>({...c,n:k+1}));
+    const ops=d.map((c,k)=>{
+      const n=c.n!=null?Number(c.n)-1:k,q=E.qs[ids?ids[n]:n],p='Correction '+(k+1)+' : ';
+      if(!q)throw new Error(p+'la question '+(n+1)+(m?' de « '+m+' »':'')+' n\'existe pas (importe d\'abord le sujet)');
+      let idx=null;
+      if(c.correct!==undefined&&q.type!=='qroc'){
+        idx=toIdx(c.correct,q.options.length);
+        if(!idx)throw new Error(p+'"correct" illisible (exemple : "AC")');
+      }
+      return()=>{
+        if(idx)q.options.forEach((o,j)=>o.v=idx.includes(j));
+        if(Array.isArray(c.expls)&&q.type!=='qroc')q.options.forEach((o,j)=>{if(j<c.expls.length)o.e=String(c.expls[j]??'')});
+        if(c.answers!==undefined)q.answers=[].concat(c.answers).join('\n');
+        if(c.explication!==undefined)q.explication=String(c.explication);
+      };
+    });
+    ops.forEach(f=>f());
+    ed();sd();alert('✅ Correction importée pour '+ops.length+' question'+(ops.length>1?'s':''));
+  }catch(e){alert(e.message)}
+}
+const lines=a=>'[\n'+a.map(x=>JSON.stringify(x)).join(',\n')+'\n]';
+function exportCode(){
+  const list=partM()?partIdx(partM()).map(i=>E.qs[i]):E.qs;
+  const qs=list.map(q=>q.type==='qroc'
+    ?{matiere:q.matiere,type:'qroc',q:q.q}
+    :{matiere:q.matiere,type:q.type,q:q.q,options:q.options.map(o=>o.t)});
+  const corr=list.map((q,i)=>q.type==='qroc'
+    ?{n:i+1,answers:q.answers.split('\n').map(x=>x.trim()).filter(Boolean),explication:q.explication}
+    :{n:i+1,correct:q.options.map((o,k)=>o.v?String.fromCharCode(65+k):'').join(''),expls:q.options.map(o=>o.e),explication:q.explication});
+  E.impS='{"title":'+JSON.stringify(E.title)+',"type":'+JSON.stringify(E.type)+',"show_ranking":'+E.rank+',\n"questions":'+lines(qs)+'}';
+  E.impC=lines(corr);E.impOpen=true;E.impSO=true;E.impCO=true;ed();sd();
+}
+function copyT(k){
+  if(navigator.clipboard)navigator.clipboard.writeText(E[k]||'').then(()=>alert('Copié'),()=>alert('Copie impossible'));
+  else alert('Sélectionne le texte et copie-le manuellement');
+}
+function addQ(){E.qs.push(newQ());(E.qo=E.qo||{})[E.qs.length-1]=true;delete E.open['Sans matière'];ed();sd();window.scrollTo(0,document.body.scrollHeight)}
+function delQ(n){if(confirm('Supprimer cette question ?')){E.qs.splice(n,1);E.qo={};ed();sd()}}
+function addOpt(n){E.qs[n].options.push({t:'',v:false,e:'',img:'',eimg:''});ed();sd()}
+function delOpt(n,k){E.qs[n].options.splice(k,1);ed();sd()}
+
+async function saveE(){
+  const t=E.title.trim();if(!t)return alert('Donne un titre à l\'épreuve');
+  const supp=E.type==='QCM supp',fT=FT.includes(E.type);
+  if(fT&&!E.dos)return alert('Choisis le dossier');
+  const qs=[];
+  for(let n=0;n<E.qs.length;n++){
+    const q=E.qs[n],p='Question '+(n+1)+' : ';
+    if(!supp&&!q.matiere.trim())return alert(p+'matière manquante');
+    if(!q.q.trim())return alert(p+'énoncé manquant');
+    const o={matiere:supp?E.dos:q.matiere.trim(),type:q.type,q:q.q.trim(),explication:q.explication.trim()};
+    if(fT)o.dossier=E.dos;
+    if(fT&&E.sous)o.sous=E.sous;
+    if(q.img)o.img=q.img;
+    if(q.eimg)o.eimg=q.eimg;
+    if(q.type==='qroc'){
+      o.answers=q.answers.split('\n').map(x=>x.trim()).filter(Boolean);
+      if(!o.answers.length)return alert(p+'ajoute au moins une réponse acceptée');
+    }else{
+      if(q.options.length<2||q.options.some(x=>!x.t.trim()))return alert(p+'tous les items doivent être remplis (2 minimum)');
+      o.options=q.options.map(x=>x.t.trim());
+      o.correct=q.options.map((x,i)=>x.v?i:-1).filter(i=>i>=0);
+      if(!o.correct.length)o.correct=[Math.min(4,q.options.length-1)];
+      if(q.type==='qcs'&&o.correct.length>1)return alert(p+'un QCS ne peut avoir qu\'un seul item vrai');
+      o.expls=q.options.map(x=>x.e.trim());
+      if(q.options.some(x=>x.img))o.oimgs=q.options.map(x=>x.img||'');
+      if(q.options.some(x=>x.eimg))o.eimgs=q.options.map(x=>x.eimg||'');
+    }
+    qs.push(o);
+  }
+  const row={title:t,type:E.type,questions:qs,show_ranking:E.rank};
+  let r;
+  if(E.id){
+    r=await db.from('sessions').update(row).eq('id',E.id).select();
+    if(!r.error&&!(r.data||[]).length)return alert('Modification refusée par Supabase : il manque l\'autorisation « update » (étape SQL).');
+  }else r=await db.from('sessions').insert(row).select();
+  if(r.error)return alert(r.error.message);
+  clearTimeout(dt);LS.d(dk());
+  const px=E.px;
+  if(px&&r.data&&r.data[0]){const x=await db.from('exams').insert({...px,session_id:r.data[0].id});if(x.error)alert('Sujet enregistré mais examen non programmé : '+x.error.message)}
+  const fr=S.fromRep,rc=S.repCur;E=null;
+  await load();
+  if(fr&&rc&&confirm('Marquer ce signalement comme traité ?'))await dbReal.from('reports').update({status:'done'}).eq('id',rc.id);
+  S.fromRep=false;
+  px?exm():fr?reps():qcms();
+}
+/* ====== V3 : dou'as, questions enregistrées, examens programmés ====== */
+const DUAS=[
+{ar:"رَبِّ زِدْنِي عِلْمًا",tr:"Rabbi zidnî 'ilmâ",fr:"« Seigneur, augmente-moi en science. »",src:"Coran, sourate Tâ-Hâ (20:114)"},
+{ar:"اللَّهُمَّ انْفَعْنِي بِمَا عَلَّمْتَنِي، وَعَلِّمْنِي مَا يَنْفَعُنِي، وَزِدْنِي عِلْمًا",tr:"Allâhumma nfa'nî bimâ 'allamtanî, wa 'allimnî mâ yanfa'unî, wa zidnî 'ilmâ",fr:"« Ô Allah, fais-moi profiter de ce que Tu m'as appris, apprends-moi ce qui m'est utile et augmente-moi en science. »",src:"Ibn Mâjah (n° 251), at-Tirmidhî (n° 3599), d'après Abû Hurayra. Authentifié par al-Albânî."},
+{ar:"اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْمًا نَافِعًا، وَرِزْقًا طَيِّبًا، وَعَمَلًا مُتَقَبَّلًا",tr:"Allâhumma innî as'aluka 'ilman nâfi'an, wa rizqan tayyiban, wa 'amalan mutaqabbalâ",fr:"« Ô Allah, je Te demande une science utile, une subsistance pure et des œuvres acceptées. »",src:"Ibn Mâjah (n° 925), d'après Umm Salama. Authentifié par al-Albânî."},
+{ar:"اللَّهُمَّ عَلِّمْهُ الْكِتَابَ ۝ اللَّهُمَّ فَقِّهْهُ فِي الدِّينِ",tr:"Allâhumma 'allimhu l-kitâb · Allâhumma faqqihhu fi d-dîn",fr:"« Ô Allah, enseigne-lui le Livre. » · « Ô Allah, donne-lui la compréhension de la religion. »",src:"Invocations pour Ibn 'Abbâs, al-Bukhârî (n° 75 et n° 143)"},
+{ar:"يَا مُعَلِّمَ إِبْرَاهِيمَ عَلِّمْنِي، وَيَا مُفَهِّمَ سُلَيْمَانَ فَهِّمْنِي",tr:"Yâ mu'allima Ibrâhîm 'allimnî, wa yâ mufahhima Sulaymân fahhimnî",fr:"« Ô Toi qui as enseigné Ibrâhîm, enseigne-moi ; ô Toi qui as fait comprendre Sulaymân, fais-moi comprendre. »",src:"Pratique d'Ibn Taymiyya rapportée par ses élèves (ce n'est pas un hadith). La référence à Sulaymân vient du Coran (21:79)."},
+{ar:"اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ، وَغَلَبَةِ الرِّجَالِ",tr:"Allâhumma innî a'ûdhu bika mina l-hammi wa l-hazan, wa l-'ajzi wa l-kasal, wa l-bukhli wa l-jubn, wa dala'i d-dayni wa ghalabati r-rijâl",fr:"« Ô Allah, je cherche refuge auprès de Toi contre l'angoisse et la tristesse, l'incapacité et la paresse, l'avarice et la lâcheté, le poids des dettes et la domination des hommes. »",src:"al-Bukhârî (n° 6363), d'après Anas"},
+{ar:"يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلَا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ",tr:"Yâ Hayyu yâ Qayyûm, bi-rahmatika astaghîth, aslih lî sha'nî kullah, wa lâ takilnî ilâ nafsî tarfata 'ayn",fr:"« Ô Vivant, ô Celui qui subsiste par Lui-même, c'est par Ta miséricorde que j'implore secours. Arrange toutes mes affaires et ne m'abandonne pas à moi-même, ne serait-ce qu'un clin d'œil. »",src:"an-Nasâ'î (as-Sunan al-kubrâ) et al-Hâkim, d'après Anas. Jugé hasan par al-Albânî (as-Silsila as-sahîha n° 227)."},
+{ar:"لَا إِلَهَ إِلَّا اللَّهُ الْعَظِيمُ الْحَلِيمُ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ الْعَرْشِ الْعَظِيمِ، لَا إِلَهَ إِلَّا اللَّهُ رَبُّ السَّمَاوَاتِ وَرَبُّ الْأَرْضِ وَرَبُّ الْعَرْشِ الْكَرِيمِ",tr:"Lâ ilâha illa Llâhu l-'Adhîmu l-Halîm, lâ ilâha illa Llâhu Rabbu l-'arshi l-'adhîm, lâ ilâha illa Llâhu Rabbu s-samâwâti wa Rabbu l-ardi wa Rabbu l-'arshi l-karîm",fr:"« Il n'y a de divinité qu'Allah, l'Immense, le Longanime. Il n'y a de divinité qu'Allah, Seigneur du Trône immense. Il n'y a de divinité qu'Allah, Seigneur des cieux, Seigneur de la terre et Seigneur du noble Trône. »",src:"al-Bukhârî (n° 6346) et Muslim (n° 2730), d'après Ibn 'Abbâs"},
+{ar:"لَا إِلَهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ",tr:"Lâ ilâha illâ anta subhânaka innî kuntu mina dh-dhâlimîn",fr:"« Il n'y a de divinité que Toi, gloire à Toi, j'ai été parmi les injustes. »",src:"Coran (21:87) et at-Tirmidhî (n° 3505), d'après Sa'd ibn Abî Waqqâs"},
+{ar:"اللَّهُمَّ لَا سَهْلَ إِلَّا مَا جَعَلْتَهُ سَهْلًا، وَأَنْتَ تَجْعَلُ الْحَزْنَ إِذَا شِئْتَ سَهْلًا",tr:"Allâhumma lâ sahla illâ mâ ja'altahu sahlâ, wa anta taj'alu l-hazna idhâ shi'ta sahlâ",fr:"« Ô Allah, rien n'est facile sauf ce que Tu rends facile, et Tu rends le difficile facile quand Tu le veux. »",src:"Ibn Hibbân (Sahîh) et Ibn as-Sunnî, d'après Anas. Authentifié par al-Albânî (as-Sahîha n° 2886)."},
+{ar:"رَبِّ اشْرَحْ لِي صَدْرِي، وَيَسِّرْ لِي أَمْرِي، وَاحْلُلْ عُقْدَةً مِنْ لِسَانِي، يَفْقَهُوا قَوْلِي",tr:"Rabbi shrah lî sadrî, wa yassir lî amrî, wahlul 'uqdatan min lisânî, yafqahû qawlî",fr:"« Seigneur, ouvre-moi ma poitrine, facilite-moi ma tâche et dénoue le nœud de ma langue, afin qu'ils comprennent mes paroles. »",src:"Coran, sourate Tâ-Hâ (20:25-28)"},
+{ar:"بِسْمِ اللَّهِ، تَوَكَّلْتُ عَلَى اللَّهِ، وَلَا حَوْلَ وَلَا قُوَّةَ إِلَّا بِاللَّهِ",tr:"Bismi Llâh, tawakkaltu 'ala Llâh, wa lâ hawla wa lâ quwwata illâ bi-Llâh",fr:"« Au nom d'Allah, je place ma confiance en Allah, et il n'y a de force ni de puissance que par Allah. »",src:"Abû Dâwûd (n° 5095) et at-Tirmidhî (n° 3426), d'après Anas. Authentifié par al-Albânî."},
+{ar:"حَسْبُنَا اللَّهُ وَنِعْمَ الْوَكِيلُ",tr:"Hasbuna Llâhu wa ni'ma l-wakîl",fr:"« Allah nous suffit, et quel excellent garant. »",src:"Coran (3:173) et al-Bukhârî (n° 4563), d'après Ibn 'Abbâs"},
+{ar:"رَبَّنَا آتِنَا مِنْ لَدُنْكَ رَحْمَةً وَهَيِّئْ لَنَا مِنْ أَمْرِنَا رَشَدًا",tr:"Rabbanâ âtinâ min ladunka rahmatan wa hayyi' lanâ min amrinâ rashadâ",fr:"« Seigneur, accorde-nous une miséricorde de Ta part et prépare-nous la droiture dans notre affaire. »",src:"Coran, sourate al-Kahf (18:10)"},
+{ar:"أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ",tr:"Astaghfiru Llâha wa atûbu ilayh",fr:"« Je demande pardon à Allah et je me repens à Lui. »",src:"Coran, sourate Nûh (71:10-12) ; al-Bukhârî (n° 6307), d'après Abû Hurayra"},
+{ar:"اللَّهُمَّ إِنِّي أَسْتَخِيرُكَ بِعِلْمِكَ، وَأَسْتَقْدِرُكَ بِقُدْرَتِكَ، وَأَسْأَلُكَ مِنْ فَضْلِكَ الْعَظِيمِ، فَإِنَّكَ تَقْدِرُ وَلَا أَقْدِرُ، وَتَعْلَمُ وَلَا أَعْلَمُ، وَأَنْتَ عَلَّامُ الْغُيُوبِ، اللَّهُمَّ إِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ خَيْرٌ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي، فَاقْدُرْهُ لِي وَيَسِّرْهُ لِي ثُمَّ بَارِكْ لِي فِيهِ، وَإِنْ كُنْتَ تَعْلَمُ أَنَّ هَذَا الْأَمْرَ شَرٌّ لِي فِي دِينِي وَمَعَاشِي وَعَاقِبَةِ أَمْرِي، فَاصْرِفْهُ عَنِّي وَاصْرِفْنِي عَنْهُ، وَاقْدُرْ لِيَ الْخَيْرَ حَيْثُ كَانَ ثُمَّ أَرْضِنِي بِهِ",tr:"L'istikhâra",fr:"« Ô Allah, je Te consulte par Ta science, je Te demande la capacité par Ta puissance et je Te demande de Ta grâce immense. Tu es capable et je ne le suis pas, Tu sais et je ne sais pas, et Tu es le Connaisseur de l'invisible. Ô Allah, si Tu sais que cette affaire est un bien pour moi dans ma religion, ma vie et son issue, décrète-la pour moi, facilite-la-moi puis bénis-la. Et si Tu sais qu'elle est un mal pour moi, écarte-la de moi et écarte-moi d'elle, décrète pour moi le bien où qu'il soit, puis rends-moi satisfait. »",src:"al-Bukhârî (n° 1162), d'après Jâbir"}
+];
+const duaInner=()=>{const d=DUAS[S.duaI];return `<h3>🤲 N'oublie pas ta dou'a</h3><p dir="rtl" style="font-size:24px;line-height:2.1;text-align:right">${esc(d.ar)}</p><p><i>${esc(d.tr)}</i></p><p>${esc(d.fr)}</p><small>${esc(d.src)}</small><br><button class="g" onclick="newDua()">Une autre dou'a</button>`};
+function newDua(){let k;do{k=Math.floor(Math.random()*DUAS.length)}while(k===S.duaI);S.duaI=k;document.getElementById('dua').innerHTML=duaInner()}
+
+/* ---- Questions enregistrées ---- */
+const getSav=()=>{try{return JSON.parse(LS.g('omas_sav_'+U())||'[]')}catch(e){return[]}};
+const putSav=l=>LS.s('omas_sav_'+U(),JSON.stringify(l));
+const isSav=(sid,q)=>getSav().some(e=>e.sid===sid&&e.q===q.q);
+function toggleSav(){
+  const sid=sidOf(S.i),q=S.qs[S.i];let l=getSav();const was=isSav(sid,q);
+  l=was?l.filter(e=>!(e.sid===sid&&e.q===q.q)):[...l,{sid,q:q.q}];
+  putSav(l);toast(was?'Question retirée des enregistrés':'⭐ Question enregistrée');show();
+}
+function savedPage(){
+  const all=getSav(),l=all.filter(findQ);putSav(all.filter(e=>findQ(e)||locked(e.sid)||hid(e.sid)));S.savL=l;
+  const by={};l.forEach((e,i)=>(by[findQ(e).matiere||'Sans matière']??=[]).push({e,i}));
+  app.innerHTML=`<button class="g" onclick="qcmHome()">← Retour</button><h2>⭐ QCM enregistrés</h2>
+  <div class="card"><p>${l.length} question${l.length>1?'s':''} enregistrée${l.length>1?'s':''}</p>${l.length?'<button onclick="startSaved()">Tout repasser</button>':'<p class="sub">Pendant un QCM, clique sur « ☆ Enregistrer cette question » pour la retrouver ici.</p>'}</div>`+
+  Object.entries(by).map(([m,ix])=>`<details class="card" open><summary><b>${esc(m)}</b> <small>${ix.length} question${ix.length>1?'s':''}</small></summary><table>${ix.map(({e,i})=>`<tr><td>${esc(e.q)}</td><td style="white-space:nowrap"><button onclick="startSaved(${i})">Refaire</button><button class="r" onclick="rmSav(${i})">Retirer</button></td></tr>`).join('')}</table></details>`).join('');
+}
+function startSaved(i){
+  const l=S.savL||[],it=i==null?l:[l[i]];if(!it.length)return;
+  S={...S,exam:null,running:false,s:{id:'err',title:'QCM enregistrés',type:'Enregistrés',show_ranking:false},mode:'exercice',qs:it.map(findQ),sids:it.map(e=>e.sid),i:0,ans:[],valid:[],open:{},anon:null,part:false};
+  show();
+}
+function rmSav(i){const e=S.savL[i];putSav(getSav().filter(x=>!(x.sid===e.sid&&x.q===e.q)));savedPage()}
+
+/* ---- Examens programmés : outils ---- */
+const loc=d=>{const t=new Date(d);t.setMinutes(t.getMinutes()-t.getTimezoneOffset());return t.toISOString().slice(0,16)};
+const fmtDT=d=>new Date(d).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
+const exEnd=e=>new Date(e.opens_at).getTime()+(e.duration_min+(e.extra_min||0))*60000;
+const corrDone=e=>Date.now()>=new Date(e.correction_at).getTime();
+const corrOk=id=>{const e=(S.exams||[]).find(x=>x.id===id);return e?corrDone(e):true};
+const locked=sid=>(S.exams||[]).some(e=>e.session_id===sid&&!corrDone(e));
+const hid=id=>!!(((S.cfg||{})._hid||{})[id]);
+
+/* ---- Examens à venir (côté élève) ---- */
+async function examsPage(){
+  app.innerHTML='<p>Chargement…</p>';await load();
+  for(const ex of S.exams){
+    const s=S.sessions.find(x=>x.id===ex.session_id);
+    if(!s||Date.now()<exEnd(ex)||(S.my||[]).some(a=>a.exam_id===ex.id))continue;
+    let sv=null;try{sv=JSON.parse(LS.g('omas_'+U()+'_'+s.id+'_examen_x'+ex.id))}catch(e){}
+    if(sv){S={...S,exam:ex,running:false,s,mode:'examen',qs:s.questions,sids:null,ans:sv.ans||[],valid:sv.valid||[],i:0,open:{},anon:ME.anon,part:false};await finish(true)}
+  }
+  const now=Date.now();
+  const cards=S.exams.map(e=>{
+    const s=S.sessions.find(x=>x.id===e.session_id);if(!s)return '';
+    const done=(S.my||[]).some(a=>a.exam_id===e.id),op=new Date(e.opens_at).getTime(),en=exEnd(e);
+    let act;
+    if(done)act=corrDone(e)?`<button onclick="viewCorr('${e.id}')">Voir ma note et la correction</button>`:`<p>✅ Copie rendue. Correction disponible le <b>${fmtDT(e.correction_at)}</b>.</p>`;
+    else if(now<op)act=`<button class="g" disabled style="opacity:.6;cursor:not-allowed">Pas encore disponible</button><small>Ouvre le ${fmtDT(e.opens_at)}</small>`;
+    else if(now<en)act=`<button onclick="startExam('${e.id}')">${LS.g('omas_'+U()+'_'+s.id+'_examen_x'+e.id)?'Reprendre l\'examen':'Commencer l\'examen'}</button>`;
+    else act='<p>⛔ Examen terminé : l\'accès est fermé.</p>';
+    return `<div class="card"><b>${esc(s.title)}</b> <span class="tag">${esc(s.type)}</span><br><small>Ouverture : ${fmtDT(e.opens_at)} · Fin : ${fmtDT(en)} · Durée : ${e.duration_min+(e.extra_min||0)} min · ${s.questions.length} questions</small><br>${act}</div>`}).join('');
+  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>Examens à venir</h2>`+(cards||'<div class="card">Aucun examen programmé pour le moment.</div>');
+}
+async function startExam(id,skip){
+  if(!skip)await load();
+  const ex=S.exams.find(x=>x.id===id),s=ex&&S.sessions.find(x=>x.id===ex.session_id);
+  if(!ex||!s)return alert('Épreuve introuvable');
+  if(Date.now()<new Date(ex.opens_at).getTime())return alert('Cet examen n\'est pas encore disponible.');
+  if(Date.now()>=exEnd(ex))return alert('Cet examen est terminé.');
+  if((S.my||[]).some(a=>a.exam_id===id))return alert('Tu as déjà rendu cet examen.');
+  S={...S,s,mode:'examen',exam:ex,running:true,qs:s.questions,sids:null,i:0,ans:[],valid:[],open:{},anon:ME.anon,part:false,hb:0};
+  let sv=null;try{sv=JSON.parse(LS.g(sk()))}catch(e){}
+  if(!sv)sv=await srvLoad();
+  if(sv){S.ans=sv.ans||[];S.valid=sv.valid||[];S.i=Math.min(sv.i||0,S.qs.length-1)}
+  LS.s('omas_cur_'+U(),JSON.stringify({t:'x',id}));
+  beat();show();
+}
+async function beat(done){
+  if(!S.exam||!ME)return;
+  const r=await db.from('exams').select('*').eq('id',S.exam.id);if(r.data&&r.data[0])S.exam=r.data[0];
+  await db.from('exam_live').upsert({exam_id:S.exam.id,anon_id:ME.anon,nom:ME.nom,prenom:ME.prenom,progress:S.valid.filter(Boolean).length,total:S.qs.length,done:!!done,last_seen:new Date().toISOString()});
+}
+setInterval(async()=>{
+  if(!S.running||!S.exam)return;
+  const left=exEnd(S.exam)-Date.now(),cd=document.getElementById('cd');
+  if(cd){const t=Math.max(0,Math.floor(left/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),sc=t%60;cd.textContent=(h?h+'h ':'')+String(m).padStart(2,'0')+'min '+String(sc).padStart(2,'0')+'s'}
+  if(left<=0){S.running=false;toast('⏰ Temps écoulé : copie rendue automatiquement');await finish(!cd);return}
+  if((S.hb=(S.hb||0)+1)%20===0)beat();
+},1000);
+function renderWait(){
+  app.innerHTML=`<div class="card"><h2>Épreuve rendue ✅</h2><p>Ta copie est bien enregistrée.</p><p>Ta note et la correction seront disponibles le <b>${fmtDT(S.exam.correction_at)}</b>.</p><button onclick="home()">Accueil</button></div>`;
+}
+async function viewCorr(id){
+  const ex=S.exams.find(x=>x.id===id),s=S.sessions.find(x=>x.id===ex.session_id);
+  const{data,error}=await db.from('attempts').select('score,total,details').eq('session_id',s.id).eq('anon_id',ME.anon).eq('details->>exam_id',id);
+  if(error||!data.length)return alert('Copie introuvable');
+  const d=data[0].details;
+  S={...S,s,exam:ex,running:false,mode:'examen',qs:s.questions,sids:null,ans:d.ans||[],valid:s.questions.map(()=>true),res:d.res,score:data[0].score,msg:'',part:false};
+  S.qs.forEach((q,i)=>{if(d.res[i])recErr(s.id,q,d.res[i].s)});
+  renderRes();
+}
+
+/* ====== Espace tuteur en bulles ====== */
+async function migImg(){
+  if(!hasB('mig'))return;
+  const p=await dbReal.from('pending').select('id',{count:'exact',head:true});
+  if(p.count)return alert('Valide ou refuse d\'abord les modifications en attente ('+p.count+').');
+  if(!confirm('Déplacer les images vers le stockage Supabase ?\n\nLe SQL (sauvegarde + stockage) doit avoir été exécuté.\nNe ferme pas la page et ne modifie aucun QCM pendant l\'opération.'))return;
+  app.innerHTML='<div class="card"><h2>⚡ Allègement des images</h2><p id="mig">Préparation…</p></div>';
+  const done=new Map();let n=0;
+  const say=m=>{const el=document.getElementById('mig');if(el)el.textContent=m};
+  const conv=async v=>{
+    if(typeof v==='string'&&v.startsWith('data:image/')){
+      if(!done.has(v)){done.set(v,await upImg(v));say(++n+' image(s) déplacée(s)…')}
+      return done.get(v);
+    }
+    if(Array.isArray(v)){const r=[];for(const x of v)r.push(await conv(x));return r}
+    if(v&&typeof v==='object'){const r={};for(const k in v)r[k]=await conv(v[k]);return r}
+    return v;
+  };
+  const write=async(table,id,row)=>{const r=await dbReal.from(table).update(row).eq('id',id).select('id');if(r.error)throw r.error;if(!r.data.length)throw new Error('mise à jour refusée par Supabase ('+table+')')};
+  try{
+    const l=await dbReal.from('sessions').select('id');if(l.error)throw l.error;
+    for(const{id}of l.data){
+      const r=await dbReal.from('sessions').select('questions').eq('id',id);if(r.error)throw r.error;
+      if(!r.data.length)continue;
+      const q=await conv(r.data[0].questions);
+      if(JSON.stringify(q)!==JSON.stringify(r.data[0].questions))await write('sessions',id,{questions:q});
+    }
+    for(const col of['front_img','back_img'])for(;;){
+      const r=await dbReal.from('flashcards').select('id,'+col).like(col,'data:image/%').limit(10);if(r.error)throw r.error;
+      if(!r.data.length)break;
+      for(const c of r.data)await write('flashcards',c.id,{[col]:await conv(c[col])});
+    }
+    await load();
+    say('✅ Terminé : '+n+' image(s) déplacée(s).');
+  }catch(e){say('❌ Arrêt après '+n+' image(s) : '+(e.message||e)+'. Tu peux relancer sans risque.')}
+  app.querySelector('.card').insertAdjacentHTML('beforeend','<button onclick="tutHome()">← Retour</button>');
+}
+const BUL=[['pend','pend()','✅ Validations','En attente'],['rep','reps()','🚩 Erreurs signalées','Messages des P1, corriger'],['tutM','tutM()','🧑‍🏫 Gérer les tuteurs','Profils, accès, suivi'],['elv','elv()','👥 Gérer les élèves','Profils, import, suivi'],['qcms','qcms()','📚 Gérer les QCM','Modifier, ranger, supprimer'],['edit','edit(null)','✏️ Créer un QCM','Nouvelle épreuve'],['pdf','pdfList()','📄 Corrigé en PDF','Sujet + correction, images incluses'],['exm','exm()','🗓 Examens à venir','Horaires, suivi en direct'],['fc','fcAdmin()','🃏 Flashcards','Importer, créer, modifier'],['fm','fm()','📁 Dossiers','QCM supp et Colle'],['stats','stats()','📊 Vue d\'ensemble','Connectés, utilisation, heures'],['enc','encAdm()','💬 Messages P1','Encouragements de fin d\'exo'],['mig','migImg()','⚡ Alléger les images','Pour accélérer le site']];
+const BASE=['qcms','edit','pdf','exm','fc','fm','rep'];
+const hasB=k=>ROLE==='admin'||(ROLE==='tut'&&!!TUT&&(Array.isArray(TUT.bulles)?TUT.bulles:BASE).includes(k));
+async function tutHome(){
+  if(E){clearTimeout(dt);wD()}E=null;clearInterval(S.lv);S.fromRep=false;
+  if(ROLE==='tut'&&TUT){try{const r=await dbReal.from('tutors').select('*').eq('id',TUT.id);if(r.data){if(!r.data.length)return logout();TUT=r.data[0];LS.s('omas_tutor',JSON.stringify(TUT))}}catch(e){}}
+  const A=ROLE==='admin';let np=0,nr=0;
+  if(hasB('pend')){const r=await dbReal.from('pending').select('id',{count:'exact',head:true});np=r.count||0}
+  if(hasB('rep')){const r=await dbReal.from('reports').select('id',{count:'exact',head:true}).neq('status','done');nr=r.count||0}
+  const T=(f,t,s)=>`<div class="tile" onclick="${f}"><b>${t}</b><small>${s}</small></div>`;
+  const mine=BUL.filter(b=>hasB(b[0])).map(b=>T(b[1],b[2],b[0]==='pend'?np+' en attente':b[0]==='rep'?nr+' à traiter':b[3])).join('');
+  app.innerHTML=`<h2>${A?'Espace admin':'Espace tuteur'}</h2>${A?'':'<p class="sub">Tes modifications doivent être validées par un admin pour être effectives.</p>'}<div class="tiles">${mine}</div>${mine||A?'':'<div class="card">L\'admin ne t\'a pas encore donné accès à une bulle.</div>'}<button class="g" onclick="goHome()">Retour</button><button class="r" onclick="logout()">Se déconnecter</button>`;
+}
+async function delSess(id){
+  const s=S.sessions.find(x=>x.id===id);
+  if(!confirm('Supprimer définitivement « '+s.title+' » ?'))return;
+  const r=await db.from('sessions').delete().eq('id',id).select();
+  if(r.error)return alert(r.error.message);
+  if(!(r.data||[]).length)return alert('Suppression refusée par Supabase : il manque l\'autorisation « delete » (voir le SQL en haut du fichier).');
+  S.sessions=S.sessions.filter(x=>x.id!==id);qcms();
+}
+
+/* ====== Erreurs signalées (tuteur) ====== */
+async function reps(){
+  if(!hasB('rep'))return;
+  app.innerHTML='<p>Chargement…</p>';
+  if(!S.sessions)await load();
+  const r=await dbReal.from('reports').select('*').order('created_at',{ascending:false});
+  const back='<button class="g" onclick="tutHome()">← Retour</button>';
+  if(r.error)return app.innerHTML=back+`<div class="card">Erreur : ${esc(r.error.message)}<br><small>Table « reports » créée ? (SQL en haut du fichier)</small></div>`;
+  S.rl=r.data;const f=S.rf||'new',nn=S.rl.filter(x=>x.status!=='done').length;
+  const l=S.rl.filter(x=>f==='all'||(f==='done')===(x.status==='done'));
+  const fb=(k,t)=>`<button class="${f===k?'n':'g'}" onclick="S.rf='${k}';reps()">${t}</button>`;
+  app.innerHTML=back+`<h2>🚩 Erreurs signalées</h2><div>${fb('new','À traiter ('+nn+')')}${fb('done','Traités')}${fb('all','Tous')}</div>`+
+  (l.map(x=>{const s=(S.sessions||[]).find(y=>y.id===x.session_id),done=x.status==='done';
+    return `<div class="card"><span class="tag" style="background:${done?'var(--ok)':'var(--ko)'}">${done?'✅ Traité':'🚩 À traiter'}</span> <b>${esc(x.session_title||(s&&s.title)||'(QCM supprimé)')}</b> <small>· Question ${(x.q_index||0)+1}${x.matiere?' · '+esc(x.matiere):''}</small><br>
+    <small>Signalé par <b>${esc(x.prenom)} ${esc(x.nom)}</b> (n° ${esc(x.anon_id)}) · ${fmtDT(x.created_at)}</small>
+    <p style="white-space:pre-wrap"><i>${esc(x.q_text)}</i></p><div class="fb">${esc(x.msg)}</div>
+    <button onclick="repEdit('${x.id}')" ${s?'':'disabled'}>✏️ Modifier la question</button><button class="g" onclick="repDone('${x.id}',${!done})">${done?'↩ Rouvrir':'✅ Marquer comme traité'}</button><button class="r" onclick="repDel('${x.id}')">Supprimer</button></div>`}).join('')||'<div class="card">Aucun signalement ici 🎉</div>');
+}
+function repEdit(id){
+  const x=S.rl.find(r=>r.id===id),s=(S.sessions||[]).find(y=>y.id===x.session_id);
+  if(!s)return alert('Ce QCM n\'existe plus');
+  let n=s.questions.findIndex(q=>q.q===x.q_text);
+  if(n<0)n=Math.min(Math.max(x.q_index||0,0),s.questions.length-1);
+  edit(s.id);S.fromRep=true;S.repCur=x;E.qo={...(E.qo||{}),[n]:true};ed();
+  window.scrollTo(0,0);
+  setTimeout(()=>{const el=document.getElementById('eq'+n);if(el)el.scrollIntoView()},60);
+}
+const repBanner=()=>(S.fromRep&&S.repCur&&E&&E.id===S.repCur.session_id)?`<div class="fb">🚩 Signalé par <b>${esc(S.repCur.prenom)} ${esc(S.repCur.nom)}</b> (question ${(S.repCur.q_index||0)+1}) :<br>${esc(S.repCur.msg)}</div>`:'';
+async function repDone(id,d){
+  const{error}=await dbReal.from('reports').update({status:d?'done':'new'}).eq('id',id);
+  if(error)return alert(error.message);reps();
+}
+async function repDel(id){
+  if(!confirm('Supprimer ce signalement ?'))return;
+  const{error}=await dbReal.from('reports').delete().eq('id',id);
+  if(error)return alert(error.message);reps();
+}
+
+async function exm(){
+  clearInterval(S.lv);app.innerHTML='<p>Chargement…</p>';await load();
+  const X=S.edEx||{},sess=[...S.sessions].sort(byTitle),now=Date.now();
+  const st=e=>now<new Date(e.opens_at).getTime()?'⏳ À venir':now<exEnd(e)?'🟢 En cours':'⛔ Terminé';
+  app.innerHTML=`<button class="g" onclick="S.edEx=null;tutHome()">← Retour</button><h2>Examens à venir</h2>
+  <div class="card"><h3>${X.id?'Modifier l\'examen':'Programmer un examen'}</h3>
+  <small>Sujet</small><select id="xs"><option value="">✏️ Créer un nouveau sujet pour cet examen</option>${sess.map(s=>`<option value="${s.id}" ${s.id===X.session_id?'selected':''}>${esc(s.type)} — ${esc(s.title)}</option>`).join('')}</select>
+  <small>Les P1 peuvent commencer à partir de</small><input type="datetime-local" id="xo" value="${X.opens_at?loc(X.opens_at):''}">
+  <small>Durée (minutes)</small><input type="text" id="xd" inputmode="numeric" value="${X.duration_min||60}">
+  <small>Note et correction disponibles à partir de</small><input type="datetime-local" id="xc" value="${X.correction_at?loc(X.correction_at):''}">
+  <small>Le sujet n'apparaît dans son dossier (CBG, Colle…) qu'une fois l'examen fini et la correction ouverte.</small><br><button onclick="saveEx()">${X.id?'Enregistrer':'Continuer'}</button>${X.id?'<button class="g" onclick="S.edEx=null;exm()">Annuler</button>':''}</div>`+
+  (S.exams.length?S.exams.map(e=>{const s=S.sessions.find(x=>x.id===e.session_id);
+    return `<div class="card"><span class="tag">${st(e)}</span> <b>${esc(s?s.title:'(QCM supprimé)')}</b><br>
+    <small>Ouverture : ${fmtDT(e.opens_at)} · Fin : ${fmtDT(exEnd(e))} (${e.duration_min} min${e.extra_min?' + '+e.extra_min+' min ajoutées':''}) · Correction : ${fmtDT(e.correction_at)}</small><br>
+    <button onclick="live('${e.id}')">👁 Suivi en direct</button><button class="n" onclick="addTime('${e.id}')">+ Ajouter du temps</button><button class="g" onclick="editEx('${e.id}')">Modifier</button><button class="r" onclick="delEx('${e.id}')">Supprimer</button></div>`}).join(''):'<div class="card">Aucun examen programmé.</div>');
+}
+function editEx(id){S.edEx=S.exams.find(x=>x.id===id);exm();window.scrollTo(0,0)}
+async function saveEx(){
+  const g=id=>document.getElementById(id).value.trim();
+  const sid=g('xs'),o=g('xo'),c=g('xc'),d=parseInt(g('xd'),10);
+  if(!o||!c)return alert('Renseigne la date d\'ouverture et celle de la correction');
+  if(!(d>0))return alert('Durée invalide');
+  const op=new Date(o),co=new Date(c);
+  if(co.getTime()<op.getTime()+d*60000&&!confirm('La correction est avant la fin de l\'examen. Continuer ?'))return;
+  if(!sid){
+    edit(null);E.px={opens_at:op.toISOString(),duration_min:d,correction_at:co.toISOString()};ed();window.scrollTo(0,0);return;
+  }
+  const row={session_id:sid,opens_at:op.toISOString(),duration_min:d,correction_at:co.toISOString()};
+  const r=S.edEx?await db.from('exams').update(row).eq('id',S.edEx.id):await db.from('exams').insert(row);
+  if(r.error)return alert(r.error.message+'\n(La table « exams » existe-t-elle ? Voir le SQL en haut du fichier.)');
+  S.edEx=null;exm();
+}
+async function addTime(id){
+  const e=S.exams.find(x=>x.id===id),m=parseInt(prompt('Combien de minutes ajouter pour tous les P1 ?','10'),10);
+  if(!(m>0))return;
+  const{error}=await db.from('exams').update({extra_min:(e.extra_min||0)+m}).eq('id',id);
+  if(error)return alert(error.message);
+  toast('+'+m+' min ajoutées');S.liveId===id&&document.getElementById('lv')?live(id):exm();
+}
+async function delEx(id){
+  if(!confirm('Supprimer cet examen programmé ? (les copies déjà rendues restent enregistrées)'))return;
+  await db.from('exam_live').delete().eq('exam_id',id);
+  const{error}=await db.from('exams').delete().eq('id',id);
+  if(error)return alert(error.message);exm();
+}
+async function live(id){
+  clearInterval(S.lv);S.liveId=id;
+  app.innerHTML=`<button class="g" onclick="clearInterval(S.lv);exm()">← Retour</button><h2>Suivi en direct</h2><div id="lv">Chargement…</div>`;
+  const draw=async()=>{
+    const box=document.getElementById('lv');if(!box){clearInterval(S.lv);return}
+    const[a,b]=await Promise.all([db.from('exams').select('*').eq('id',id),db.from('exam_live').select('*').eq('exam_id',id).order('nom')]);
+    const e=a.data&&a.data[0];if(!e){box.textContent='Examen introuvable';return}
+    S.exams=(S.exams||[]).map(x=>x.id===id?e:x);
+    const s=S.sessions.find(x=>x.id===e.session_id),now=Date.now(),l=b.data||[];
+    const work=l.filter(r=>!r.done&&now-new Date(r.last_seen).getTime()<60000),fin=l.filter(r=>r.done),idle=l.filter(r=>!r.done&&!work.includes(r));
+    const left=Math.max(0,Math.floor((exEnd(e)-now)/60000));
+    box.innerHTML=`<div class="card"><b>${esc(s?s.title:'')}</b><br><small>Fin : ${fmtDT(exEnd(e))} · ${now<new Date(e.opens_at).getTime()?'pas encore ouvert':now<exEnd(e)?'il reste '+left+' min':'terminé'}</small><br>
+    <p>✍️ <b>${work.length}</b> en train de travailler · ✅ <b>${fin.length}</b> copie${fin.length>1?'s':''} rendue${fin.length>1?'s':''} · ⚪ <b>${idle.length}</b> inactif${idle.length>1?'s':''}</p>
+    <button class="n" onclick="addTime('${id}')">+ Ajouter du temps</button><small>Mise à jour automatique toutes les 10 s</small></div>
+    <div class="card">${l.length?`<table><tr><th>Élève</th><th>N°</th><th>Avancement</th><th>Statut</th></tr>${l.map(r=>`<tr><td>${esc(r.prenom)} ${esc(r.nom)}</td><td>${esc(r.anon_id)}</td><td>${r.progress}/${r.total}</td><td>${r.done?'✅ rendu':work.includes(r)?'✍️ en train de travailler':'⚪ inactif (vu à '+new Date(r.last_seen).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+')'}</td></tr>`).join('')}</table>`:'<p>Personne n\'a encore ouvert cet examen.</p>'}</div>`;
+  };
+  await draw();S.lv=setInterval(draw,10000);
+}
+/* ====== ADMIN : validations ====== */
+async function applyP(p){let q=dbReal.from(p.table_name);for(const [m,a] of p.calls)q=q[m](...a);const r=await q;if(r.error)throw r.error}
+async function pend(){
+  if(!hasB('pend'))return;
+  app.innerHTML='<p>Chargement…</p>';
+  const r=await dbReal.from('pending').select('*').order('created_at');
+  const back='<button class="g" onclick="tutHome()">← Retour</button>';
+  if(r.error)return app.innerHTML=back+`<div class="card">Erreur : ${esc(r.error.message)}<br><small>Table « pending » créée ? (SQL)</small></div>`;
+  S.pd=r.data;const ico={insert:'➕ Ajout',update:'✏️ Modification',delete:'🗑️ Suppression'};
+  app.innerHTML=back+'<h2>✅ Validations</h2>'+(S.pd.length?`<button onclick="pendAll()">Tout valider (${S.pd.length})</button>`:'')+
+  (S.pd.map(p=>{const a=(p.calls[0]||[])[1]||[],d=[].concat(a[0]||[]),q=d[0]&&d[0].questions;
+    return `<div class="card"><span class="tag">${esc(p.table_name)}</span> <b>${ico[p.op]||p.op}</b> ${esc(p.label)}<br><small>Par ${esc(p.tutor)} · ${fmtDT(p.created_at)}${p.op==='insert'&&d.length>1?' · '+d.length+' lignes':''}${q?' · '+q.length+' questions':''}</small><br><button onclick="pendOk('${p.id}')">Valider</button><button class="r" onclick="pendNo('${p.id}')">Refuser</button></div>`}).join('')||'<div class="card">Rien en attente 🎉</div>');
+}
+async function pendOk(id){
+  const p=S.pd.find(x=>x.id===id);
+  try{await applyP(p)}catch(e){return alert('Échec : '+e.message)}
+  await dbReal.from('pending').delete().eq('id',id);toast('✅ Validé');pend();
+}
+async function pendNo(id){if(!confirm('Refuser et supprimer cette modification ?'))return;await dbReal.from('pending').delete().eq('id',id);pend()}
+async function pendAll(){
+  if(!confirm('Valider toutes les modifications en attente ?'))return;
+  for(const p of S.pd){try{await applyP(p)}catch(e){return alert('Échec sur « '+p.label+' » : '+e.message+'\nLes précédentes ont été appliquées.')}
+    await dbReal.from('pending').delete().eq('id',p.id)}
+  toast('✅ Tout validé');pend();
+}
+
+/* ====== ADMIN : gérer les tuteurs ====== */
+const bulN=t=>Array.isArray(t.bulles)?t.bulles.length+'/'+BUL.length:'défaut';
+const tList=l=>l.length?`<div style="overflow-x:auto"><table><tr><th>Identifiant</th><th>Mot de passe</th><th>Tuteur</th><th>Bulles</th><th></th></tr>${l.map(t=>`<tr><td><b>${esc(t.login_id)}</b></td><td>${esc(t.pwd)}</td><td>${esc(t.prenom)} ${esc(t.nom)}</td><td>${bulN(t)}</td><td style="white-space:nowrap"><button onclick="tutProfile('${t.id}')">Profil</button><button class="g" onclick="tutPw('${t.id}')">Nouveau mot de passe</button><button class="r" onclick="tutDel('${t.id}')">Supprimer</button></td></tr>`).join('')}</table></div>`:'<p><small>Aucun tuteur.</small></p>';
+function filtTut(v){const q=norm(v);document.getElementById('tl2').innerHTML=tList(S.tl.filter(t=>norm([t.nom,t.prenom,t.login_id].join(' ')).includes(q)))}
+async function tutM(){
+  if(!hasB('tutM'))return;
+  app.innerHTML='<p>Chargement…</p>';
+  const r=await dbReal.from('tutors').select('*').order('nom');
+  if(r.error)return app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><div class="card">Erreur : ${esc(r.error.message)}<br><small>Table « tutors » créée ? (SQL)</small></div>`;
+  S.tl=r.data;const L=S.lastT,used=new Set(S.tl.map(t=>t.login_id));let l;
+  do{l='T'+(1000+Math.floor(Math.random()*9000))}while(used.has(l));
+  app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Gérer les tuteurs</h2>
+  ${L?`<div class="card"><b>Identifiants à transmettre à ${esc(L.prenom)} ${esc(L.nom)}</b><div class="id">Identifiant : <b>${esc(L.l)}</b><br>Mot de passe : <b>${esc(L.p)}</b></div><button class="g" onclick="navigator.clipboard&&navigator.clipboard.writeText('Identifiant : ${esc(L.l)} / Mot de passe : ${esc(L.p)}').then(()=>toast('Copié'))">Copier</button><button class="g" onclick="S.lastT=null;tutM()">Fermer</button></div>`:''}
+  <div class="card"><h3>Ajouter un tuteur</h3><div class="row"><input type="text" id="tn" placeholder="Nom"><input type="text" id="tpn" placeholder="Prénom"></div>
+  <div class="row"><div><small>Identifiant</small><input type="text" id="tl" value="${l}"></div><div><small>Mot de passe</small><input type="text" id="tw" value="${gen()}"></div></div>
+  <button onclick="tutAdd()">Créer le profil</button></div>
+  <details class="card"><summary><b>📥 Importer des tuteurs (tableau)</b></summary><small>Colonnes dans cet ordre : identifiant · mot de passe · nom · prénom.</small>${sepUI('t')}<textarea class="code" id="tt" spellcheck="false"></textarea><button onclick="tutImp()">Importer</button></details>
+  <div class="card"><h3>Tuteurs (${S.tl.length})</h3><input type="text" placeholder="Rechercher un nom, un identifiant…" oninput="filtTut(this.value)"><div id="tl2">${tList(S.tl)}</div></div>`;
+}
+async function tutAdd(){
+  const g=k=>document.getElementById(k).value.trim(),nom=g('tn'),prenom=g('tpn'),l=g('tl'),p=g('tw');
+  if(!nom||!prenom||!l||!p)return alert('Tous les champs sont obligatoires');
+  if(l==='admin'||S.tl.some(t=>t.login_id===l))return alert('Identifiant déjà pris');
+  const{error}=await dbReal.from('tutors').insert({nom,prenom,login_id:l,pwd:p});
+  if(error)return alert(error.message);
+  S.lastT={nom,prenom,l,p};tutM();
+}
+async function tutImp(){
+  const sp=sepGet('t'),t=document.getElementById('tt').value.replace(/\r/g,'');
+  const rs=sp.row==='nl'?'\n':sp.row==='semi'?';':sp.rc,ds=sp.td==='tab'?'\t':sp.td==='comma'?',':sp.dc;
+  if(!rs||!ds)return alert('Écris le séparateur personnalisé');
+  const used=new Set(S.tl.map(x=>x.login_id)),rows=[];
+  t.split(rs).map(x=>x.trim()).filter(Boolean).forEach(r=>{const c=r.split(ds).map(x=>x.trim());
+    if(c.length<4||!c[0]||!c[1]||!c[2]||!c[3]||c[0]==='admin'||used.has(c[0]))return;
+    used.add(c[0]);rows.push({login_id:c[0],pwd:c[1],nom:c[2],prenom:c[3]})});
+  if(!rows.length)return alert('Aucun tuteur valide (ordre : identifiant, mot de passe, nom, prénom).');
+  const{error}=await dbReal.from('tutors').insert(rows);if(error)return alert(error.message);
+  toast('✅ '+rows.length+' tuteur(s) importé(s)');tutM();
+}
+async function tutProfile(id){
+  const t=S.tl.find(x=>x.id===id);if(!t)return tutM();
+  app.innerHTML='<p>Chargement…</p>';
+  const since=new Date(Date.now()-30*864e5).toISOString();
+  const[a,p]=await Promise.all([dbReal.from('activity').select('created_at').eq('anon_id','tut:'+t.id).eq('kind','tlogin').gte('created_at',since).order('created_at',{ascending:false}),dbReal.from('pending').select('*').eq('tutor_id',t.id).order('created_at',{ascending:false})]);
+  const L=a.data||[],P=p.data||[],ac=Array.isArray(t.bulles)?t.bulles:BASE;
+  app.innerHTML=`<button class="g" onclick="tutM()">← Tuteurs</button><h2>${esc(t.prenom)} ${esc(t.nom)}</h2>
+  <div class="card"><h3>Modifier le profil</h3><div class="row"><div><small>Nom</small><input type="text" id="tn2" value="${esc(t.nom)}"></div><div><small>Prénom</small><input type="text" id="tp2" value="${esc(t.prenom)}"></div></div>
+  <div class="row"><div><small>Identifiant</small><input type="text" id="tl3" value="${esc(t.login_id)}"></div><div><small>Mot de passe</small><input type="text" id="tw2" value="${esc(t.pwd)}"></div></div>
+  <h3>Bulles accessibles</h3>${BUL.map(b=>`<label style="display:block;margin:8px 0"><input type="checkbox" class="bk" value="${b[0]}" ${ac.includes(b[0])?'checked':''}> ${b[2]} <small>${b[3]}</small></label>`).join('')}
+  <button onclick="tutSave('${t.id}')">Enregistrer</button></div>
+  <div class="card"><h3>Activité du tuteur</h3><p>${L.length} connexion${L.length>1?'s':''} sur 30 jours${L.length?' · dernière : '+fmtDT(L[0].created_at):''}<br>${P.length} modification${P.length>1?'s':''} en attente de validation</p>
+  ${P.length?`<table>${P.map(x=>`<tr><td>${esc(x.op)}</td><td>${esc(x.table_name)}</td><td>${esc(x.label)}</td><td>${fmtDT(x.created_at)}</td></tr>`).join('')}</table>`:''}
+  ${L.length?`<details><summary><b>Historique des connexions</b></summary><table>${L.slice(0,30).map(r=>`<tr><td>${fmtDT(r.created_at)}</td></tr>`).join('')}</table></details>`:''}</div>`;
+}
+async function tutSave(id){
+  const g=k=>document.getElementById(k).value.trim(),nom=g('tn2'),prenom=g('tp2'),l=g('tl3'),pwd=g('tw2');
+  if(!nom||!prenom||!l||!pwd)return alert('Tous les champs sont obligatoires');
+  if(l==='admin'||S.tl.some(x=>x.id!==id&&x.login_id===l))return alert('Identifiant déjà pris');
+  const bulles=[...document.querySelectorAll('.bk:checked')].map(c=>c.value);
+  const{error}=await dbReal.from('tutors').update({nom,prenom,login_id:l,pwd,bulles}).eq('id',id);
+  if(error)return alert(error.message+'\n(Colonne « bulles » manquante ? Exécute le SQL.)');
+  toast('✅ Profil enregistré');
+  const r=await dbReal.from('tutors').select('*').order('nom');if(!r.error)S.tl=r.data;tutProfile(id);
+}
+async function tutPw(id){
+  const t=S.tl.find(x=>x.id===id),r=prompt('Nouveau mot de passe pour '+t.prenom+' '+t.nom+' (vide = généré)');if(r===null)return;
+  const p=r.trim()||gen(),{error}=await dbReal.from('tutors').update({pwd:p}).eq('id',id);
+  if(error)return alert(error.message);S.lastT={nom:t.nom,prenom:t.prenom,l:t.login_id,p};tutM();
+}
+async function tutDel(id){
+  const t=S.tl.find(x=>x.id===id);if(!confirm('Supprimer '+t.prenom+' '+t.nom+' ?'))return;
+  const{error}=await dbReal.from('tutors').delete().eq('id',id);if(error)return alert(error.message);tutM();
+}
+
+/* ====== Messages d'encouragement (fin de QCM / flashcards) ====== */
+const DEF_ENC=['💪 Courage, tu es sur la bonne voie !','🔥 Bien joué, continue comme ça !','📚 Chaque exercice te rapproche de l\'objectif.','🌟 La régularité paie : ne lâche rien !','🤲 Tawakkal puis travail : tu avances bien.','🚀 Une question de plus, un pas de plus !'];
+const encMsg=()=>{const l=(S.enc&&S.enc.length)?S.enc:DEF_ENC;return `<p class="id" style="text-align:center;font-size:19px">${esc(l[Math.floor(Math.random()*l.length)])}</p>`};
+async function encAdm(){
+  if(!hasB('enc'))return;
+  const r=await dbReal.from('encour').select('*').order('created_at'),back='<button class="g" onclick="tutHome()">← Retour</button>';
+  if(r.error)return app.innerHTML=back+`<div class="card">Erreur : ${esc(r.error.message)}<br><small>Table « encour » créée ? (SQL)</small></div>`;
+  S.el=r.data;
+  app.innerHTML=back+`<h2>💬 Messages d'encouragement</h2><small>Un message au hasard s'affiche aux P1 à la fin d'un QCM et d'un paquet de flashcards.${S.el.length?'':' Aucun message enregistré : les messages par défaut sont utilisés.'}</small>
+  <div class="card"><textarea id="en" placeholder="Nouveau message (ex : 💪 Courage, tu es sur la bonne voie !)"></textarea><button onclick="encAdd()">Ajouter</button>${S.el.length?'':'<button class="g" onclick="encDef()">Charger les messages par défaut pour les modifier</button>'}</div>`+
+  S.el.map((m,i)=>`<div class="card"><textarea id="em${i}">${esc(m.txt)}</textarea><button onclick="encSave(${i})">Enregistrer</button><button class="r" onclick="encDel(${i})">Supprimer</button></div>`).join('');
+}
+async function encAdd(){const t=document.getElementById('en').value.trim();if(!t)return;const{error}=await dbReal.from('encour').insert({txt:t});if(error)return alert(error.message);encAdm()}
+async function encDef(){const{error}=await dbReal.from('encour').insert(DEF_ENC.map(txt=>({txt})));if(error)return alert(error.message);encAdm()}
+async function encSave(i){const t=document.getElementById('em'+i).value.trim();if(!t)return alert('Message vide');const{error}=await dbReal.from('encour').update({txt:t}).eq('id',S.el[i].id);if(error)return alert(error.message);toast('✅ Enregistré')}
+async function encDel(i){if(!confirm('Supprimer ce message ?'))return;const{error}=await dbReal.from('encour').delete().eq('id',S.el[i].id);if(error)return alert(error.message);encAdm()}
+
+/* ====== V4 : espace QCM, brouillons, récap, flashcards ====== */
+function qcmHome(){
+  E=null;setMe();
+  const data=(S.sessions||[]).filter(s=>!locked(s.id)&&!hid(s.id)),types=[...new Set([...TYPES,...(S.sessions||[]).map(s=>s.type)])];
+  const ne=getErr().filter(e=>findQ(e)).length,ns=getSav().filter(findQ).length;
+  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>M'entraîner (QCM)</h2><div class="tiles">`+types.map(t=>{const n=data.filter(s=>s.type===t).length;
+    return `<div class="tile" onclick="cat(this.dataset.t)" data-t="${esc(t)}"><b>${esc(t)}</b><small>${n} épreuve${n>1?'s':''}</small></div>`}).join('')+
+  `<div class="tile" onclick="savedPage()"><b>⭐ QCM enregistrés</b><small>${ns} question${ns>1?'s':''}</small></div><div class="tile err" onclick="errs()"><b>Mes erreurs</b><small>${ne} question${ne>1?'s':''} à retravailler</small></div></div>`;
+}
+function qDet(r){
+  const i=r.i,q=S.qs[i],a=S.ans[i];
+  const body=q.type==='qroc'?`<p>Ta réponse : <b>${esc(a||'—')}</b></p>`:items(q,a,true,i);
+  return `<details class="card"><summary><span class="tag">${esc(r.matiere)}</span> <b>${i+1}.</b> ${esc(q.q)} <small>· ${r.s}/1</small></summary>${imgH(q.img)}${body}${q.type==='qroc'?`<div class="cb"><div class="cbh">✅ Réponse attendue : <b style="letter-spacing:0">${esc((q.answers||[]).join(' / '))}</b></div></div>`:corrBox(q)}${(q.explication||q.eimg)?`<div class="fb">${esc(q.explication||'')}${imgH(q.eimg)}</div>`:''}<button class="g" id="sv${i}" onclick="toggleSavR(${i})">${isSav(sidOf(i),q)?'★ Enregistrée':'☆ Enregistrer cette question'}</button><button class="g" onclick="reportQ(${i})">🚩 Signaler une erreur</button></details>`;
+}
+function toggleSavR(i){
+  const sid=sidOf(i),q=S.qs[i];let l=getSav();const was=isSav(sid,q);
+  l=was?l.filter(e=>!(e.sid===sid&&e.q===q.q)):[...l,{sid,q:q.q}];putSav(l);
+  const b=document.getElementById('sv'+i);if(b)b.textContent=was?'☆ Enregistrer cette question':'★ Enregistrée';
+  toast(was?'Question retirée des enregistrés':'⭐ Question enregistrée');
+}
+function renderRes(){
+  const res=S.res,n20=note20(S.score,S.qs.length);
+  const ko=res.filter(r=>r.s===0),mid=res.filter(r=>r.s>0&&r.s<1),ok=res.filter(r=>r.s>=1);
+  const sect=(t,l,c)=>l.length?`<h3 style="color:${c};margin-top:26px">${t} <small>(${l.length})</small></h3>`+l.map(qDet).join(''):'';
+  app.innerHTML=`<div class="card"><h2>Résultat</h2><div class="note">${n20.toFixed(1)} / 20</div><p class="sub">${S.score.toFixed(1)} point${S.score>1?'s':''} sur ${S.qs.length} question${S.qs.length>1?'s':''}</p>${S.msg}${encMsg()}
+  ${S.s.show_ranking===false?'':`<button onclick="ranking('${S.s.id}')">Classement</button>`}<button class="n" onclick="errs()">Mes erreurs</button><button class="g" onclick="home()">Accueil</button></div>
+  <h2>Récapitulatif des questions</h2><p class="sub">Clique sur une question pour dérouler la correction. Tu peux aussi l'enregistrer depuis là.</p>`+
+  sect('✘ Non maîtrisées',ko,'var(--ko)')+sect('◐ En cours de maîtrise',mid,'#d98a14')+sect('✔ Maîtrisées',ok,'var(--ok)');
+}
+
+/* ---- Tuteur : gérer les QCM (rangés comme côté P1) + brouillons ---- */
+function drafts(){
+  const out=[];
+  try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);
+    if(k&&k.startsWith('omas_draft_')){try{const d=JSON.parse(localStorage.getItem(k));if(d&&d.qs)out.push({k,d})}catch(e){}}}}catch(e){}
+  return out;
+}
+function resumeDraft(k){
+  let d=null;try{d=JSON.parse(LS.g(k))}catch(e){}
+  if(!d)return alert('Brouillon introuvable');
+  E=d;if(!E.id&&!E.did)E.did='new';ed();window.scrollTo(0,0);
+}
+function delDraft(k){if(confirm('Supprimer ce brouillon ?')){LS.d(k);qcms()}}
+function qcms(){
+  if(E){clearTimeout(dt);wD()}E=null;S.fromRep=false;
+  const dr=drafts(),all=S.sessions||[];
+  const types=[...new Set([...TYPES,...all.map(s=>s.type)])];
+  const tc=(s,i)=>`<div class="card"><b>${esc(s.title)}</b>${hid(s.id)?' <span class="tag" style="background:var(--ko)">🙈 masqué</span>':''}<br><small>${s.questions.length} questions · ${esc([...new Set(s.questions.map(q=>q.matiere).filter(Boolean))].join(', '))} · classement ${s.show_ranking===false?'masqué':'affiché'}</small><br>`+
+    (FT.includes(s.type)?`<small>Dossier :</small><select onchange="mv('${s.id}',this.value)">${[...folders(s.type),'Autres'].map(f=>`<option ${f===fOf(s)?'selected':''}>${esc(f)}</option>`).join('')}</select><select onchange="mvSub('${s.id}',this.value)"><option value="">— Pas de sous-dossier —</option>${subs(s.type,fOf(s)).map(n=>`<option ${n===sOf(s)?'selected':''}>${esc(n)}</option>`).join('')}</select>`:'')+
+    `<br><small>Position dans le dossier :</small> <input type="text" inputmode="numeric" style="width:80px" value="${i+1}" onchange="reorder('${s.id}',this.value)"><br><button class="n" onclick="edit('${s.id}')">Modifier</button><button class="g" onclick="pdfView('${s.id}')">📄 PDF</button><button class="g" onclick="toggleHid('${s.id}')">${hid(s.id)?'👁 Afficher aux étudiants':'🙈 Masquer aux étudiants'}</button><button class="g" onclick="rankTut('${s.id}')">🏆 Classement</button><button class="r" onclick="delSess('${s.id}')">Supprimer</button></div>`;
+  const body=types.map(t=>{
+    const l=all.filter(s=>s.type===t).sort(byTitle);let inner;
+    if(FT.includes(t)){
+      const fl=[...folders(t),...(l.some(s=>fOf(s)==='Autres')?['Autres']:[])];
+      inner=fl.length?fl.map(m=>{const x=l.filter(s=>fOf(s)===m);return `<details class="card"><summary><b>${emo(m)} ${esc(m)}</b> <small>${x.length} épreuve${x.length>1?'s':''}</small></summary>${folderBody(t,m,x,tc)}</details>`}).join(''):'<small>Aucun dossier.</small>';
+    }else inner=l.length?l.map(tc).join(''):'<small>Aucune épreuve.</small>';
+    return `<details class="card"><summary><b>${esc(t)}</b> <small>${l.length} épreuve${l.length>1?'s':''}</small></summary>${inner}</details>`}).join('');
+  app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Gérer les QCM</h2><button onclick="edit(null)">+ Créer un nouveau QCM</button>
+  <details class="card" ${dr.length?'open':''}><summary><b>📝 Brouillons</b> <small>${dr.length}</small></summary>`+
+  (dr.length?dr.map(({k,d})=>`<div class="it"><b>${esc(d.title||'Sans titre')}</b> <span class="tag">${esc(d.type||'')}</span><br><small>${d.qs.length} question${d.qs.length>1?'s':''}${d.id?' · modification d\'un QCM existant':' · nouveau QCM'}</small><br><button onclick="resumeDraft('${esc(k)}')">Reprendre</button><button class="r" onclick="delDraft('${esc(k)}')">Supprimer</button></div>`).join(''):'<small>Aucun brouillon. Quand tu crées ou modifies un QCM, il est enregistré ici automatiquement.</small>')+`</details>`+body;
+}
+async function toggleHid(id){
+  const old=S.cfg||{},h={...(old._hid||{})};
+  if(h[id])delete h[id];else h[id]=true;
+  S.cfg={...old,_hid:h};
+  if(!await saveCfg())S.cfg=old;
+  else if(ROLE!=='tut')toast(h[id]?'🙈 Masqué aux étudiants':'👁 Visible pour les étudiants');
+  qcms();
+}
+async function rankTut(id){
+  const s=(S.sessions||[]).find(x=>x.id===id);
+  app.innerHTML='<p>Chargement…</p>';
+  const[a,b]=await Promise.all([
+    db.from('attempts').select('anon_id,score,total,mode:details->>mode').eq('session_id',id),
+    db.from('students').select('anon_id,nom,prenom')]);
+  const back='<button class="g" onclick="qcms()">← Retour</button>';
+  if(a.error||b.error)return app.innerHTML=back+'<div class="card">'+esc((a.error||b.error).message)+'</div>';
+  const who={};b.data.forEach(x=>who[x.anon_id]=x);
+  const best={};
+  a.data.filter(r=>!r.mode||r.mode==='examen').forEach(r=>{const v=note20(r.score,r.total);if(!(r.anon_id in best)||v>best[r.anon_id])best[r.anon_id]=v});
+  const l=Object.entries(best).sort((x,y)=>y[1]-x[1]);
+  app.innerHTML=back+`<div class="card"><h2>Classement – ${esc(s?s.title:'')}</h2><p class="sub">Meilleure note en mode examen, sur 20 · ${l.length} élève${l.length>1?'s':''}</p>`+
+  (l.length?'<table><tr><th>#</th><th>Élève</th><th>N° anonyme</th><th>Note</th></tr>'+l.map(([k,v],i)=>{const w=who[k];return `<tr><td>${i+1}</td><td>${w?esc(w.prenom+' '+w.nom):'—'}</td><td>${esc(k)}</td><td>${v.toFixed(1)} / 20</td></tr>`}).join('')+'</table>':'<p>Personne n\'a encore passé cette épreuve en mode examen.</p>')+'</div>';
+}
+function edit(id){
+  const s=id?S.sessions.find(x=>x.id===id):null;
+  E={id,did:id?null:'n'+Date.now(),title:s?s.title:'',type:s?s.type:'CBG',rank:s?s.show_ranking!==false:true,
+    dos:(s&&FT.includes(s.type))?fOf(s):'',
+    sous:(s&&FT.includes(s.type))?sOf(s):'',
+    open:{},qo:s?{}:{0:true},impS:'',impC:'',impM:'',impAdd:false,impOpen:false,impSO:false,impCO:false,
+    qs:s?s.questions.map(q=>({matiere:q.matiere||'',type:q.type||'qcm',q:q.q||'',img:q.img||'',eimg:q.eimg||'',
+      options:(q.options||['','','','','']).map((o,i)=>({t:o,v:(q.correct||[]).includes(i),e:(q.expls||[])[i]||'',img:(q.oimgs||[])[i]||'',eimg:(q.eimgs||[])[i]||''})),
+      answers:(q.answers||[]).join('\n'),explication:q.explication||''})):[newQ()]};
+  if(id){let d=null;try{d=JSON.parse(LS.g(dk()))}catch(e){}if(d&&d.qs)E=d}
+  ed();
+}
+
+/* ====== CORRIGÉ EN PDF (tuteur) : sujet + correction + images, mis en page puis enregistré en PDF ====== */
+function pdfList(){
+  E=null;
+  const all=[...(S.sessions||[])].sort(byTitle),types=[...new Set([...TYPES,...all.map(s=>s.type)])];
+  app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>📄 Corrigé en PDF</h2>
+  <p class="sub">Choisis un QCM : le sujet et sa correction (images comprises) sont mis en page, puis tu les enregistres en PDF.</p>`+
+  (all.length?types.map(t=>{const l=all.filter(s=>s.type===t);
+    return l.length?`<details class="card" open><summary><b>${esc(t)}</b> <small>${l.length} épreuve${l.length>1?'s':''}</small></summary>${l.map(s=>`<div class="it"><b>${esc(s.title)}</b> <small>${s.questions.length} questions${FT.includes(s.type)?' · '+esc(fOf(s)):''}</small><br><button onclick="pdfView('${s.id}')">📄 Générer le PDF</button></div>`).join('')}</details>`:''}).join(''):'<div class="card">Aucun QCM pour le moment.</div>');
+}
+function pdfView(id,o){
+  const s=(S.sessions||[]).find(x=>x.id===id);if(!s)return pdfList();
+  const O=S.pdfO=Object.assign({corr:true,expl:true,img:true},(S.pdfO&&S.pdfO.id===id)?S.pdfO:{},o||{},{id});
+  const L=i=>String.fromCharCode(65+i);
+  const im=u=>(O.img&&u)?`<img src="${esc(u)}">`:'';
+  const qh=s.questions.map((q,n)=>{
+    let b='';
+    if(q.type==='qroc'){
+      b=O.corr?`<div class="pa"><b>Réponse attendue :</b> ${esc((q.answers||[]).join(' / '))}</div>`:'<div class="pl"></div>';
+    }else{
+      const c=q.correct||[];
+      b=q.options.map((t,i)=>{
+        const ok=c.includes(i),e=(q.expls||[])[i],ei=(q.eimgs||[])[i];
+        const ex=(O.corr&&O.expl&&(e||(O.img&&ei)))?`<div class="pe">${esc(e||'')}${im(ei)}</div>`:'';
+        return `<div class="pi ${O.corr?(ok?'v':'f'):''}"><div><b>${L(i)}.</b> ${esc(t)}${O.corr?` <b class="pt">— ${ok?'VRAI':'FAUX'}</b>`:''}</div>${im((q.oimgs||[])[i])}${ex}</div>`}).join('');
+      if(O.corr)b+=`<div class="pa"><b>Bonne réponse : ${c.length?c.map(L).join(''):'aucun item vrai'}</b></div>`;
+    }
+    if(O.corr&&O.expl&&(q.explication||(O.img&&q.eimg)))b+=`<div class="pa">${esc(q.explication||'')}${im(q.eimg)}</div>`;
+    return `<div class="pqh"><b>Question ${n+1}</b>${q.matiere?`<span class="pm">${esc(q.matiere)}</span>`:''}<div class="pq">${esc(q.q)}</div>${im(q.img)}</div>${b}`}).join('');
+  const chk=(k,l)=>`<label style="margin-right:18px"><input type="checkbox" ${O[k]?'checked':''} onchange="pdfView('${id}',{${k}:this.checked})"> ${l}</label>`;
+  app.innerHTML=`<div class="noprint"><button class="g" onclick="pdfList()">← Choisir un autre QCM</button>
+  <div class="card"><h3>📄 ${esc(s.title)}</h3>
+  <div>${chk('corr','Afficher la correction (bonnes réponses)')}${chk('expl','Explications des items')}${chk('img','Images')}</div>
+  <button onclick="window.print()">🖨️ Enregistrer en PDF / Imprimer</button>
+  <p><small>Dans la fenêtre qui s'ouvre, choisis « Enregistrer au format PDF » (ordinateur) ou « Partager › Enregistrer dans Fichiers » (iPhone).</small></p></div></div>
+  <div class="pd"><h1>${esc(s.title)}</h1><div class="ps">${esc(s.type)}${FT.includes(s.type)?' · '+esc(fOf(s)):''} · ${s.questions.length} question${s.questions.length>1?'s':''} · ${O.corr?'Sujet et correction':'Sujet'}</div>${qh}</div>`;
+  window.scrollTo(0,0);
+}
+
+/* ====== FLASHCARDS ====== */
+const getFP=()=>{try{return JSON.parse(LS.g('omas_fcp_'+U())||'{}')}catch(e){return{}}};
+const putFP=o=>LS.s('omas_fcp_'+U(),JSON.stringify(o));
+const getFS=()=>{try{return JSON.parse(LS.g('omas_fcs_'+U())||'[]')}catch(e){return[]}};
+const putFS=l=>LS.s('omas_fcs_'+U(),JSON.stringify(l));
+async function loadFC(cache){
+  if(cache&&S.fc&&!S.fcErr&&Date.now()-(S.tfc||0)<60000)return;
+  let all=[],from=0,err=null;
+  while(true){
+    const{data,error}=await db.from('flashcards').select('*').order('pos').order('id').range(from,from+999);
+    if(error){err=error.message;break}
+    all=all.concat(data);
+    if(data.length<1000)break;
+    from+=1000;
+  }
+  S.fc=err?[]:all;S.fcErr=err;S.tfc=Date.now();
+}
+const fcGroups=cards=>{const g={};cards.forEach(c=>((g[c.matiere]??={})[c.chapitre]??=[]).push(c));return g};
+const fcErrCard=back=>`<button class="g" onclick="${back}">← Retour</button><div class="card">Erreur : ${esc(S.fcErr)}<br><small>La table « flashcards » existe-t-elle ? Voir le SQL donné avec cette mise à jour.</small></div>`;
+
+/* Menu élève : flashcards rangées par dossier (matière), puis par chapitre */
+async function fcHome(){
+  app.innerHTML='<p>Chargement…</p>';await loadFC(true);
+  if(S.fcErr)return app.innerHTML=fcErrCard('home()');
+  const P=getFP(),sv=getFS().filter(id=>S.fc.some(c=>c.id===id)),g=fcGroups(S.fc);
+  S.fcg=[];const reg=l=>S.fcg.push(l)-1;
+  const body=Object.entries(g).sort((a,b)=>a[0].localeCompare(b[0],'fr')).map(([m,chs])=>{
+    const all=Object.values(chs).flat(),nc=Object.keys(chs).length;
+    return `<details class="card"><summary><b>${emo(m)} ${esc(m)}</b> <small>${all.length} carte${all.length>1?'s':''} · ${nc} chapitre${nc>1?'s':''}</small></summary>
+    <button class="n" onclick="fcChoose(${reg(all)})">Réviser tout le dossier (${all.length})</button>`+
+    Object.entries(chs).map(([c,l])=>{
+      const ok=l.filter(x=>P[x.id]===1).length,ko=l.filter(x=>P[x.id]===0).length,nw=l.length-ok-ko;
+      return `<div class="it"><b>${esc(c)}</b><br><small>${l.length} carte${l.length>1?'s':''} · ✔ ${ok} · ✘ ${ko} · ○ ${nw}</small><br><button onclick="fcChoose(${reg(l)})">Réviser</button></div>`}).join('')+'</details>'}).join('');
+  app.innerHTML=`<button class="g" onclick="home()">← Accueil</button><h2>🃏 Flashcards</h2>
+  <div class="card"><b>⭐ Flashcards enregistrées</b> <small>${sv.length}</small><br><button class="g" onclick="fcSaved()">Ouvrir mes flashcards enregistrées</button></div>`+(body||'<div class="card">Aucune flashcard pour le moment.</div>');
+}
+function fcChoose(i){
+  const l=S.fcg[i],P=getFP(),okL=l.filter(x=>P[x.id]===1),ko=l.filter(x=>P[x.id]===0),nw=l.filter(x=>P[x.id]===undefined);
+  if(!okL.length&&!ko.length)return fcStart(l);
+  const r=x=>S.fcg.push(x)-1;
+  app.innerHTML=`<button class="g" onclick="fcHome()">← Retour</button>
+  <div class="card"><h2>${esc(new Set(l.map(x=>x.chapitre)).size>1?l[0].matiere:l[0].chapitre)}</h2><p>✔ ${okL.length} acquise${okL.length>1?'s':''} · ✘ ${ko.length} pas acquise${ko.length>1?'s':''} · ○ ${nw.length} pas vue${nw.length>1?'s':''}</p><p>Que veux-tu faire ?</p>
+  <button onclick="fcStartIdx(${r(l)})">Tout refaire (${l.length})</button>
+  ${ko.length?`<button class="n" onclick="fcStartIdx(${r(ko)})">Seulement les pas acquises (${ko.length})</button>`:''}
+  ${nw.length?`<button class="g" onclick="fcStartIdx(${r(nw)})">Seulement les pas encore vues (${nw.length})</button>`:''}</div>`;
+}
+const fcStartIdx=i=>fcStart(S.fcg[i]);
+function fcStart(cards,all){
+  if(!cards||!cards.length)return alert('Aucune carte');
+  logAct('fc',cards[0].matiere+' › '+cards[0].chapitre);
+  S.fd={cards:[...cards],all:all||[...cards],i:0,res:{},flip:false};fcRender();
+}
+const fcImg=u=>u?`<img src="${esc(u)}" style="max-width:100%;max-height:320px;border-radius:10px;margin:8px auto;display:block;pointer-events:none">`:'';
+const fcFace=()=>{const D=S.fd,c=D.cards[D.i],t=D.flip?c.back:c.front,im=D.flip?c.back_img:c.front_img;return `<small>${D.flip?'DÉFINITION':'TERME'}</small>${fcImg(im)}<div>${esc(t)}</div><small>Touche la carte pour ${D.flip?'revoir le terme':'voir la définition'}</small>`};
+function fcRender(){
+  const D=S.fd,c=D.cards[D.i],n=D.cards.length,sv=getFS().includes(c.id);
+  app.innerHTML=`<button class="g" onclick="fcHome()">← Quitter le paquet</button>
+  <div class="card"><small>Carte ${D.i+1}/${n} · ${esc(c.matiere)} › ${esc(c.chapitre)}</small><div class="bar"><i style="width:${D.i/n*100}%"></i></div></div>
+  <div class="fcw"><div id="fcc" class="fcc ${D.flip?'back':''}">${fcFace()}</div></div>
+  <div class="fcb"><button class="r" onclick="fcAns(0)">← Pas acquise</button><button class="g" id="fcs" onclick="fcSav()">${sv?'★ Enregistrée':'☆ Enregistrer'}</button><button onclick="fcAns(1)">Maîtrisée →</button></div>
+  <p class="sub" style="text-align:center">Glisse la carte à droite si tu la maîtrises, à gauche sinon.</p>`;
+  const el=document.getElementById('fcc');let x0=null,dx=0;
+  el.onpointerdown=e=>{x0=e.clientX;dx=0;el.setPointerCapture(e.pointerId);el.style.transition='none'};
+  el.onpointermove=e=>{if(x0==null)return;dx=e.clientX-x0;el.style.transform=`translateX(${dx}px) rotate(${dx/18}deg)`;el.style.boxShadow=dx>50?'0 0 0 4px var(--ok)':dx<-50?'0 0 0 4px var(--ko)':''};
+  el.onpointerup=()=>{if(x0==null)return;x0=null;el.style.transition='transform .2s';
+    if(Math.abs(dx)>110){el.style.transform=`translateX(${dx>0?700:-700}px)`;const v=dx>0?1:0;setTimeout(()=>fcAns(v),150)}
+    else if(Math.abs(dx)<6){el.style.transform='';el.style.boxShadow='';D.flip=!D.flip;el.className='fcc'+(D.flip?' back':'');el.innerHTML=fcFace()}
+    else{el.style.transform='';el.style.boxShadow=''}};
+  el.onpointercancel=()=>{x0=null;el.style.transform='';el.style.boxShadow=''};
+}
+document.addEventListener('keydown',e=>{
+  if(!S.fd||!document.getElementById('fcc')||/INPUT|TEXTAREA/.test((e.target||{}).tagName||''))return;
+  if(e.key==='ArrowRight')fcAns(1);else if(e.key==='ArrowLeft')fcAns(0);
+  else if(e.key===' '){e.preventDefault();const D=S.fd,el=document.getElementById('fcc');D.flip=!D.flip;el.className='fcc'+(D.flip?' back':'');el.innerHTML=fcFace()}
+});
+function fcAns(v){
+  const D=S.fd,c=D.cards[D.i];if(!c)return;
+  D.res[c.id]=v;const P=getFP();P[c.id]=v;putFP(P);D.i++;D.flip=false;
+  D.i>=D.cards.length?fcDone():fcRender();
+}
+function fcSav(){
+  const c=S.fd.cards[S.fd.i];let l=getFS();const was=l.includes(c.id);
+  l=was?l.filter(x=>x!==c.id):[...l,c.id];putFS(l);
+  document.getElementById('fcs').textContent=was?'☆ Enregistrer':'★ Enregistrée';
+}
+function fcSavId(id){
+  let l=getFS();const was=l.includes(id);l=was?l.filter(x=>x!==id):[...l,id];putFS(l);
+  const b=document.getElementById('fv'+id);if(b)b.textContent=was?'☆ Enregistrer':'★ Enregistrée';
+}
+function fcDone(){
+  const D=S.fd,ok=D.cards.filter(c=>D.res[c.id]===1),ko=D.cards.filter(c=>D.res[c.id]===0);D.ko=ko;
+  const lst=(t,l,col)=>l.length?`<h3 style="color:${col};margin-top:24px">${t} <small>(${l.length})</small></h3>`+l.map(c=>`<details class="card"><summary>${esc(c.front)||'🖼️ (image)'}</summary>${fcImg(c.front_img)}<p>${esc(c.back)}</p>${fcImg(c.back_img)}<small>${esc(c.matiere)} › ${esc(c.chapitre)}</small><br><button class="g" id="fv${c.id}" onclick="fcSavId('${c.id}')">${getFS().includes(c.id)?'★ Enregistrée':'☆ Enregistrer'}</button></details>`).join(''):'';
+  app.innerHTML=`<div class="card"><h2>Paquet terminé 🎉</h2>${encMsg()}<p>✔ ${ok.length} acquise${ok.length>1?'s':''} · ✘ ${ko.length} pas acquise${ko.length>1?'s':''}</p>
+  <button onclick="fcStart(S.fd.all)">Tout refaire (${D.all.length})</button>${ko.length?`<button class="n" onclick="fcStart(S.fd.ko,S.fd.all)">Refaire les pas acquises (${ko.length})</button>`:''}<button class="g" onclick="fcHome()">Retour aux chapitres</button></div>`+
+  lst('✘ Pas acquises',ko,'var(--ko)')+lst('✔ Acquises',ok,'var(--ok)');
+}
+function fcSaved(){
+  const ids=getFS(),l=(S.fc||[]).filter(c=>ids.includes(c.id)),g=fcGroups(l);
+  S.fcg=[];const reg=x=>S.fcg.push(x)-1;
+  app.innerHTML=`<button class="g" onclick="fcHome()">← Flashcards</button><h2>⭐ Flashcards enregistrées</h2>
+  <div class="card"><p>${l.length} carte${l.length>1?'s':''} enregistrée${l.length>1?'s':''}</p>${l.length?`<button onclick="fcStartIdx(${reg(l)})">Tout refaire (${l.length})</button>`:'<p class="sub">Pendant une révision, clique sur « ☆ Enregistrer » pour retrouver une carte ici.</p>'}</div>`+
+  Object.entries(g).map(([m,chs])=>`<details class="card" open><summary><b>${esc(m)}</b></summary>`+Object.entries(chs).map(([c,x])=>`<div class="it"><b>${esc(c)}</b> <small>${x.length} carte${x.length>1?'s':''}</small><br><button onclick="fcStartIdx(${reg(x)})">Refaire ce chapitre</button>
+  <table>${x.map(k=>`<tr><td>${esc(k.front)||'🖼️ (image)'}</td><td style="white-space:nowrap"><button class="r" onclick="fcRm('${k.id}')">Retirer</button></td></tr>`).join('')}</table></div>`).join('')+'</details>').join('');
+}
+function fcRm(id){putFS(getFS().filter(x=>x!==id));fcSaved()}
+
+/* ---- Tuteur : outils (matière existante ou nouvelle, images, séparateurs) ---- */
+const selNew=(id,ph,opts,val)=>`<select id="${id}" onchange="document.getElementById('${id}n').style.display=this.value==='__new'?'block':'none'"><option value="">— ${ph} —</option>${opts.map(o=>`<option ${o===val?'selected':''}>${esc(o)}</option>`).join('')}<option value="__new" ${opts.length?'':'selected'}>➕ Nouvelle ${ph.toLowerCase()}…</option></select><input type="text" id="${id}n" placeholder="Nom de la nouvelle ${ph.toLowerCase()}" style="display:${opts.length?'none':'block'}">`;
+const selVal=id=>{const v=document.getElementById(id).value;return(v==='__new'?document.getElementById(id+'n').value:v).trim()};
+const fcImgBox=k=>{const u=S.fcim[k];return `<div id="im_${k}">${u?`<img class="qi" style="max-width:200px" src="${esc(u)}"><button class="r" onclick="fcImgSet('${k}','')">Retirer l'image</button>`:`<input type="file" accept="image/*" onchange="fcImgPick('${k}',this)">`}</div>`};
+function fcImgSet(k,v){S.fcim[k]=v;document.getElementById('im_'+k).outerHTML=fcImgBox(k)}
+function fcImgPick(k,inp){const f=inp.files[0];if(f)readImg(f,u=>fcImgSet(k,u))}
+const sepUI=p=>`<div class="row"><div><small>Entre le terme et la définition</small><select id="${p}d" onchange="sepT(this)"><option value="tab">Tabulation</option><option value="comma">Virgule</option><option value="custom">Personnalisé</option></select><input type="text" id="${p}dc" placeholder="Séparateur (ex : dd)" style="display:none"></div>
+<div><small>Entre les cartes (rangées)</small><select id="${p}r" onchange="sepT(this)"><option value="nl">Nouvelle ligne</option><option value="semi">Point-virgule</option><option value="custom">Personnalisé</option></select><input type="text" id="${p}rc" placeholder="Séparateur (ex : ww)" style="display:none"></div></div>`;
+const sepT=s=>{document.getElementById(s.id+'c').style.display=s.value==='custom'?'block':'none'};
+const sepGet=p=>{const v=id=>document.getElementById(p+id).value;return{td:v('d'),row:v('r'),dc:v('dc'),rc:v('rc')}};
+function parseFC(text,sp){
+  const t=(text||'').replace(/\r/g,''),cards=[],bad=[];if(!t.trim())return{cards,bad};
+  const rs=sp.row==='nl'?'\n':sp.row==='semi'?';':sp.rc,ds=sp.td==='tab'?'\t':sp.td==='comma'?',':sp.dc;
+  if(!rs||!ds)return{cards,bad,err:'Écris le séparateur personnalisé'};
+  t.split(rs).map(x=>x.trim()).filter(Boolean).forEach(r=>{
+    const k=r.indexOf(ds),f=k>=0?r.slice(0,k).trim():'',b=k>=0?r.slice(k+ds.length).trim():'';
+    f&&b?cards.push({front:f,back:b}):bad.push(r);
+  });
+  return{cards,bad};
+}
+async function fcInsert(m,ch,text,p){
+  const{cards,bad,err}=parseFC(text,sepGet(p));
+  if(err)return alert(err);
+  if(!cards.length)return alert('Aucune carte trouvée. Vérifie les séparateurs choisis.');
+  if(bad.length&&!confirm(bad.length+' ligne(s) sans séparateur seront ignorées (ex : « '+bad[0].slice(0,40)+' »). Importer les '+cards.length+' cartes ?'))return false;
+  const base=Date.now()*1000,rows=cards.map((c,i)=>({matiere:m,chapitre:ch,front:c.front,back:c.back,pos:base+i}));
+  for(let i=0;i<rows.length;i+=300){const{error}=await db.from('flashcards').insert(rows.slice(i,i+300));if(error){alert(error.message);return false}}
+  toast('✅ '+cards.length+' flashcards importées');return true;
+}
+async function fcAdmin(){
+  clearInterval(S.lv);app.innerHTML='<p>Chargement…</p>';await loadFC();
+  if(S.fcErr)return app.innerHTML=fcErrCard('tutHome()');
+  const g=fcGroups(S.fc),L=S.fcLast||{},ms=Object.keys(g);S.fcr=[];S.fcim={};S.fcn=[{f:'',b:'',fi:'',bi:''}];
+  app.innerHTML=`<button class="g" onclick="tutHome()">← Retour</button><h2>Flashcards</h2>
+  <datalist id="fcl">${[...new Set(S.fc.map(c=>c.chapitre))].map(m=>`<option value="${esc(m)}">`).join('')}</datalist>
+  <details class="card" open><summary><b>✏️ Créer des flashcards (liste)</b></summary>
+  <small>Dossier = matière. Toutes les cartes de la liste seront rangées dans ce dossier et ce chapitre.</small>
+  ${selNew('mm','Matière',ms,L.m)}<input type="text" id="mc" list="fcl" placeholder="Chapitre (ex : Glucides)" value="${esc(L.c||'')}">
+  <div id="fcn"></div>
+  <button class="g" onclick="fcNewAdd()">+ Ajouter une carte</button>
+  <button onclick="fcAddMany()">Enregistrer toutes les cartes</button></details>
+  <details class="card"><summary><b>📥 Importer des flashcards</b></summary>
+  ${selNew('im','Matière',ms,L.m)}<input type="text" id="ic" list="fcl" placeholder="Chapitre (ex : Glucides)" value="${esc(L.c||'')}">
+  ${sepUI('i')}
+  <textarea class="code" id="ft" spellcheck="false" placeholder="terme ⇥ définition (une carte par ligne par défaut)"></textarea>
+  <small>Les cartes importées arrivent dans « Créer des flashcards (liste) » : tu peux les corriger et ajouter des images avant d'enregistrer.</small><br>
+  <button onclick="fcImport()">Importer dans la liste (à vérifier)</button></details>`+
+  (Object.entries(g).map(([m,chs])=>{const mi=S.fcr.push({m})-1,n=Object.values(chs).flat().length;
+    return `<details class="card"><summary><b>${esc(m)}</b> <small>${n} carte${n>1?'s':''} · ${Object.keys(chs).length} chapitre${Object.keys(chs).length>1?'s':''}</small></summary>
+    <button class="g" onclick="fcRenM(${mi})">Renommer la matière</button><button class="r" onclick="fcDelM(${mi})">Supprimer la matière</button>`+
+    Object.entries(chs).map(([c,l])=>{const ci=S.fcr.push({m,c})-1;return `<div class="it"><b>${esc(c)}</b> <small>${l.length} carte${l.length>1?'s':''}</small><br><button onclick="fcEdit(${ci})">Modifier les cartes</button><button class="g" onclick="fcRenC(${ci})">Renommer</button><button class="r" onclick="fcDelC(${ci})">Supprimer</button></div>`}).join('')+'</details>'}).join('')||'<div class="card">Aucune flashcard.</div>');
+  fcNewDraw();
+}
+async function fcImport(){
+  const m=selVal('im'),c=document.getElementById('ic').value.trim();
+  if(!m||!c)return alert('Renseigne la matière et le chapitre');
+  const{cards,bad,err}=parseFC(document.getElementById('ft').value,sepGet('i'));
+  if(err)return alert(err);
+  if(!cards.length)return alert('Aucune carte trouvée. Vérifie les séparateurs.');
+  if(bad.length)alert(bad.length+' ligne(s) sans séparateur ignorée(s).');
+  const s=document.getElementById('mm');
+  if([...s.options].some(o=>o.value===m))s.value=m;
+  else{s.value='__new';const n=document.getElementById('mmn');n.value=m;n.style.display='block'}
+  document.getElementById('mc').value=c;
+  fcNewSync();
+  S.fcn=[...S.fcn.filter(x=>x.f||x.b||x.fi||x.bi),...cards.map(x=>({f:x.front,b:x.back,fi:'',bi:''}))];
+  fcNewDraw();document.getElementById('ft').value='';
+  const d=document.getElementById('fcn').closest('details');d.open=true;d.scrollIntoView();
+  toast('✅ '+cards.length+' cartes ajoutées à la liste : modifie, ajoute des images, puis enregistre');
+}
+/* Création d'une liste de flashcards d'un coup */
+function fcNewSync(){S.fcn=S.fcn.map((_,k)=>({f:document.getElementById('nft'+k).value,b:document.getElementById('nbt'+k).value,fi:S.fcim['nf'+k]||'',bi:S.fcim['nb'+k]||''}))}
+function fcNewDraw(){
+  S.fcn.forEach((c,k)=>{S.fcim['nf'+k]=c.fi;S.fcim['nb'+k]=c.bi});
+  document.getElementById('fcn').innerHTML=S.fcn.map((c,k)=>`<div class="it"><b>Carte ${k+1}</b><br><small>Recto (terme)</small><textarea id="nft${k}" placeholder="Texte du recto (facultatif si image)">${esc(c.f)}</textarea>${fcImgBox('nf'+k)}<small>Verso (définition)</small><textarea id="nbt${k}" placeholder="Texte du verso (facultatif si image)">${esc(c.b)}</textarea>${fcImgBox('nb'+k)}${S.fcn.length>1?`<button class="g" onclick="fcNewDel(${k})">Retirer cette carte</button>`:''}</div>`).join('');
+}
+function fcNewAdd(){fcNewSync();S.fcn.push({f:'',b:'',fi:'',bi:''});fcNewDraw()}
+function fcNewDel(k){fcNewSync();S.fcn.splice(k,1);fcNewDraw()}
+async function fcAddMany(){
+  fcNewSync();
+  const m=selVal('mm'),c=document.getElementById('mc').value.trim();
+  if(!m||!c)return alert('Renseigne la matière et le chapitre');
+  const base=Date.now()*1000,rows=[];
+  for(let k=0;k<S.fcn.length;k++){
+    const x=S.fcn[k],f=x.f.trim(),b=x.b.trim();
+    if(!f&&!b&&!x.fi&&!x.bi)continue;
+    if((!f&&!x.fi)||(!b&&!x.bi))return alert('Carte '+(k+1)+' : il faut un recto et un verso (texte et/ou image)');
+    rows.push({matiere:m,chapitre:c,front:f,back:b,front_img:x.fi||null,back_img:x.bi||null,pos:base+k});
+  }
+  if(!rows.length)return alert('Aucune carte à enregistrer');
+  const{error}=await db.from('flashcards').insert(rows);
+  if(error)return alert(error.message+'\n(As-tu ajouté les colonnes front_img / back_img ? Voir le SQL en haut du fichier.)');
+  S.fcLast={m,c};toast('✅ '+rows.length+' flashcard'+(rows.length>1?'s':'')+' ajoutée'+(rows.length>1?'s':''));fcAdmin();
+}
+async function fcRenM(i){
+  const m=S.fcr[i].m,n=(prompt('Nouveau nom de la matière',m)||'').trim();if(!n||n===m)return;
+  const{error}=await db.from('flashcards').update({matiere:n}).eq('matiere',m);if(error)return alert(error.message);fcAdmin();
+}
+async function fcRenC(i){
+  const{m,c}=S.fcr[i],n=(prompt('Nouveau nom du chapitre',c)||'').trim();if(!n||n===c)return;
+  const{error}=await db.from('flashcards').update({chapitre:n}).eq('matiere',m).eq('chapitre',c);if(error)return alert(error.message);fcAdmin();
+}
+async function fcDelM(i){
+  const m=S.fcr[i].m;if(!confirm('Supprimer la matière « '+m+' » et toutes ses flashcards ?'))return;
+  const{error}=await db.from('flashcards').delete().eq('matiere',m);if(error)return alert(error.message);fcAdmin();
+}
+async function fcDelC(i){
+  const{m,c}=S.fcr[i];if(!confirm('Supprimer le chapitre « '+c+' » et ses flashcards ?'))return;
+  const{error}=await db.from('flashcards').delete().eq('matiere',m).eq('chapitre',c);if(error)return alert(error.message);fcAdmin();
+}
+async function fcEdit(i){
+  const{m,c}=S.fcr[i];S.fci=i;
+  app.innerHTML='<p>Chargement…</p>';await loadFC();
+  const l=S.fc.filter(x=>x.matiere===m&&x.chapitre===c);S.fce=l;S.fcim={};
+  l.forEach((x,k)=>{S.fcim['f'+k]=x.front_img||'';S.fcim['b'+k]=x.back_img||''});
+  app.innerHTML=`<button class="g" onclick="fcAdmin()">← Retour</button><h2>${esc(m)} › ${esc(c)}</h2>
+  <div class="card"><h3>Ajouter des cartes à ce chapitre (import)</h3>${sepUI('e')}<textarea class="code" id="fta" spellcheck="false" style="min-height:140px" placeholder="terme ⇥ définition"></textarea><button onclick="fcAddHere()">Ajouter</button></div>`+
+  l.map((x,k)=>`<div class="card"><small>Recto (terme)</small><textarea id="ff${k}">${esc(x.front)}</textarea>${fcImgBox('f'+k)}<small>Verso (définition)</small><textarea id="fb${k}">${esc(x.back)}</textarea>${fcImgBox('b'+k)}<button onclick="fcSaveCard(${k})">Enregistrer</button><button class="r" onclick="fcDelCard(${k})">Supprimer</button></div>`).join('');
+}
+async function fcAddHere(){
+  const{m,c}=S.fcr[S.fci];
+  if(await fcInsert(m,c,document.getElementById('fta').value,'e'))fcEdit(S.fci);
+}
+async function fcSaveCard(k){
+  const x=S.fce[k],f=document.getElementById('ff'+k).value.trim(),b=document.getElementById('fb'+k).value.trim(),fi=S.fcim['f'+k],bi=S.fcim['b'+k];
+  if((!f&&!fi)||(!b&&!bi))return alert('Recto et verso obligatoires (texte et/ou image)');
+  const{error}=await db.from('flashcards').update({front:f,back:b,front_img:fi||null,back_img:bi||null}).eq('id',x.id);if(error)return alert(error.message);toast('Carte enregistrée');
+}
+async function fcDelCard(k){
+  if(!confirm('Supprimer cette carte ?'))return;
+  const{error}=await db.from('flashcards').delete().eq('id',S.fce[k].id);if(error)return alert(error.message);fcEdit(S.fci);
+}
+
+/* ====== Emojis de dossiers, ordre des QCM, suivi des connexions, vue d'ensemble ====== */
+const emo=m=>{const n=norm(m);return n.includes('biocell')||n.includes('biologie cell')?'🔬':n.includes('biochim')?'🧬':n.startsWith('chimie')?'🧪':n.includes('shs')?'📜':n.includes('anat')?'💪🏿':'📁'};
+async function reorder(id,v){
+  const s=S.sessions.find(x=>x.id===id),n=parseInt(v,10);
+  if(!(n>0))return qcms();
+  const l=S.sessions.filter(x=>x.type===s.type&&fOf(x)===fOf(s)&&sOf(x)===sOf(s)).sort(byTitle);
+  l.splice(l.indexOf(s),1);l.splice(n-1,0,s);
+  const o={...((S.cfg||{})._ord||{})};l.forEach((x,i)=>o[x.id]=i);
+  S.cfg={...(S.cfg||{}),_ord:o};
+  if(await saveCfg())toast('Ordre enregistré');qcms();
+}
+function logAct(kind,ref){if(!ME)return;db.from('activity').insert({anon_id:ME.anon,nom:ME.nom,prenom:ME.prenom,kind,ref:String(ref||'')}).then(()=>{})}
+function ping(){if(!ME||document.hidden)return;db.from('presence').upsert({anon_id:ME.anon,nom:ME.nom,prenom:ME.prenom,last_seen:new Date().toISOString()}).then(()=>{})}
+setInterval(ping,60000);
+async function stats(){if(!hasB('stats'))return;
+  app.innerHTML='<p>Chargement…</p>';
+  const since=new Date(Date.now()-30*864e5).toISOString();
+  const[a,p]=await Promise.all([db.from('activity').select('*').gte('created_at',since).order('created_at',{ascending:false}).limit(5000),db.from('presence').select('*').order('last_seen',{ascending:false})]);
+  const back='<button class="g" onclick="tutHome()">← Retour</button>';
+  if(a.error||p.error)return app.innerHTML=back+'<div class="card">Erreur : '+esc((a.error||p.error).message)+'<br><small>Les tables « activity » et « presence » existent-elles ? (SQL en haut du fichier)</small></div>';
+  const A=a.data,now=Date.now(),on=p.data.filter(r=>now-new Date(r.last_seen)<180000);
+  const top=k=>{const m={};A.filter(r=>r.kind===k).forEach(r=>m[r.ref]=(m[r.ref]||0)+1);return Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,10)};
+  const tbl=l=>l.length?'<table>'+l.map(([r,n])=>`<tr><td>${esc(r)}</td><td style="width:40%"><div class="bar"><i style="width:${n/l[0][1]*100}%"></i></div></td><td>${n}</td></tr>`).join('')+'</table>':'<small>Aucune donnée.</small>';
+  const L=A.filter(r=>r.kind==='login'),h=Array(24).fill(0);
+  L.forEach(r=>h[new Date(r.created_at).getHours()]++);
+  const mx=Math.max(1,...h);
+  const hb=h.map((n,i)=>`<div style="flex:1;text-align:center;font-size:10px"><div style="height:80px;display:flex;align-items:flex-end"><div title="${n}" style="width:100%;background:var(--t);border-radius:3px 3px 0 0;height:${n/mx*100}%"></div></div>${i}h</div>`).join('');
+  const pers={};A.filter(r=>r.kind!=='tlogin').forEach(r=>{const k=r.prenom+' '+r.nom;pers[k]=(pers[k]||0)+1});
+  const days={};L.forEach(r=>{(days[fmtD(r.created_at)]??=new Set()).add(r.anon_id)});
+  app.innerHTML=back+`<h2>📊 Vue d'ensemble</h2><small>30 derniers jours</small>
+  <div class="card"><h3>🟢 En ligne maintenant (${on.length})</h3>${on.length?on.map(r=>esc(r.prenom+' '+r.nom)+' <small>(vu à '+new Date(r.last_seen).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+')</small>').join('<br>'):'<small>Personne.</small>'}</div>
+  <div class="card"><h3>🕒 Heures de connexion</h3><div style="display:flex;gap:2px">${hb}</div></div>
+  <div class="card"><h3>📅 Élèves distincts connectés par jour</h3>${Object.keys(days).length?'<table>'+Object.entries(days).slice(0,14).map(([d,s])=>`<tr><td>${d}</td><td>${s.size} élève${s.size>1?'s':''}</td></tr>`).join('')+'</table>':'<small>Aucune donnée.</small>'}</div>
+  <div class="card"><h3>📝 QCM les plus utilisés</h3>${tbl(top('qcm'))}</div>
+  <div class="card"><h3>🃏 Listes de flashcards les plus utilisées</h3>${tbl(top('fc'))}</div>
+  <div class="card"><h3>🏆 Élèves les plus actifs</h3>${tbl(Object.entries(pers).sort((x,y)=>y[1]-x[1]).slice(0,10))}</div>
+  <div class="card"><h3>Dernières connexions</h3><table>${L.slice(0,20).map(r=>`<tr><td>${esc(r.prenom+' '+r.nom)}</td><td>${fmtDT(r.created_at)}</td></tr>`).join('')}</table></div>`;
+}
+
+/* ====== CALCULATRICE simple (visible uniquement pendant un QCM) ====== */
+const CK=[['MC','MR','M+','M−'],['C','⌫','√','÷'],['7','8','9','×'],['4','5','6','−'],['1','2','3','+'],['±','0',',','=']];
+const CS={cur:'0',acc:null,op:null,fresh:true,mem:0};
+const calcFmt=v=>isFinite(v)?String(Number(v.toPrecision(12))):'Erreur';
+function calcShow(){
+  document.getElementById('calcr').textContent=CS.cur.replace('.',',');
+  document.getElementById('calcs').textContent=(CS.mem?'M  ':'')+(CS.op?calcFmt(CS.acc).replace('.',',')+' '+CS.op:'');
+}
+function calcRun(){
+  const a=CS.acc,b=Number(CS.cur);let r;
+  if(CS.op==='+')r=a+b;else if(CS.op==='−')r=a-b;else if(CS.op==='×')r=a*b;else r=b===0?NaN:a/b;
+  CS.cur=calcFmt(r);
+}
+function calcKey(k){
+  if(CS.cur==='Erreur'&&k!=='C')return;
+  const n=Number(CS.cur);
+  if(k==='C'){CS.cur='0';CS.acc=null;CS.op=null;CS.fresh=true}
+  else if(/^[0-9]$/.test(k)){if(!CS.fresh&&CS.cur.replace(/[-.]/g,'').length>=14)return;CS.cur=(CS.fresh||CS.cur==='0')?k:CS.cur+k;CS.fresh=false}
+  else if(k===','){if(CS.fresh){CS.cur='0.';CS.fresh=false}else if(!CS.cur.includes('.'))CS.cur+='.'}
+  else if(k==='⌫'){if(!CS.fresh){CS.cur=CS.cur.slice(0,-1);if(CS.cur===''||CS.cur==='-')CS.cur='0'}}
+  else if(k==='±'){if(n!==0)CS.cur=CS.cur[0]==='-'?CS.cur.slice(1):'-'+CS.cur}
+  else if(k==='√'){CS.cur=n<0?'Erreur':calcFmt(Math.sqrt(n));CS.fresh=true}
+  else if('÷×−+'.includes(k)){
+    if(CS.op&&!CS.fresh)calcRun();
+    if(CS.cur==='Erreur'){CS.acc=null;CS.op=null}else{CS.acc=Number(CS.cur);CS.op=k}
+    CS.fresh=true;
+  }
+  else if(k==='='){if(CS.op)calcRun();CS.op=null;CS.acc=null;CS.fresh=true}
+  else if(k==='MC'){CS.mem=0}
+  else if(k==='MR'){CS.cur=calcFmt(CS.mem);CS.fresh=true}
+  else if(k==='M+'){CS.mem+=n;CS.fresh=true}
+  else if(k==='M−'){CS.mem-=n;CS.fresh=true}
+  calcShow();
+}
+document.addEventListener('keydown',e=>{
+  const p=document.getElementById('calc');
+  if(!p||!p.classList.contains('on')||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;
+  const m={'*':'×','/':'÷','-':'−','+':'+','.':',',',':',','Enter':'=','=':'=','Backspace':'⌫','Escape':'C'};
+  const k=/^[0-9]$/.test(e.key)?e.key:m[e.key];
+  if(k){e.preventDefault();calcKey(k)}
+});
+function calcInit(){
+  if(document.getElementById('calc'))return;
+  const b=document.createElement('button');b.id='calcb';b.className='calcb';b.textContent='🧮';b.title='Calculatrice';b.style.display='none';
+  b.onclick=()=>document.getElementById('calc').classList.toggle('on');
+  const p=document.createElement('div');p.id='calc';
+  p.innerHTML='<div id="calcs"></div><div id="calcr">0</div><div class="ck">'+
+    CK.map(r=>r.map(k=>`<button class="${'÷×−+'.includes(k)?'op':k==='='?'eq':k[0]==='M'?'mm':''}" onclick="calcKey('${k}')">${k}</button>`).join('')).join('')+'</div>';
+  document.body.append(b,p);
+  new MutationObserver(()=>{
+    const on=!!app.querySelector('.lay');
+    b.style.display=on?'block':'none';
+    if(!on)p.classList.remove('on');
+  }).observe(app,{childList:true});
+}
+calcInit();if(ME){logAct('login');ping()}boot();
+async function boot(){
+  let c=null;try{c=JSON.parse(LS.g('omas_cur_'+U()))}catch(e){}
+  if(!ME||!c)return goHome();
+  app.innerHTML='<p>Reprise de ton épreuve…</p>';
+  await load();
+  if(c.t==='s'){if((S.sessions||[]).some(s=>s.id===c.id))return start(c.id,c.mode,true)}
+  else{
+    const ex=(S.exams||[]).find(e=>e.id===c.id);
+    if(ex&&!(S.my||[]).some(a=>a.exam_id===c.id))return Date.now()>=exEnd(ex)?examsPage():startExam(c.id,true);
+  }
+  LS.d('omas_cur_'+U());home();
+}
+</script></body></html>
