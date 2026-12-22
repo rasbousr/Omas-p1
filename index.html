@@ -2044,4 +2044,90 @@ async function boot(){
   }
   LS.d('omas_cur_'+U());home();
 }
-</script></body></html>
+</script>
+<script>
+/* ====== AJOUT : copies, QROC, classement par matière, PDF sujet + correction ====== */
+const bestCopies=rows=>{const b={};rows.forEach(r=>{const v=note20(r.score,r.total);if(b[r.anon_id]&&b[r.anon_id].v>=v)return;const m={};((r.details&&r.details.res)||[]).forEach(x=>{const k=x.matiere||'Sans matière';(m[k]??=[0,0]);m[k][0]+=x.s;m[k][1]++});b[r.anon_id]={a:r.anon_id,v,m:Object.fromEntries(Object.entries(m).map(([k,[s,n]])=>[k,s/n*20]))}});return Object.values(b)};
+function rkDraw(key){
+  const R=S.rk,mats=[...new Set(R.l.flatMap(x=>Object.keys(x.m)))],k=mats[key],val=x=>k?(x.m[k]??-1):x.v;
+  const f=v=>v===undefined?'—':v.toFixed(1),l=[...R.l].sort((a,b)=>val(b)-val(a));
+  app.innerHTML=`<button class="g" onclick="${esc(R.back)}">← Retour</button><div class="card"><h2>Classement – ${esc(R.title)}</h2><p class="sub">Notes sur 20 en mode examen · ${l.length} élève(s)</p>
+  <div>${['Général',...mats].map((m,i)=>`<button class="${i-1===key?'n':'g'}" onclick="rkDraw(${i-1})">${esc(m)}</button>`).join('')}</div>`+
+  (l.length?`<div style="overflow-x:auto"><table><tr><th>#</th>${R.who?'<th>Élève</th>':''}<th>N°</th><th>Général</th>${mats.map(m=>`<th>${esc(m)}</th>`).join('')}</tr>${l.map((x,i)=>{const w=R.who&&R.who[x.a],me=ME&&x.a===ME.anon&&!R.who;return `<tr${me?' style="background:var(--soft);font-weight:600"':''}><td>${i+1}</td>${R.who?`<td>${w?esc(w.prenom+' '+w.nom):'—'}</td>`:''}<td>${esc(x.a)}${me?' (toi)':''}</td><td><b>${f(x.v)}</b></td>${mats.map(m=>`<td>${f(x.m[m])}</td>`).join('')}</tr>`}).join('')}</table></div>`:'<p>Aucune copie en mode examen.</p>')+'</div>';
+}
+async function getCopies(sid,ex){
+  const r=await db.from('attempts').select('id,anon_id,score,total,details').eq('session_id',sid);if(r.error)throw r.error;
+  return r.data.filter(x=>{const d=x.details||{};return ex?d.exam_id===ex:(!d.mode||d.mode==='examen')});
+}
+const getWho=async()=>Object.fromEntries(((await db.from('students').select('anon_id,nom,prenom')).data||[]).map(x=>[x.anon_id,x]));
+async function ranking(id){
+  const s=S.sessions.find(x=>x.id===id);
+  try{const d=(await getCopies(id)).filter(r=>!(r.details&&r.details.exam_id)||corrOk(r.details.exam_id));
+    S.rk={l:bestCopies(d),title:s?s.title:'',who:null,back:s?`cat('${s.type}')`:'home()'};rkDraw(-1)}catch(e){alert(e.message)}
+}
+async function rankTut(id,ex){
+  const s=S.sessions.find(x=>x.id===id);
+  try{S.rk={l:bestCopies(await getCopies(id,ex)),title:s?s.title:'',who:await getWho(),back:ex?'exm()':'qcms()'};rkDraw(-1)}catch(e){alert(e.message)}
+}
+/* copies non rendues (page fermée) : créées à partir de la sauvegarde serveur */
+async function recover(s,e){
+  if(Date.now()<exEnd(e)+120000)return;
+  const sv=await db.from('saves').select('anon_id,data').like('k','%_x'+e.id);
+  const have=new Set((await getCopies(s.id,e.id)).map(x=>x.anon_id));
+  for(const x of sv.data||[]){if(have.has(x.anon_id))continue;have.add(x.anon_id);
+    const a=x.data.ans||[],res=s.questions.map((q,i)=>({i,matiere:q.matiere||'Sans matière',q:q.q,...grade(q,a[i])}));
+    await db.from('attempts').insert({session_id:s.id,anon_id:x.anon_id,score:res.reduce((t,r)=>t+r.s,0),total:res.length,details:{mode:'examen',exam_id:e.id,res,ans:a}});}
+}
+async function copies(sid,ex){
+  const s=S.sessions.find(x=>x.id===sid);if(!s)return alert('Sujet introuvable');
+  app.innerHTML='<p>Chargement des copies…</p>';
+  try{const e=ex&&S.exams.find(x=>x.id===ex);if(e)await recover(s,e);
+    S.cp={s,ex,rows:await getCopies(sid,ex),who:await getWho(),open:{}};cpDraw()}catch(err){alert(err.message)}
+}
+const cpAns=(r,i)=>String(((r.details||{}).ans||[])[i]??'').trim();
+function cpDraw(){
+  const{s,ex,rows,who,open}=S.cp,name=r=>{const w=who[r.anon_id];return esc((w?w.prenom+' '+w.nom+' · ':'')+r.anon_id)};
+  const det=(k,h,b)=>`<details class="card" ${open[k]?'open':''} ontoggle="S.cp.open['${k}']=this.open"><summary>${h}</summary>${b}</details>`;
+  const btn=f=>`<button onclick="${f},1)">✅ Valider</button><button class="r" onclick="${f},0)">✘ Refuser</button>`;
+  S.cp.g=[];
+  const qroc=s.questions.map((q,i)=>{if(q.type!=='qroc')return '';
+    const g=new Map();rows.forEach(r=>{const k=cpAns(r,i).toLowerCase();g.has(k)||g.set(k,[]);g.get(k).push(r)});
+    return det('q'+i,`<b>Q${i+1}.</b> ${esc(q.q)}`,`<p class="sub">Attendu : ${esc((q.answers||[]).join(' / '))}</p>`+[...g.values()].map(l=>{const n=S.cp.g.push({i,l})-1,ok=l.filter(r=>r.details.res[i]?.s===1).length;
+      return `<div class="it"><b>${esc(cpAns(l[0],i)||'(vide)')}</b> <small>${l.length} copie(s) · ${ok===l.length?'✅ validée':ok?'en partie validée':'✘ non validée'}</small><br>${btn('cpGroup('+n)}</div>`}).join(''))}).join('');
+  app.innerHTML=`<button class="g" onclick="${ex?'exm()':'qcms()'}">← Retour</button><h2>Copies – ${esc(s.title)}</h2><button class="n" onclick="rankTut('${s.id}'${ex?`,'${ex}'`:''})">🏆 Classement</button>
+  <h3>QROC à valider</h3>${qroc||'<p>Aucune QROC.</p>'}<h3>Toutes les copies (${rows.length})</h3>`+
+  rows.map((r,n)=>det('c'+n,`<b>${name(r)}</b> : ${note20(r.score,r.total).toFixed(1)} / 20`,s.questions.map((q,i)=>{const x=r.details.res[i]||{s:0},a=(r.details.ans||[])[i];
+    const txt=q.type==='qroc'?cpAns(r,i):(a||[]).map(k=>String.fromCharCode(65+k)).sort().join('');
+    return `<div class="it"><b>Q${i+1}.</b> ${esc(q.q)}<br>Réponse : <b>${esc(txt||'(vide)')}</b> · ${x.s}/1${q.type==='qroc'?'<br>'+btn(`cpOne(${n},${i}`):''}</div>`}).join(''))).join('');
+}
+async function cpSave(list,i,v){
+  const y=scrollY;
+  try{for(const r of list){
+    const res=r.details.res.map((x,k)=>k===i?{...x,s:v,d:v?0:1}:x),details={...r.details,res},score=res.reduce((t,x)=>t+x.s,0);
+    const u=await db.from('attempts').update({details,score}).eq('id',r.id).select('id');
+    if(u.error||!u.data.length)throw new Error(u.error?u.error.message:'Modification refusée par Supabase : exécute le SQL « attempts_update ».');
+    r.details=details;r.score=score;
+  }toast('✅ Enregistré')}catch(e){alert(e.message)}
+  cpDraw();scrollTo(0,y);
+}
+const cpGroup=(n,v)=>cpSave(S.cp.g[n].l,S.cp.g[n].i,v);
+const cpOne=(n,i,v)=>cpSave([S.cp.rows[n]],i,v);
+
+/* boutons ajoutés aux pages existantes */
+const addBtn=(ref,label,fn,where='beforebegin')=>{const b=document.createElement('button');b.textContent=label;b.onclick=fn;ref.insertAdjacentElement(where,b)};
+const exm0=exm;exm=async function(){await exm0();app.querySelectorAll('button[onclick^="live("]').forEach(b=>{const id=b.getAttribute('onclick').split("'")[1],e=S.exams.find(x=>x.id===id);addBtn(b,'📝 Copies / QROC',()=>copies(e.session_id,id));addBtn(b,'🏆 Classement',()=>rankTut(e.session_id,id))})};
+const qcms0=qcms;qcms=function(){S.pdfStu=false;qcms0();app.querySelectorAll('button[onclick^="rankTut("]').forEach(b=>{const id=b.getAttribute('onclick').split("'")[1];addBtn(b,'📝 Copies / QROC',()=>copies(id))})};
+const pdfList0=pdfList;pdfList=function(){S.pdfStu=false;pdfList0()};
+const renderRes0=renderRes;renderRes=function(){renderRes0();if(!isErr())addBtn(app.querySelector('.card'),'📄 Sujet + correction en PDF',()=>{S.pdfStu=true;pdfView(S.s.id)},'beforeend')};
+const pdfView0=pdfView;pdfView=function(id,o){
+  const corr=o&&'corr' in o?o.corr:(S.pdfO&&S.pdfO.id===id?S.pdfO.corr:true);
+  let sujet='';
+  if(corr){pdfView0(id,{...o,corr:false});sujet=[...app.querySelectorAll('.pd .ps ~ *')].map(x=>x.outerHTML).join('')}
+  pdfView0(id,{...o,corr});
+  const ps=app.querySelector('.pd .ps');
+  if(corr&&ps)ps.insertAdjacentHTML('afterend','<h1>Sujet</h1>'+sujet+'<h1 style="break-before:page">Correction</h1>');
+  const back=app.querySelector('.noprint > button');
+  if(S.pdfStu&&back){back.textContent='← Retour au résultat';back.onclick=()=>renderRes()}
+};
+</script>
+</body></html>
