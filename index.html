@@ -2044,4 +2044,144 @@ async function boot(){
   }
   LS.d('omas_cur_'+U());home();
 }
+  <script>
+/* ===== AJOUT CBG : envoi sûr, correction recalculée, classements, QROC ===== */
+function grade(q,a){
+  if(q.type==='qroc'){const n=norm(a),m=(((S.cfg||{})._qv||{})[q.q]||{})[n];
+    const ok=m!==undefined?m:(q.answers||[]).some(x=>norm(x)===n);return{d:ok?0:1,s:ok?1:0}}
+  const c=corrIdx(q),g=a||[];let d=0;
+  q.options.forEach((_,i)=>{if(c.includes(i)!==g.includes(i))d++});
+  return{d,s:q.type==='qcs'?(d?0:1):bareme(d)};
+}
+
+/* --- Envoi des copies --- */
+const sending={};
+const limit=p=>Promise.race([p,new Promise(r=>setTimeout(()=>r({error:{message:'délai'}}),12000))]);
+const pends=()=>{try{return Object.keys(localStorage).filter(k=>k.startsWith('omas_pend_'))}catch(e){return[]}};
+function sendCopy(p){
+  return sending[p.uid]??=(async()=>{
+    for(let t=0;t<3;t++){
+      try{
+        let r=await limit(dbReal.from('attempts').select('id').eq('anon_id',p.row.anon_id).eq('details->>uid',p.uid).limit(1));
+        if(!r.error&&!r.data.length)r=await limit(dbReal.from('attempts').insert(p.row));
+        if(!r.error){LS.d('omas_pend_'+p.uid);LS.d(p.k);dbReal.from('saves').delete().eq('anon_id',p.row.anon_id).eq('k',p.k).then(()=>{});return true}
+      }catch(e){}
+      await new Promise(r=>setTimeout(r,1500*(t+1)+Math.random()*2000));
+    }
+    return false;
+  })().finally(()=>delete sending[p.uid]);
+}
+async function flush(){for(const k of pends()){let p=null;try{p=JSON.parse(LS.g(k))}catch(e){}if(p&&await sendCopy(p))toast('✅ Copie envoyée')}}
+async function retryCopy(){await flush();if(pends().length)return toast('Toujours pas de connexion');LS.d('omas_cur_'+U());home()}
+setInterval(flush,30000);window.addEventListener('online',flush);setTimeout(flush,3000);
+
+async function finish(silent){
+  if(S.busy)return;S.busy=true;const C=S;
+  try{
+    const res=S.qs.map((q,i)=>({i,matiere:q.matiere||'Sans matière',q:q.q,...grade(q,S.ans[i])}));
+    S.res=res;S.score=res.reduce((t,r)=>t+r.s,0);S.msg='';
+    if(S.exam)S.running=false;
+    S.qs.forEach((q,i)=>{if(S.valid[i]&&!S.exam)recErr(sidOf(i),q,res[i].s)});
+    let saved=true;
+    if(ME&&!isErr()&&!S.part){
+      const uid=S.exam?'x'+S.exam.id+'_'+ME.anon:crypto.randomUUID(),ex=S.exam?S.exam.id:null;
+      const p={uid,k:sk(),row:{session_id:S.s.id,anon_id:ME.anon,score:S.score,total:S.qs.length,details:{uid,mode:S.mode,res,ans:S.ans,...(ex?{exam_id:ex}:{})}}};
+      LS.s(p.k,JSON.stringify({ans:S.ans,valid:S.valid,i:S.i}));
+      LS.s('omas_pend_'+uid,JSON.stringify(p));
+      if(!silent)app.innerHTML='<div class="card"><h2>Envoi de ta copie…</h2><p>Ne ferme pas la page.</p></div>';
+      saved=await sendCopy(p);
+      if(saved){LS.d('omas_cur_'+U());S.msg='<p>✅ Note enregistrée.</p>';(S.my=S.my||[]).push({session_id:S.s.id,score:S.score,total:S.qs.length,created_at:new Date().toISOString(),mode:S.mode,exam_id:ex})}
+    }
+    if(S.exam&&saved)await beat(true);
+    if(silent)return;
+    if(!saved){app.innerHTML='<div class="card"><h2>⚠️ Copie pas encore envoyée</h2><p>Tes réponses sont gardées sur cet appareil. Vérifie ta connexion et préviens un tuteur. <b>Ne vide pas ton navigateur.</b></p><button onclick="retryCopy()">Réessayer</button></div>';return}
+    if(S.exam&&!corrDone(S.exam))return renderWait();
+    renderRes();
+  }finally{C.busy=false;S.busy=false}
+}
+const _startExam=startExam;
+startExam=async function(id,skip){
+  if(ME&&LS.g('omas_pend_x'+id+'_'+ME.anon)){flush();return alert('Ta copie est en cours d\'envoi.')}
+  return _startExam(id,skip);
+};
+/* copie rendue après la fin, même si seule la sauvegarde en ligne existe */
+const _examsPage=examsPage;
+examsPage=async function(){
+  if(ME){await load();
+    for(const e of S.exams){
+      if(Date.now()<exEnd(e)||(S.my||[]).some(a=>a.exam_id===e.id))continue;
+      const k='omas_'+U()+'_'+e.session_id+'_examen_x'+e.id;if(LS.g(k))continue;
+      const r=await db.from('saves').select('data').eq('anon_id',ME.anon).eq('k',k);
+      if(r.data&&r.data[0])LS.s(k,JSON.stringify(r.data[0].data));
+    }
+  }
+  return _examsPage();
+};
+function srvSave(now){
+  if(!ME||isErr()||S.part||!S.s)return;
+  const k=sk(),d={ans:S.ans,valid:S.valid,i:S.i};
+  const go=()=>db.from('saves').upsert({anon_id:ME.anon,k,data:d,updated_at:new Date().toISOString()}).then(r=>{if(r.error)toast('⚠️ Sauvegarde en ligne impossible')});
+  clearTimeout(_sv);now?go():_sv=setTimeout(go,4000);
+}
+
+/* --- Correction toujours recalculée --- */
+async function viewCorr(id){
+  S.t=0;await load();
+  const ex=S.exams.find(x=>x.id===id),s=S.sessions.find(x=>x.id===ex.session_id);
+  const{data,error}=await db.from('attempts').select('details').eq('session_id',s.id).eq('anon_id',ME.anon).eq('details->>exam_id',id);
+  if(error||!data.length)return alert('Copie introuvable');
+  const ans=data[0].details.ans||[];
+  const res=s.questions.map((q,i)=>({i,matiere:q.matiere||'Sans matière',q:q.q,...grade(q,ans[i])}));
+  S={...S,s,exam:ex,running:false,mode:'examen',qs:s.questions,sids:null,ans,valid:res.map(()=>true),res,score:res.reduce((t,r)=>t+r.s,0),msg:'',part:false};
+  res.forEach((r,i)=>recErr(s.id,s.questions[i],r.s));
+  renderRes();
+}
+
+/* --- Classements : général + par matière --- */
+async function allAtt(id){let a=[],f=0;for(;;){const r=await dbReal.from('attempts').select('anon_id,score,total,mode:details->>mode,exam_id:details->>exam_id,ans:details->ans').eq('session_id',id).order('id').range(f,f+999);if(r.error)throw r.error;a=a.concat(r.data);if(r.data.length<1000)return a;f+=1000}}
+async function ranking(id,m,tut){
+  m=m||'';app.innerHTML='<p>Chargement…</p>';S.t=0;await load();
+  const s=S.sessions.find(x=>x.id===id),back=`<button class="g" onclick="${tut?'qcms()':'home()'}">← Retour</button>`;
+  if(!s||(!tut&&(locked(id)||hid(id))))return app.innerHTML=back+'<div class="card">Classement pas encore disponible.</div>';
+  let rows;const who={};
+  try{rows=await allAtt(id);if(tut){const b=await db.from('students').select('anon_id,nom,prenom');(b.data||[]).forEach(x=>who[x.anon_id]=x.prenom+' '+x.nom)}}
+  catch(e){return app.innerHTML=back+'<div class="card">'+esc(e.message)+'</div>'}
+  const isEx=S.exams.some(e=>e.session_id===id),best={};
+  rows.forEach(r=>{
+    if(isEx?!r.exam_id:(r.mode&&r.mode!=='examen'))return;
+    let t=0,n=0;s.questions.forEach((q,i)=>{if(m&&(q.matiere||'Sans matière')!==m)return;n++;t+=grade(q,(r.ans||[])[i]).s});
+    const v=note20(t,n);if(!(r.anon_id in best)||v>best[r.anon_id])best[r.anon_id]=v});
+  const l=Object.entries(best).sort((a,b)=>b[1]-a[1]),mats=[...new Set(s.questions.map(q=>q.matiere||'Sans matière'))];
+  const tab=(v,t)=>`<button class="${m===v?'n':'g'}" data-m="${esc(v)}" onclick="ranking('${id}',this.dataset.m,${!!tut})">${esc(t)}</button>`;
+  app.innerHTML=back+`<div class="card"><h2>Classement – ${esc(s.title)}</h2><div>${tab('','Général')}${mats.map(x=>tab(x,x)).join('')}</div><p class="sub">Note sur 20 · ${l.length} élève(s)</p><table><tr><th>#</th>${tut?'<th>Élève</th>':''}<th>N° anonyme</th><th>Note</th></tr>${l.map(([k,v],i)=>`<tr${ME&&k===ME.anon?' style="background:var(--soft);font-weight:600"':''}><td>${i+1}</td>${tut?`<td>${esc(who[k]||'—')}</td>`:''}<td>${esc(k)}</td><td>${v.toFixed(2)}</td></tr>`).join('')}</table></div>`;
+}
+function rankTut(id){ranking(id,'',true)}
+
+/* --- QROC validées à la main --- */
+const _qcms=qcms;
+qcms=function(){
+  _qcms();
+  const l=(S.sessions||[]).filter(s=>s.questions.some(q=>q.type==='qroc'));
+  if(l.length)app.querySelector('h2').insertAdjacentHTML('afterend',`<details class="card"><summary><b>✍️ Valider les QROC</b></summary>${l.map(s=>`<button class="g" onclick="qrocV('${s.id}')">${esc(s.title)}</button>`).join('')}</details>`);
+};
+async function qrocV(id){
+  app.innerHTML='<p>Chargement…</p>';S.t=0;await load();
+  const s=S.sessions.find(x=>x.id===id);let rows;
+  try{rows=await allAtt(id)}catch(e){return alert(e.message)}
+  app.innerHTML=`<button class="g" onclick="qcms()">← Retour</button><h2>QROC – ${esc(s.title)}</h2><p class="sub">Coché = compté juste. ${rows.length} copie(s).</p>`+
+  s.questions.map((q,i)=>{if(q.type!=='qroc')return '';const g={};rows.forEach(r=>{const t=(r.ans||[])[i],n=norm(t);if(n)(g[n]??={t,c:0}).c++});
+    return `<div class="card"><b>${i+1}. ${esc(q.q)}</b><br><small>Attendu : ${esc((q.answers||[]).join(' / '))}</small>${Object.entries(g).sort((a,b)=>b[1].c-a[1].c).map(([n,v])=>`<label class="o"><input type="checkbox" class="qv" data-i="${i}" data-k="${esc(n)}" ${grade(q,v.t).s?'checked':''}> ${esc(v.t)} <small>×${v.c}</small></label>`).join('')||'<p><small>Aucune réponse.</small></p>'}</div>`}).join('')+
+  `<button onclick="qrocSave('${id}')">Enregistrer les validations</button>`;
+}
+async function qrocSave(id){
+  const boxes=[...document.querySelectorAll('.qv')].map(c=>[+c.dataset.i,c.dataset.k,c.checked]);
+  S.t=0;if(await load())return alert('Connexion impossible, réessaie');
+  const s=S.sessions.find(x=>x.id===id),qv={...((S.cfg||{})._qv||{})};
+  boxes.forEach(([i,k,v])=>{const key=s.questions[i].q;qv[key]={...qv[key],[k]:v}});
+  S.cfg={...(S.cfg||{}),_qv:qv};
+  if(await saveCfg())toast('✅ Validations enregistrées');
+}
+</script>
+
 </script></body></html>
+
