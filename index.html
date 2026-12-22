@@ -2130,4 +2130,75 @@ const pdfView0=pdfView;pdfView=function(id,o){
   if(S.pdfStu&&back){back.textContent='← Retour au résultat';back.onclick=()=>renderRes()}
 };
 </script>
+  <script>
+/* ====== AJOUT : recalcul des notes et classements après modification de la correction ====== */
+async function regrade(sid){
+  const q0=await dbReal.from('sessions').select('questions').eq('id',sid);
+  if(q0.error||!q0.data.length)throw new Error(q0.error?q0.error.message:'Sujet introuvable');
+  const qs=q0.data[0].questions;
+  let rows=[],from=0;
+  while(true){
+    const r=await dbReal.from('attempts').select('id,score,total,details').eq('session_id',sid).order('id').range(from,from+999);
+    if(r.error)throw r.error;
+    rows=rows.concat(r.data);
+    if(r.data.length<1000)break;
+    from+=1000;
+  }
+  let n=0;
+  for(const r of rows){
+    const d=r.details;
+    if(!d||!d.res)continue;
+    const ans=[];
+    const res=qs.map((q,i)=>{
+      let j=d.res.findIndex(x=>x.q===q.q);
+      if(j<0&&d.res.length===qs.length)j=i; /* énoncé corrigé */
+      const a=j<0?undefined:(d.ans||[])[j];
+      ans[i]=a??null;
+      let g=grade(q,a??undefined);
+      /* QROC : on garde les validations manuelles */
+      if(q.type==='qroc'&&j>=0&&d.res[j].s===1)g={d:0,s:1};
+      return{i,matiere:q.matiere||'Sans matière',q:q.q,...g};
+    });
+    const score=res.reduce((t,x)=>t+x.s,0);
+    const same=score===r.score&&res.length===d.res.length&&res.every((x,i)=>x.s===d.res[i].s&&x.q===d.res[i].q&&x.matiere===d.res[i].matiere);
+    if(same)continue;
+    const u=await dbReal.from('attempts').update({score,total:qs.length,details:{...d,res,ans}}).eq('id',r.id).select('id');
+    if(u.error||!u.data.length)throw new Error(u.error?u.error.message:'Modification refusée par Supabase (SQL « attempts_update » à exécuter)');
+    n++;
+  }
+  return n;
+}
+async function doRegrade(sid){
+  try{const n=await regrade(sid);toast('✅ '+n+' copie(s) recalculée(s)')}
+  catch(e){alert('Recalcul impossible : '+e.message)}
+}
+
+/* automatique : modification directe par l'admin */
+const saveE0=saveE;
+saveE=async function(){
+  const id=E&&E.id;
+  await saveE0();
+  if(id&&!E&&ROLE==='admin')await doRegrade(id);
+};
+/* automatique : validation d'une modification de tuteur */
+const applyP0=applyP;
+applyP=async function(p){
+  await applyP0(p);
+  if(p.table_name==='sessions'&&p.op==='update'){
+    const c=p.calls.find(x=>x[0]==='eq'&&x[1][0]==='id');
+    if(c)await doRegrade(c[1][1]);
+  }
+};
+/* bouton manuel (admin) dans « Gérer les QCM » */
+const qcms1=qcms;
+qcms=function(){
+  qcms1();
+  if(ROLE!=='admin')return;
+  app.querySelectorAll('button[onclick^="rankTut("]').forEach(b=>{
+    const id=b.getAttribute('onclick').split("'")[1];
+    addBtn(b,'🔄 Recalculer les notes',()=>doRegrade(id));
+  });
+};
+</script>
+
 </body></html>
