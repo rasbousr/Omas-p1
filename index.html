@@ -533,7 +533,7 @@ async function finish(silent){
   const res=S.qs.map((q,i)=>({i,matiere:q.matiere||'Sans matière',q:q.q,...grade(q,S.ans[i])}));
   S.res=res;S.score=res.reduce((t,r)=>t+r.s,0);S.msg='';
   if(S.exam)S.running=false;
-  S.qs.forEach((q,i)=>{if(S.valid[i]&&!S.exam)recErr(sidOf(i),q,res[i].s)});
+    S.qs.forEach((q,i)=>{const a=S.ans[i];if(!S.exam&&(S.valid[i]||(a&&a.length)))recErr(sidOf(i),q,res[i].s)});
   let saved=true;
   if(ME&&!isErr()&&!S.part){
     const{error}=await db.from('attempts').insert({session_id:S.s.id,anon_id:ME.anon,score:S.score,total:S.qs.length,details:{mode:S.mode,res,ans:S.ans,...(S.exam?{exam_id:S.exam.id}:{})}});
