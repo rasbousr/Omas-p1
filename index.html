@@ -1290,7 +1290,8 @@ async function viewCorr(id){
   if(error||!data.length)return alert('Copie introuvable');
   const d=data[0].details;
   S={...S,s,exam:ex,running:false,mode:'examen',qs:s.questions,sids:null,ans:d.ans||[],valid:s.questions.map(()=>true),res:d.res,score:data[0].score,msg:'',part:false};
-  S.qs.forEach((q,i)=>{if(d.res[i])recErr(s.id,q,d.res[i].s)});
+    const vu='omas_corr_'+U()+'_'+id;
+  if(!LS.g(vu)){S.qs.forEach((q,i)=>{if(d.res[i])recErr(s.id,q,d.res[i].s)});LS.s(vu,'1')}
   renderRes();
 }
 
