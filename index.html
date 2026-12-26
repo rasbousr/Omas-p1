@@ -2208,5 +2208,68 @@ qcms=function(){
   });
 };
 </script>
+<script>
+/* ====== Synchronisation de la progression entre appareils ====== */
+(()=>{
+const get=LS.g,set=LS.s;
+const NAMES=['err','prog','sav','fcp','fcs','vu'];
+const key=n=>'omas_'+n+'_'+U();
+const read=k=>{try{return JSON.parse(get(k))}catch(e){return null}};
+let timer,chain=Promise.resolve();
 
+const merge=(a,b)=>{
+  if(Array.isArray(a)&&Array.isArray(b))
+    return[...new Map([...a,...b].map(x=>[JSON.stringify(x),x])).values()];
+  if(a&&b&&typeof a==='object'&&typeof b==='object'){
+    const r={...a};
+    for(const k in b)r[k]=k in r?merge(r[k],b[k]):b[k];
+    return r;
+  }
+  return b;
+};
+
+async function run(){
+  if(!ME)return;
+  const anon=ME.anon;
+  const r=await dbReal.from('saves').select('k,data').eq('anon_id',anon).in('k',NAMES.map(n=>'sync_'+n));
+  if(r.error||!ME||ME.anon!==anon)return;
+  for(const n of NAMES){
+    const k=key(n),row=r.data.find(x=>x.k==='sync_'+n);
+    const srv=row?row.data:null,local=read(k);
+    let val;
+    if(!get(k+'_ok')&&srv&&local)val=merge(srv,local);
+    else if(get(k+'_dirty')&&local)val=local;
+    else val=srv??local;
+    if(val==null){set(k+'_ok','1');continue}
+    const txt=JSON.stringify(val);
+    set(k,txt);
+    if(txt!==JSON.stringify(srv)){
+      const u=await dbReal.from('saves').upsert({anon_id:anon,k:'sync_'+n,data:val,updated_at:new Date().toISOString()});
+      if(u.error)continue;
+    }
+    set(k+'_ok','1');
+    if(get(k)===txt)LS.d(k+'_dirty');
+  }
+}
+const sync=()=>chain=chain.then(run).catch(e=>console.warn(e));
+const later=()=>{clearTimeout(timer);timer=setTimeout(sync,1000)};
+
+LS.s=(k,v)=>{
+  if(ME&&k.startsWith('omas_corr_'+U()+'_')){
+    const l=read(key('vu'))||[];
+    if(!l.includes(k))LS.s(key('vu'),JSON.stringify([...l,k]));
+    return;
+  }
+  const old=get(k);
+  set(k,v);
+  if(k==='omas_me')later();
+  else if(ME&&old!==v&&NAMES.some(n=>k===key(n))){set(k+'_dirty','1');later()}
+};
+LS.g=k=>ME&&k.startsWith('omas_corr_'+U()+'_')?((read(key('vu'))||[]).includes(k)?'1':null):get(k);
+
+document.addEventListener('visibilitychange',sync);
+setInterval(()=>{if(!document.hidden)sync()},30000);
+sync();
+})();
+</script>
 </body></html>
