@@ -245,7 +245,9 @@ const note20=(s,t)=>t?s/t*20:0;
 const fmtD=d=>new Date(d).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
 
 /* ---- Mes erreurs + progression (stockées sur cet appareil, par élève) ---- */
-const getErr=()=>{try{const p=getProg();return JSON.parse(LS.g('omas_err_'+U())||'[]').filter(e=>!((p[e.sid]||{})[e.q]>=1))}catch(e){return[]}};
+const uniq=(sid,t)=>{const s=(S.sessions||[]).find(x=>x.id===sid);return !!s&&s.questions.filter(x=>x.q===t).length===1};
+const getErr=()=>{try{const p=getProg();return JSON.parse(LS.g('omas_err_'+U())||'[]').filter(e=>{const m=p[e.sid]||{},v=e.k&&e.k in m?m[e.k]:uniq(e.sid,e.q)?m[e.q]:undefined;return !(v>=1)})}catch(e){return[]}};
+const valOf=(sid,q)=>{const m=getProg()[sid]||{},k=qk(q),l=getErr().filter(e=>e.sid===sid),e=l.find(x=>x.k===k);if(k in m)return m[k];if(e)return e.s;if(!uniq(sid,q.q))return;return q.q in m?m[q.q]:l.find(x=>x.q===q.q)?.s};
 const putErr=l=>LS.s('omas_err_'+U(),JSON.stringify(l));
 const getProg=()=>{try{return JSON.parse(LS.g('omas_prog_'+U())||'{}')}catch(e){return{}}};
 function qk(q){return[q.q,(q.img||'').slice(-80),...(q.options||q.answers||[])].join('|')}
