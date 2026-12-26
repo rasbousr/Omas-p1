@@ -260,7 +260,7 @@ function recErr(sid,q,s){
   });
   if(s<1)l.push({sid,q:q.q,k,s});
   putErr(l);
-  const p=getProg();(p[sid]??={})[q.q]=s;LS.s('omas_prog_'+U(),JSON.stringify(p));
+  const p=getProg();(p[sid]??={})[q.q]=s;p[sid][k]=s;('omas_prog_'+U(),JSON.stringify(p));
 }
 function progOf(sid){
   const m={};getErr().filter(e=>e.sid===sid).forEach(e=>m[e.q]=e.s);
