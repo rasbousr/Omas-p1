@@ -264,7 +264,8 @@ function progOf(sid){
   const m={};getErr().filter(e=>e.sid===sid).forEach(e=>m[e.q]=e.s);
   return{...m,...(getProg()[sid]||{})};
 }
-const findQ=e=>{if(locked(e.sid)||hid(e.sid))return null;const s=(S.sessions||[]).find(x=>x.id===e.sid);const q=s&&s.questions.find(x=>x.q===e.q);return q||null};
+const findQ=e=>{if(locked(e.sid)||hid(e.sid))return null;const s=(S.sessions||[]).find(x=>x.id===e.sid);if(!s)return null;
+  return(e.k&&s.questions.find(x=>qk(x)===e.k))||s.questions.find(x=>x.q===e.q)||null};
 const sidOf=i=>S.sids?S.sids[i]:S.s.id;
 const isErr=()=>S.s&&S.s.id==='err';
 
