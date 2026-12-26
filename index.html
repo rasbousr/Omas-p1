@@ -245,7 +245,7 @@ const note20=(s,t)=>t?s/t*20:0;
 const fmtD=d=>new Date(d).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
 
 /* ---- Mes erreurs + progression (stockées sur cet appareil, par élève) ---- */
-const getErr=()=>{try{return JSON.parse(LS.g('omas_err_'+U())||'[]')}catch(e){return[]}};
+const getErr=()=>{try{const p=getProg();return JSON.parse(LS.g('omas_err_'+U())||'[]').filter(e=>!((p[e.sid]||{})[e.q]>=1))}catch(e){return[]}};
 const putErr=l=>LS.s('omas_err_'+U(),JSON.stringify(l));
 const getProg=()=>{try{return JSON.parse(LS.g('omas_prog_'+U())||'{}')}catch(e){return{}}};
 function qk(q){return[q.q,(q.img||'').slice(-80),...(q.options||q.answers||[])].join('|')}
