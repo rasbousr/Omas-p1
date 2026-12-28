@@ -2459,4 +2459,44 @@ errs=async function(){
 };
 })();
 </script>
+  <script>
+/* ====== Supprimer une erreur à la main ====== */
+(()=>{
+function removeErr(e){
+  recErr(e.sid,e.qq,1);
+  if(e.k&&e.k!==qk(e.qq)){
+    const key='omas_j_'+U();
+    let j={};try{j=JSON.parse(LS.g(key))||{}}catch(x){}
+    j[e.sid+'|'+e.k]={sid:e.sid,q:e.q,k:e.k,s:1,t:Date.now()};
+    LS.s(key,JSON.stringify(j));
+  }
+}
+const id=d=>[d.closest('details.card')?.querySelector('summary b')?.textContent,
+  d.closest('.it')?.querySelector('b').textContent,
+  d.querySelector('summary').textContent.replace(/\d+/g,'')].join('|');
+
+const prev=errs;
+errs=async function(){
+  await prev();
+  app.querySelectorAll('.it').forEach(box=>{
+    const n=+box.querySelector('button').getAttribute('onclick').match(/\d+/)[0];
+    box.querySelectorAll('details p').forEach((p,i)=>{
+      const b=document.createElement('button');
+      b.className='r';
+      b.textContent='🗑 Supprimer';
+      b.style.marginLeft='8px';
+      b.onclick=async()=>{
+        if(!confirm('Retirer cette question de tes erreurs ?'))return;
+        const open=new Set([...app.querySelectorAll('details[open]')].map(id)),y=scrollY;
+        removeErr(S.errG[n][i]);
+        await errs();
+        app.querySelectorAll('details').forEach(d=>{if(open.has(id(d)))d.open=true});
+        scrollTo(0,y);
+      };
+      p.appendChild(b);
+    });
+  });
+};
+})();
+</script>
 </body></html>
