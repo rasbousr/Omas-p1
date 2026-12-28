@@ -2275,5 +2275,51 @@ document.addEventListener('visibilitychange',sync);
 setInterval(()=>{if(!document.hidden)sync()},30000);
 sync();
 })();
+</script><script>
+/* ====== CORRECTIF : Mes erreurs ====== */
+/* 1. Sauvegarde la progression (le LS.s manquant) */
+const recErrOld=recErr;
+recErr=function(sid,q,s){
+  const p=getProg();
+  (p[sid]??={})[q.q]=s;p[sid][qk(q)]=s;
+  LS.s('omas_prog_'+U(),JSON.stringify(p));
+  recErrOld(sid,q,s);
+};
+
+/* 2. Compte aussi les réponses cochées mais pas validées en mode exercice */
+const finishOld=finish;
+finish=async function(silent){
+  if(!S.exam&&S.mode==='exercice')S.qs.forEach((q,i)=>{
+    const a=S.ans[i];
+    if(!S.valid[i]&&a&&a.length)recErr(sidOf(i),q,grade(q,a).s);
+  });
+  return finishOld(silent);
+};
+
+/* 3. Refaire ses erreurs par matière ou par QCM */
+errs=function(){
+  const uniques=new Map();
+  getErr().forEach(e=>{const qq=findQ(e);if(qq)uniques.set(e.sid+'|'+qk(qq),{...e,qq})});
+  const l=[...uniques.values()];
+  S.errG=[];
+  const btn=(t,x,c='')=>x.length?`<button class="${c}" onclick="errGo(${S.errG.push(x)-1})">${t} (${x.length})</button>`:'';
+  const group=(x,f)=>{const g=new Map();x.forEach(e=>{const k=f(e);g.has(k)||g.set(k,[]);g.get(k).push(e)});return[...g.values()]};
+  const mat=e=>e.qq.matiere||'Sans matière';
+  const name=e=>{const s=S.sessions.find(x=>x.id===e.sid);return s.type+' · '+s.title};
+  const qcm=x=>`<div class="it"><b>${esc(name(x[0]))}</b><br>${btn('Refaire',x)}
+    <details><summary>Voir les questions</summary>${x.map(e=>`<p>${e.s===0?'✘':'◐'} ${esc(e.q)}</p>`).join('')}</details></div>`;
+
+  app.innerHTML=`<button class="g" onclick="qcmHome()">← Retour</button><h2>Mes erreurs</h2>
+  <div class="card">${l.length?btn('Tout repasser',l)+btn('Non maîtrisées',l.filter(e=>e.s===0),'n')+btn('En cours',l.filter(e=>e.s>0),'g'):'<p>Rien à retravailler 🎉</p>'}</div>`+
+  (l.length?'<h2>Par matière</h2>'+group(l,e=>mKey(mat(e))).map(m=>`<details class="card"><summary><b>${emo(mat(m[0]))} ${esc(mat(m[0]))}</b> <small>${m.length}</small></summary>
+    ${btn('Toute la matière',m,'n')}${group(m,e=>e.sid).map(qcm).join('')}</details>`).join('')+
+  '<h2>Par QCM</h2>'+group(l,e=>e.sid).map(qcm).join(''):'');
+};
+function errGo(n){
+  const it=S.errG[n];
+  S={...S,exam:null,running:false,s:{id:'err',title:'Mes erreurs',type:'Erreurs',show_ranking:false},mode:'exercice',qs:it.map(e=>e.qq),sids:it.map(e=>e.sid),i:0,ans:[],valid:[],open:{},anon:null,part:false};
+  show();
+}
 </script>
+  
 </body></html>
