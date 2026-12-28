@@ -2321,5 +2321,47 @@ function errGo(n){
   show();
 }
 </script>
+  <script>
+/* ====== Connexion sécurisée ====== */
+const signIn=(l,r,p)=>dbReal.auth.signInWithPassword({email:l.toLowerCase()+'@'+r+'.omas.invalid',password:p});
+const val=id=>document.getElementById(id).value;
+
+doLogin=async function(){
+  const er=document.getElementById('lerr');
+  const{data,error}=await signIn(val('la').trim(),'eleve',val('lp'));
+  if(error)return er.textContent='Numéro ou mot de passe incorrect.';
+  const r=await dbReal.from('students').select('id,nom,prenom,filiere,anon_id,login_id').eq('id',data.user.app_metadata.omas_id);
+  if(r.error||!r.data.length)return er.textContent='Profil introuvable.';
+  const s=r.data[0];
+  ROLE=null;TUT=null;LS.d('omas_role');LS.d('omas_tutor');
+  ME={id:s.id,anon:s.anon_id,login:s.login_id||s.anon_id,nom:s.nom,prenom:s.prenom,filiere:s.filiere};
+  LS.s('omas_me',JSON.stringify(ME));logAct('login');ping();home();
+};
+
+doTut=async function(){
+  const a=val('ta').trim(),er=document.getElementById('terr'),role=a==='admin'?'admin':'tut';
+  const{data,error}=await signIn(a,role,val('tp'));
+  if(error)return er.textContent='Identifiant ou mot de passe incorrect.';
+  TUT=null;
+  if(role==='tut'){
+    const r=await dbReal.from('tutors').select('*').eq('id',data.user.app_metadata.omas_id);
+    if(r.error||!r.data.length)return er.textContent='Profil introuvable.';
+    TUT=r.data[0];
+  }
+  ME=null;LS.d('omas_me');setMe();
+  ROLE=role;LS.s('omas_role',ROLE);LS.s('omas_tutor',JSON.stringify(TUT));
+  S.tut=true;await load();tutHome();
+};
+
+const out=()=>dbReal.auth.signOut({scope:'local'});
+const logoutOld=logout,logoutEleveOld=logoutEleve;
+logout=async function(){await out();logoutOld()};
+logoutEleve=async function(){await out();logoutEleveOld()};
+
+/* Les anciennes connexions doivent se reconnecter */
+dbReal.auth.getSession().then(({data})=>{
+  if(!data.session&&(ME||ROLE)){['omas_me','omas_role','omas_tutor'].forEach(LS.d);location.reload()}
+});
+</script>
   
 </body></html>
