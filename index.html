@@ -2216,7 +2216,7 @@ qcms=function(){
 /* ====== Synchronisation de la progression entre appareils ====== */
 (()=>{
 const get=LS.g,set=LS.s;
-const NAMES=['err','prog','sav','fcp','fcs','vu'];
+const NAMES=['sav','fcp','fcs','vu'];
 const key=n=>'omas_'+n+'_'+U();
 const read=k=>{try{return JSON.parse(get(k))}catch(e){return null}};
 let timer,chain=Promise.resolve();
