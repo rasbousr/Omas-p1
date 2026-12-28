@@ -2426,4 +2426,37 @@ setInterval(()=>{if(!document.hidden)sync()},15000);
 sync();
 })();
 </script>
+  <script>
+/* ====== Récupère les réussites des QCM déjà terminés ====== */
+(()=>{
+async function fromAttempts(){
+  if(!ME)return;
+  if(!S.sessions)await load();
+  const r=await dbReal.from('attempts').select('session_id,created_at,details').eq('anon_id',ME.anon).order('created_at');
+  if(r.error)return;
+  const last={};
+  r.data.forEach(a=>{
+    const d=a.details||{},ses=S.sessions.find(x=>x.id===a.session_id);
+    if(!ses||(d.exam_id&&!corrOk(d.exam_id)))return;
+    (d.res||[]).forEach((x,i)=>{
+      const v=(d.ans||[])[i];
+      if(v==null||!v.length)return;
+      const q=ses.questions[i]&&ses.questions[i].q===x.q?ses.questions[i]:ses.questions.find(y=>y.q===x.q);
+      if(!q)return;
+      const k=qk(q);
+      last[a.session_id+'|'+k]={sid:a.session_id,q:q.q,k,s:x.s,t:Date.parse(a.created_at)};
+    });
+  });
+  const key='omas_j_'+U();
+  let j={};try{j=JSON.parse(LS.g(key))||{}}catch(e){}
+  for(const id in last){const e=last[id];if(e.s>=1&&(!j[id]||e.t>j[id].t))j[id]=e}
+  LS.s(key,JSON.stringify(j));
+}
+const prev=errs;
+errs=async function(){
+  try{await fromAttempts()}catch(e){console.warn(e)}
+  await prev();
+};
+})();
+</script>
 </body></html>
