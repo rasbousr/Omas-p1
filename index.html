@@ -2499,4 +2499,28 @@ errs=async function(){
 };
 })();
 </script>
+  <script>
+/* ====== Flashcards : recherche + numéros (écran « Modifier les cartes ») ====== */
+const fcEditAvant=fcEdit;
+fcEdit=async function(i){
+  await fcEditAvant(i);
+  if(!S.fce||!S.fce.length||!document.getElementById('ff0'))return;
+  const cards=S.fce.map((_,k)=>document.getElementById('ff'+k).closest('.card'));
+  cards.forEach((c,k)=>c.insertAdjacentHTML('afterbegin',`<h3>Carte ${k+1} / ${cards.length}</h3>`));
+  cards[0].insertAdjacentHTML('beforebegin',`<div style="position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0">
+    <input type="text" id="fcq" placeholder="🔍 Rechercher un terme ou un numéro"><small id="fcnb"></small></div>`);
+  const net=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  document.getElementById('fcq').oninput=e=>{
+    const q=net(e.target.value.trim());let n=0;
+    cards.forEach((c,k)=>{
+      const texte=net(document.getElementById('ff'+k).value+' '+document.getElementById('fb'+k).value);
+      const ok=/^\d+$/.test(q)?k+1===Number(q):texte.includes(q);
+      c.style.display=ok?'':'none';
+      if(ok)n++;
+    });
+    document.getElementById('fcnb').textContent=q?n+' carte(s) trouvée(s)':'';
+  };
+};
+</script>
+
 </body></html>
