@@ -2363,5 +2363,67 @@ dbReal.auth.getSession().then(({data})=>{
   if(!data.session&&(ME||ROLE)){['omas_me','omas_role','omas_tutor'].forEach(LS.d);location.reload()}
 });
 </script>
-  
+  <script>
+/* ====== Synchro des erreurs entre appareils ====== */
+(()=>{
+const read=(k,d)=>{try{return JSON.parse(LS.g(k))??d}catch(e){return d}};
+const key=n=>'omas_'+n+'_'+U();
+const put=(j,e)=>{const id=e.sid+'|'+(e.k||e.q),o=j[id];
+  if(!o||e.t>o.t||(e.t===o.t&&e.s>o.s))j[id]=e};
+const ancien=(j,err,prog)=>{
+  (err||[]).forEach(e=>put(j,{sid:e.sid,q:e.q,k:e.k,s:e.s,t:1}));
+  for(const sid in prog||{})for(const k in prog[sid])
+    if(k.includes('|'))put(j,{sid,q:k.split('|')[0],k,s:prog[sid][k],t:1});
+};
+
+async function run(){
+  if(!ME)return false;
+  const anon=ME.anon;
+  const r=await dbReal.from('saves').select('k,data').eq('anon_id',anon).in('k',['sync_j','sync_err','sync_prog']);
+  if(r.error)throw r.error;
+  if(!ME||ME.anon!==anon)return false;
+  const srv=n=>(r.data.find(x=>x.k==='sync_'+n)||{}).data;
+  const j=read(key('j'),{});
+  ancien(j,read(key('err'),[]),read(key('prog'),{}));
+  ancien(j,srv('err'),srv('prog'));
+  Object.values(srv('j')||{}).forEach(e=>put(j,e));
+
+  const all=Object.values(j).sort((a,b)=>a.t-b.t),p=read(key('prog'),{});
+  all.forEach(e=>{(p[e.sid]??={})[e.q]=e.s;if(e.k)p[e.sid][e.k]=e.s});
+  const keyed=new Set(all.filter(e=>e.k).map(e=>e.sid+'|'+e.q));
+  const err=all.filter(e=>e.s<1&&(e.k||!keyed.has(e.sid+'|'+e.q))).map(({sid,q,k,s})=>({sid,q,k,s}));
+  const changed=LS.g(key('err'))!==JSON.stringify(err);
+  LS.s(key('j'),JSON.stringify(j));
+  LS.s(key('prog'),JSON.stringify(p));
+  LS.s(key('err'),JSON.stringify(err));
+
+  const u=await dbReal.from('saves').upsert({anon_id:anon,k:'sync_j',data:j,updated_at:new Date().toISOString()});
+  if(u.error)throw u.error;
+  return changed;
+}
+let chain=Promise.resolve(),timer;
+const sync=()=>chain=chain.then(run).catch(e=>{console.warn(e);return false});
+
+const recPrev=recErr;
+recErr=function(sid,q,s){
+  recPrev(sid,q,s);
+  const j=read(key('j'),{});
+  put(j,{sid,q:q.q,k:qk(q),s,t:Date.now()});
+  LS.s(key('j'),JSON.stringify(j));
+  clearTimeout(timer);timer=setTimeout(sync,1000);
+};
+
+const errsPrev=errs;
+errs=async function(){await sync();errsPrev()};
+const qcmPrev=qcmHome;
+qcmHome=function(){
+  qcmPrev();
+  sync().then(c=>{if(c&&app.querySelector('h2')?.textContent.startsWith("M'entraîner"))qcmPrev()});
+};
+
+document.addEventListener('visibilitychange',sync);
+setInterval(()=>{if(!document.hidden)sync()},15000);
+sync();
+})();
+</script>
 </body></html>
